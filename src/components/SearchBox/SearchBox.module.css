@@ -7,17 +7,24 @@
 
 .input {
   width: 100%;
-  padding: 8px 12px;
-  padding-right: 36px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 8px;
-  font-size: 14px;
+  height: var(--control-height-md);
+  padding: 0 32px 0 10px;
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
+  font-size: var(--type-size-sm);
   line-height: 20px;
-  background: var(--ui-PageBackground);
+  letter-spacing: var(--type-tracking-snug);
+  background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
+  box-shadow: var(--shadow-xs);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--motion-default),
+    box-shadow var(--motion-default),
+    background-color var(--motion-default);
+}
+
+.input:hover:not(:disabled):not(:focus) {
+  border-color: var(--ui-ControlBorderHover);
 }
 
 .input::placeholder {
@@ -27,9 +34,12 @@
 .input:focus {
   outline: none;
   border-color: var(--brand-Primary);
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 20%, transparent);
+}
+
+/* Native search clear button duplicates our own */
+.input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .input:disabled {
@@ -38,7 +48,7 @@
 }
 
 .withContentBefore {
-  padding-left: 36px;
+  padding-left: 32px;
 }
 
 .contentBefore {
@@ -53,9 +63,14 @@
   pointer-events: none;
 }
 
+.contentBefore svg {
+  width: 15px;
+  height: 15px;
+}
+
 .contentAfter {
   position: absolute;
-  right: 10px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -66,11 +81,11 @@
 
 .clearButton {
   position: absolute;
-  right: 8px;
+  right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: none;
   background: transparent;
   cursor: pointer;
@@ -78,14 +93,25 @@
   align-items: center;
   justify-content: center;
   color: var(--ui-TextCaption);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .clearButton:hover {
+  background: var(--ui-ControlHover);
   color: var(--ui-TextSecondary);
 }
 
 .clearButton:focus-visible {
-  outline: 2px solid var(--brand-Primary);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-Ring);
+}
+
+@media (pointer: coarse) {
+  .input {
+    height: 40px;
+    font-size: var(--type-size-md);
+  }
 }

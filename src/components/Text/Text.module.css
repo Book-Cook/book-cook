@@ -32,7 +32,7 @@
 }
 
 .weightBold {
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .size200 {
@@ -46,20 +46,25 @@
 .size400 {
   font-size: 16px;
   line-height: 22px;
+  letter-spacing: var(--type-tracking-snug);
 }
 .size500 {
   font-size: 18px;
   line-height: 24px;
+  letter-spacing: var(--type-tracking-snug);
 }
 .size600 {
   font-size: 20px;
   line-height: 26px;
+  letter-spacing: var(--type-tracking-tight);
 }
 .size700 {
   font-size: 24px;
   line-height: 30px;
+  letter-spacing: var(--type-tracking-tight);
 }
 .size800 {
-  font-size: 32px;
-  line-height: 38px;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: var(--type-tracking-display);
 }

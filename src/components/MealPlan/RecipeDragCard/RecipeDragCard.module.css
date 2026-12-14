@@ -1,13 +1,13 @@
 .container {
-  padding: 8px;
-  background-color: var(--ui-Canvas);
-  border-radius: 6px;
-  border: 1px solid var(--ui-Divider);
+  padding: 6px var(--space-2);
+  background-color: transparent;
+  border-radius: var(--radius-md);
+  border: none;
   cursor: grab;
   display: flex;
   align-items: center;
-  gap: 8px;
-  transition: all 0.2s ease;
+  gap: 10px;
+  transition: background-color var(--motion-fast);
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -15,35 +15,54 @@
 
 .container:hover {
   background-color: var(--ui-ControlHover);
-  border-color: var(--ui-ControlBorderHover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+.container:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-Ring);
 }
 
 .isDragging {
   opacity: 0.5;
-  transform: rotate(5deg);
   cursor: grabbing;
 }
 
-.overlay {
-  transform: rotate(5deg);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+/* Floating copy rendered in the DragOverlay */
+.overlay,
+.overlay:hover {
+  opacity: 1;
+  background-color: var(--ui-Canvas);
+  box-shadow: var(--shadow-md);
+  transform: rotate(-1.5deg);
   cursor: grabbing;
 }
 
 .emoji {
-  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-size: 18px;
+  line-height: 1;
+  background-color: var(--ui-Canvas);
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-sm);
 }
 
 .content {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 
-.title {
-  font-size: 12px;
-  font-weight: 600;
+.content .title {
+  display: block;
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  line-height: 18px;
+  color: var(--ui-TextPrimary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -51,14 +70,21 @@
 
 .tags {
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--space-1);
+  margin-top: 2px;
+  overflow: hidden;
 }
 
 .tag {
-  font-size: 10px;
-  padding: 1px 4px;
-  background-color: var(--ui-ControlPressed);
-  border-radius: 4px;
+  font-size: var(--type-size-2xs);
+  line-height: 16px;
+  padding: 0 5px;
+  background-color: var(--ui-ControlHover);
+  border-radius: var(--radius-xs);
   color: var(--ui-TextLabel);
+  white-space: nowrap;
+}
+
+.container:hover .tag {
+  background-color: var(--ui-ControlPressed);
 }

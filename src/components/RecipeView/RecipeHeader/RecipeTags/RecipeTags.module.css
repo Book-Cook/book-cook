@@ -6,7 +6,7 @@
 
 /* Tag's text is BodyText; size it to match the "Tags" label */
 .tag span {
-  font-size: var(--type-size-sm);
+  font-size: var(--type-size-xs);
 }
 
 .tagEditor {
@@ -22,12 +22,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px 2px 8px;
-  border-radius: 999px;
-  font-size: var(--type-size-sm);
-  font-weight: 500;
+  height: 22px;
+  padding: 0 4px 0 7px;
+  border-radius: var(--radius-xs);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
   background: var(--ui-ControlHover);
-  color: var(--ui-TextLabel);
+  color: var(--ui-TextSecondary);
   white-space: nowrap;
 }
 
@@ -40,16 +41,16 @@
   padding: 0;
   color: var(--ui-TextCaption);
   cursor: pointer;
-  border-radius: 50%;
-  width: 14px;
-  height: 14px;
+  border-radius: var(--radius-xs);
+  width: 16px;
+  height: 16px;
   transition:
-    background 0.1s ease,
-    color 0.1s ease;
+    background var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .removeBtn:hover {
-  background: var(--ui-ControlBorder);
+  background: var(--ui-ControlPressed);
   color: var(--ui-TextPrimary);
 }
 
@@ -68,6 +69,3 @@
   color: var(--ui-TextCaption);
 }
 
-:global([data-theme="dark"]) .tagInput::placeholder {
-  color: var(--ui-TextPrimary);
-}

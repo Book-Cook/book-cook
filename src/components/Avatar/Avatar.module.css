@@ -2,54 +2,62 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  background: var(--ui-ControlHover);
+  background: var(--ui-ControlPressed);
   color: var(--ui-TextSecondary);
-  border: 1px solid transparent;
+  border: none;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--ui-TextPrimary) 6%, transparent);
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: 0;
   text-transform: uppercase;
   line-height: 1;
 }
 
 .sizeSm {
-  width: 28px;
-  height: 28px;
-  font-size: 12px;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  font-size: var(--type-size-2xs);
 }
 
 .sizeMd {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: var(--type-size-xs);
 }
 
 .sizeLg {
   width: 48px;
   height: 48px;
-  font-size: 18px;
+  font-size: var(--type-size-lg);
 }
 
 .interactive {
   cursor: pointer;
+  outline: none;
   transition:
-    border-color var(--motion-default),
-    box-shadow var(--motion-default),
-    transform var(--motion-default);
+    box-shadow var(--motion-fast),
+    transform var(--motion-fast);
 }
 
 .interactive:hover {
-  border-color: var(--ui-ControlBorder);
+  box-shadow:
+    inset 0 0 0 1px
+      color-mix(in srgb, var(--ui-TextPrimary) 6%, transparent),
+    0 0 0 2px var(--ui-ControlHover);
 }
 
 .interactive:focus-visible {
-  outline: 2px solid var(--brand-Primary);
-  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
 }
 
 .interactive:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .image {

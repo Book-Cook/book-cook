@@ -1,106 +1,144 @@
 .container {
-  min-height: 80px;
+  min-height: 56px;
   background-color: var(--ui-Canvas);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--ui-Divider);
-  padding: 8px;
+  padding: var(--space-2);
   display: flex;
   flex-direction: column;
   position: relative;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
 }
 
 .isDraggingOver {
   border-color: var(--brand-Primary);
-  border-width: 2px;
-  background-color: color-mix(in srgb, var(--brand-Primary) 10%, transparent);
+  background-color: color-mix(in srgb, var(--brand-Primary) 8%, var(--ui-Canvas));
+  box-shadow: inset 0 0 0 1px var(--brand-Primary);
 }
 
-.timeLabel {
-  font-size: 10px;
+.container .timeLabel {
+  font-size: var(--type-size-2xs);
   color: var(--ui-TextLabel);
-  font-weight: 600;
-  margin-bottom: 4px;
+  font-weight: var(--type-weight-medium);
+  margin-bottom: var(--space-1);
 }
 
 .empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ui-TextLabel);
-  font-size: 12px;
-  font-style: italic;
+  color: var(--ui-TextCaption);
+  font-size: var(--type-size-xs);
   text-align: center;
   flex: 1;
+}
+
+.empty > * {
+  font-size: inherit;
 }
 
 .mealsList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   flex: 1;
 }
 
 .mealItem {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  background-color: var(--ui-PageBackground);
-  border-radius: 4px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-6) var(--space-1) 10px;
+  background-color: var(--brand-Subtle);
+  border-radius: var(--radius-sm);
   position: relative;
+  overflow: hidden;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color var(--motion-fast);
+}
+
+.mealItem::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--brand-Primary);
 }
 
 .mealItem:hover {
-  background-color: var(--ui-ControlHover);
-  transform: translateY(-1px);
+  background-color: var(--brand-SubtleHover);
 }
 
 .emoji {
-  font-size: 18px;
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .mealContent {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-.title {
+.mealContent .title {
   font-size: 12px;
-  font-weight: 600;
+  line-height: 16px;
+  font-weight: var(--type-weight-semibold);
+  color: var(--brand-Text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.servings {
-  font-size: 10px;
+.mealContent .servings {
+  font-size: var(--type-size-2xs);
+  line-height: 14px;
   color: var(--ui-TextLabel);
 }
 
-.removeButton {
+.mealItem .removeButton {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  width: 16px;
-  height: 16px;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   opacity: 0;
-  transition: opacity 0.2s ease;
-  background-color: var(--ui-Canvas);
-  border-radius: 50%;
+  transition:
+    opacity var(--motion-fast),
+    background-color var(--motion-fast);
+  background-color: transparent;
+  border-radius: var(--radius-xs);
   border: none;
-  color: var(--ui-TextSecondary);
+  color: var(--brand-Text);
 }
 
-.removeButton:hover {
+.mealItem .removeButton > span:empty {
+  display: none;
+}
+
+.mealItem .removeButton:hover:not(:disabled) {
   opacity: 1;
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+  background-color: color-mix(in srgb, var(--brand-Primary) 14%, transparent);
+  color: var(--brand-Text);
 }
 
-.mealItemHover:hover .meal-remove-button {
-  opacity: 0.8;
+.mealItemHover:hover .removeButton,
+.mealItem .removeButton:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mealItem .removeButton {
+    opacity: 1;
+  }
 }

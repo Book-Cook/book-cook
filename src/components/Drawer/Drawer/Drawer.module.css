@@ -1,12 +1,12 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--ui-Overlay);
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.25s ease,
-    visibility 0.25s ease;
+    opacity 200ms var(--ease-out),
+    visibility 200ms var(--ease-out);
   pointer-events: none;
   z-index: 11990;
 }
@@ -25,15 +25,15 @@
   flex-direction: column;
   width: 340px;
   max-width: 340px;
-  background-color: var(--ui-PageBackground);
+  background-color: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
-  border: 1px solid var(--ui-Divider);
+  box-shadow: var(--shadow-lg);
+  border: none;
   box-sizing: border-box;
   z-index: 12000;
   transition:
-    transform 0.25s ease,
-    opacity 0.2s ease;
+    transform 240ms var(--ease-out),
+    opacity 180ms var(--ease-out);
   opacity: 0;
   outline: none;
 }
@@ -51,13 +51,13 @@
 .positionStart {
   left: 0;
   right: auto;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }
 
 .positionEnd {
   right: 0;
   left: auto;
-  border-radius: 12px 0 0 12px;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
 }
 
 .positionTop {
@@ -66,7 +66,7 @@
   right: 0;
   height: 70vh;
   width: 100%;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .positionBottom {
@@ -76,7 +76,7 @@
   bottom: 0;
   height: 70vh;
   width: 100%;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .sizeSmall {

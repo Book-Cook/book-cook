@@ -1,10 +1,11 @@
 .link {
   color: var(--ui-TextPrimary);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
+  text-underline-offset: 3px;
   transition:
-    color 0.15s ease,
-    text-decoration-color 0.15s ease;
+    color var(--motion-fast),
+    text-decoration-color var(--motion-fast);
 }
 
 .muted {
@@ -34,6 +35,7 @@
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--brand-Primary);
+  outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }

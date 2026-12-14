@@ -59,17 +59,26 @@ export const RecipeCard = ({
     Boolean(recipe.createdAt) &&
     Date.now() - new Date(recipe.createdAt).getTime() < NEW_RECIPE_THRESHOLD_MS;
 
+  const href = recipe._id ? `/recipes/${recipe._id}` : undefined;
+
   const handleClick = () => {
     onClick?.(recipe);
-    if (recipe._id) {
-      void router.push(`/recipes/${recipe._id}`);
+    if (href) {
+      void router.push(href);
+    }
+  };
+
+  // Warm the route chunk on intent so the click navigates without a fetch.
+  const handlePrefetch = () => {
+    if (href) {
+      router.prefetch?.(href)?.catch(() => {});
     }
   };
 
   const content = (
     <>
       <div
-        className={clsx(styles.media, !hasImage && styles.mediaFallback)}
+        className={styles.media}
         role={!hasImage ? "img" : undefined}
         aria-label={!hasImage ? `${recipe.title} placeholder emoji` : undefined}
       >
@@ -129,6 +138,8 @@ export const RecipeCard = ({
     <button
       type="button"
       onClick={handleClick}
+      onPointerEnter={handlePrefetch}
+      onFocus={handlePrefetch}
       aria-label={recipe.title || "Untitled Recipe"}
       className={clsx(styles.card, styles.interactive, className)}
     >

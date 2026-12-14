@@ -1,24 +1,33 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   background: var(--ui-Canvas);
-  border: 1px solid color-mix(in srgb, var(--ui-ControlBorder) 20%, transparent);
-  border-radius: 14px;
-  overflow: hidden;
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-lg);
   text-align: left;
   padding: 0;
   min-width: 0;
   appearance: none;
   font: inherit;
   color: inherit;
-  box-shadow: 0 1px 0
-    color-mix(in srgb, var(--ui-ControlBorder) 12%, transparent);
-  transition:
-    border-color var(--motion-default),
-    box-shadow var(--motion-default),
-    transform var(--motion-default);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--motion-default);
+}
+
+/* Hover elevation lives on a pseudo-element so only opacity animates
+   (compositor-only) instead of repainting box-shadow every frame. */
+.interactive::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-default);
 }
 
 .interactive {
@@ -27,98 +36,89 @@
 
 @media (hover: hover) and (pointer: fine) {
   .interactive:hover {
-    border-color: var(--brand-Primary);
-    box-shadow:
-      0 10px 24px -20px
-        color-mix(in srgb, var(--ui-ControlBorderPressed) 70%, transparent),
-      0 6px 16px -14px
-        color-mix(in srgb, var(--ui-ControlBorderPressed) 40%, transparent);
-    transform: translateY(-2px);
+    border-color: var(--ui-ControlBorder);
+  }
+
+  .interactive:hover::after {
+    opacity: 1;
+  }
+
+  .interactive:hover .mediaImage {
+    transform: scale(1.03);
+  }
+
+  .interactive:hover .emoji {
+    transform: scale(1.06);
   }
 }
 
-.interactive:active {
-  border-color: var(--ui-ControlBorder);
-  box-shadow: 0 1px 0
-    color-mix(in srgb, var(--ui-ControlBorder) 18%, transparent);
-  transform: translateY(0);
+.interactive:active::after {
+  opacity: 0;
 }
 
 .interactive:focus {
   outline: none;
 }
 
-.interactive:focus:not(:focus-visible) {
-  border-color: var(--ui-ControlHover);
-}
-
 .interactive:focus-visible {
   outline: none;
+  border-color: var(--brand-Primary);
   box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+    0 0 0 3px color-mix(in srgb, var(--brand-Primary) 22%, transparent),
+    var(--shadow-sm);
 }
 
 .media {
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 16 / 10;
   position: relative;
   overflow: hidden;
-  background-color: var(--ui-ControlHover);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  background-color: var(--ui-Surface);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.mediaFallback {
-  background:
-    radial-gradient(
-      120% 120% at 50% 8%,
-      color-mix(in srgb, var(--ui-Canvas) 88%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(
-      135deg,
-      var(--brand-BackgroundDisabled),
-      var(--ui-ControlHover)
-    );
-}
 
 .mediaImage {
   object-fit: cover;
+  transition: transform 400ms var(--ease-out);
 }
 
 .emoji {
-  font-size: 36px;
+  font-size: 48px;
+  line-height: 1;
+  transition: transform 300ms var(--ease-out);
 }
 
 .body {
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 5px;
-  padding: 14px 14px 12px;
-  border-top: 1px solid
-    color-mix(in srgb, var(--ui-ControlBorder) 12%, transparent);
+  gap: 4px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--ui-Divider);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
   background: var(--ui-Canvas);
 }
 
-.title {
+.title.title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  line-height: 1.35;
+  letter-spacing: var(--type-tracking-snug);
   color: var(--ui-TextPrimary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: calc(2 * 15px * 1.3);
 }
 
-.untitled {
+.untitled.untitled {
   color: var(--ui-TextCaption);
-  font-style: italic;
+  font-weight: var(--type-weight-medium);
 }
 
 .metaRow {
@@ -128,11 +128,11 @@
   flex-wrap: wrap;
 }
 
-.creator {
-  font-size: 14px;
-  line-height: 1.25;
-  font-weight: 500;
-  color: var(--ui-TextSecondary);
+.creator.creator {
+  font-size: var(--type-size-2xs);
+  line-height: 1.4;
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextLabel);
 }
 
 .metaGroup {
@@ -141,135 +141,162 @@
   gap: 6px;
 }
 
-.metaItem {
+.metaItem.metaItem {
   color: var(--ui-TextLabel);
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-regular);
+  line-height: 1.4;
 }
 
 .dot {
-  color: var(--ui-TextLabel);
+  color: var(--ui-TextCaption);
 }
 
 .tags {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 4px;
-  margin-top: 2px;
-  min-height: 22px;
+  margin-top: auto;
+  padding-top: 6px;
+  min-height: 26px;
 }
 
-.tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-  font-family: var(--font-sans);
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextLabel);
-  white-space: nowrap;
-}
-
+.tag,
 .tagMore {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-medium);
   font-family: var(--font-sans);
-  color: var(--ui-TextLabel);
   white-space: nowrap;
+}
+
+.tag {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextSecondary);
+}
+
+.tagMore {
+  color: var(--ui-TextCaption);
 }
 
 .newBadge {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 10px;
+  left: 10px;
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 7px;
+  border-radius: var(--radius-pill);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--type-weight-semibold);
   font-family: var(--font-sans);
-  background: var(--brand-Primary);
-  color: #fff;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--type-tracking-caps);
+  background: var(--ui-Canvas);
+  color: var(--brand-Text);
+  box-shadow: var(--shadow-sm);
   z-index: 1;
+}
+
+.newBadge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-Primary);
 }
 
 @media (max-width: 720px) {
   .body {
-    padding: 12px 12px 10px;
+    padding: 10px 12px 12px;
   }
 }
 
 /* ── Skeleton ─────────────────────────────────────────────────────────────── */
 
 @keyframes shimmer {
-  0% {
-    background-position: -400px 0;
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    background-position: 400px 0;
+  to {
+    transform: translateX(100%);
   }
 }
 
+/* Shimmer slides a gradient via transform so it stays on the compositor. */
 .skeletonBlock {
+  position: relative;
+  overflow: hidden;
+  background: var(--ui-ControlHover);
+  border-radius: var(--radius-xs);
+}
+
+.skeletonBlock::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     90deg,
-    var(--ui-ControlHover) 25%,
-    color-mix(in srgb, var(--ui-ControlHover) 60%, var(--ui-Canvas)) 50%,
-    var(--ui-ControlHover) 75%
+    transparent,
+    color-mix(in srgb, var(--ui-Canvas) 50%, transparent),
+    transparent
   );
-  background-size: 800px 100%;
+  transform: translateX(-100%);
   animation: shimmer 1.4s ease-in-out infinite;
-  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBlock::after {
+    animation: none;
+  }
 }
 
 .skeletonMedia {
   width: 100%;
-  aspect-ratio: 3 / 2;
-  border-radius: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
 }
 
 .skeletonBody {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 14px 12px;
-  border-top: 1px solid
-    color-mix(in srgb, var(--ui-ControlBorder) 12%, transparent);
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--ui-Divider);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
   background: var(--ui-Canvas);
 }
 
 .skeletonTitle {
-  height: 15px;
+  height: 13px;
   width: 85%;
 }
 
 .skeletonTitleSecond {
-  height: 15px;
+  height: 13px;
   width: 55%;
 }
 
 .skeletonCreator {
-  height: 13px;
+  height: 11px;
   width: 40%;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .skeletonMeta {
-  height: 11px;
+  height: 20px;
   width: 60%;
-  margin-top: 1px;
+  margin-top: 4px;
 }
 
 @media (max-width: 720px) {
   .skeletonBody {
-    padding: 12px 12px 10px;
+    padding: 10px 12px 12px;
   }
 }

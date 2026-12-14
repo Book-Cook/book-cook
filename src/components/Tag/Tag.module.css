@@ -1,14 +1,18 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
   background: var(--ui-ControlHover);
   border: none;
   cursor: default;
-  gap: 6px;
-  min-height: 24px;
+  gap: 4px;
+  min-height: 22px;
   white-space: nowrap;
+  font-family: var(--font-sans);
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .interactive {
@@ -20,13 +24,14 @@
 }
 
 .interactive:focus-visible {
-  outline: 2px solid var(--brand-Primary);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-Ring);
 }
 
 .text {
   color: var(--ui-TextSecondary);
-  font-size: 13px;
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
   line-height: 1.2;
 }
 
@@ -34,7 +39,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ui-TextCaption);
+  color: var(--ui-TextLabel);
 }
 
 .interactive:hover .text {
@@ -45,9 +50,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-right: -3px;
+  border-radius: var(--radius-xs);
   color: var(--ui-TextCaption);
+  transition:
+    color var(--motion-fast),
+    background-color var(--motion-fast);
 }
 
 .endIcon:hover {
-  color: var(--danger-Primary);
+  color: var(--danger-Text);
+  background: color-mix(in srgb, var(--danger-Primary) 12%, transparent);
 }

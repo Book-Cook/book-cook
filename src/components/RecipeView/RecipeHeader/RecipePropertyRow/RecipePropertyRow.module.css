@@ -1,42 +1,41 @@
 .propertyRow {
   display: flex;
   align-items: center;
-  min-height: 28px;
-  padding: 4px 0;
+  min-height: 32px;
+  padding: 3px 0;
   gap: 12px;
 }
 
-.propertyLabel {
+.propertyLabel.propertyLabel {
   display: inline-flex;
+  font-size: var(--type-size-sm);
+  line-height: 20px;
   align-items: center;
   gap: 8px;
   min-width: 120px;
+  color: var(--ui-TextLabel);
 }
 
 .propertyIcon {
   width: 16px;
   display: inline-flex;
   justify-content: center;
-  opacity: 0.6;
+  color: var(--ui-TextCaption);
 }
 
-.propertyValue {
+.propertyValue.propertyValue {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   /* Same height as the tag editor so every row (Tags, Created, …) lines up */
   min-height: 26px;
-  /* Match the MetaLabel beside it rather than BodyText's default size */
   font-size: var(--type-size-sm);
-}
-
-:global([data-theme="dark"]) .propertyLabel {
-  color: var(--ui-TextPrimary);
+  line-height: 20px;
 }
 
 @media (max-width: 720px) {
-  .propertyLabel {
+  .propertyLabel.propertyLabel {
     min-width: 96px;
   }
 }

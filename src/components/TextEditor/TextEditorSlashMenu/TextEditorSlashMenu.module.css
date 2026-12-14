@@ -1,27 +1,30 @@
 .menu {
   background: var(--ui-Canvas);
-  border: 1px solid var(--ui-Border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  border-radius: 6px;
-  width: 180px;
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
+  width: 200px;
   padding: 4px;
   z-index: 50;
 }
 
 .item {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
+  height: var(--control-height-sm);
   text-align: left;
-  padding: 8px 12px;
+  padding: 0 8px;
   background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--type-size-sm);
   color: var(--ui-TextPrimary);
+  transition: background-color var(--motion-fast);
 }
 
+.item:hover,
 .selected {
   background: var(--ui-ControlHover);
 }

@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
  */
 export const RECIPE_CARD_MIN_WIDTH = 280;
 export const RECIPE_GRID_GAP = 16;
-export const RECIPE_GRID_PADDING_INLINE = 8;
+export const RECIPE_GRID_PADDING_INLINE = 0;
 
 /** Roughly how many recipes a page shows before rounding to full rows. */
 export const TARGET_RECIPES_PER_PAGE = 20;

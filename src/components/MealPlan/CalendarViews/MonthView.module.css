@@ -1,26 +1,28 @@
 .container {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: 24px repeat(6, 1fr);
+  grid-template-rows: 32px repeat(6, 1fr);
   height: 100%;
   background-color: var(--ui-Canvas);
   overflow: hidden;
 }
 
 .dayOfWeekHeader {
-  padding: 2px 4px;
+  padding: 0 var(--space-2);
   text-align: left;
-  background-color: var(--ui-PageBackground);
-  font-weight: 600;
-  font-size: 10px;
-  color: var(--ui-TextSecondary);
+  background-color: var(--ui-Canvas);
+  font-weight: var(--type-weight-medium);
+  font-size: var(--type-size-2xs);
+  letter-spacing: var(--type-tracking-caps);
+  text-transform: uppercase;
+  color: var(--ui-TextLabel);
   border-right: 1px solid var(--ui-Divider);
   border-bottom: 1px solid var(--ui-Divider);
-  height: 24px;
+  height: 32px;
   display: flex;
   align-items: center;
 }
 
-.dayOfWeekHeader:last-child {
+.dayOfWeekHeader:nth-child(7) {
   border-right: none;
 }

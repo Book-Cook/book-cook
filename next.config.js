@@ -107,7 +107,7 @@ const nextConfig = {
         "@radix-ui/react-dropdown-menu",
         "@radix-ui/react-tooltip",
         // Each of these is ESM-first and turned its importers (AppShell,
-        // AppSidebar, RecipeSearchFlyout, ...) into async webpack modules,
+        // AppSidebar, ...) into async webpack modules,
         // which lost RouterContext during static prerendering. All ship a CJS
         // main and no "type": "module", so requiring them synchronously is safe.
         // @phosphor-icons/react is deliberately excluded: it sets

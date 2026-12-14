@@ -1,11 +1,8 @@
 .root {
   min-height: 100vh;
-  background-color: var(--app-bg);
-  color: var(--app-fg);
+  background-color: var(--app-bg, var(--ui-PageBackground));
+  color: var(--app-fg, var(--ui-TextPrimary));
   font-family: var(--font-sans);
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
 }
 
 .content {

@@ -8,7 +8,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 4px 8px;
+  padding: 0 4px 12px;
+  min-height: 40px;
 }
 
 .title {
@@ -26,13 +27,14 @@
 }
 
 .viewport:focus-visible {
-  outline: 2px solid var(--brand-Primary);
+  outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;
+  border-radius: var(--radius-lg);
 }
 
 .track {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
   list-style: none;
   margin: 0;
@@ -40,8 +42,8 @@
 }
 
 .item {
-  flex: 0 0 min(288px, 74vw);
-  width: min(288px, 74vw);
+  flex: 0 0 min(260px, 74vw);
+  width: min(260px, 74vw);
   min-width: 0;
   display: flex;
 }
@@ -66,8 +68,8 @@
 .skeletonCard {
   width: 100%;
   height: 240px;
-  border-radius: 8px;
-  background: var(--ui-Divider, #e6e8ee);
+  border-radius: var(--radius-lg);
+  background: var(--ui-ControlHover);
   animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
 
@@ -88,10 +90,13 @@
 }
 
 .emptyMessage {
-  color: var(--ui-TextSecondary);
-  font-size: 14px;
-  padding: 16px 0;
-  margin: 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  padding: 20px 16px;
+  margin: 0 4px;
+  border: 1px dashed var(--ui-ControlBorder);
+  border-radius: var(--radius-lg);
+  text-align: center;
 }
 
 @media (max-width: 480px) {

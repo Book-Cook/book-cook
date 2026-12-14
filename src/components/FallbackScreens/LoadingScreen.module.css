@@ -6,10 +6,10 @@
 }
 
 .spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--ui-Divider, #e0e0e0);
-  border-top-color: var(--brand-Primary, #6f5ed9);
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ui-ControlBorder);
+  border-top-color: var(--brand-Primary);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }

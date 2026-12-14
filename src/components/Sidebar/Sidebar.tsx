@@ -21,7 +21,7 @@ export const Sidebar = ({
   collapsed: collapsedProp,
   onCollapsedChange,
   collapseBreakpoint = 900,
-  width = 280,
+  width = 248,
   collapsedWidth = 52,
   profile,
   showToggle = true,

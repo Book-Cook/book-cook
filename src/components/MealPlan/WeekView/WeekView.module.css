@@ -35,6 +35,9 @@
 }
 
 .pastDay {
-  background-color: var(--ui-PageBackground);
-  opacity: 0.7;
+  background-color: var(--ui-Surface);
+}
+
+.todayColumn {
+  background-color: color-mix(in srgb, var(--brand-Primary) 3%, transparent);
 }

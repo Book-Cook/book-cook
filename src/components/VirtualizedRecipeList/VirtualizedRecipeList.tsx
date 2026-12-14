@@ -73,15 +73,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
     <div className={styles.container}>
       <div className={styles.grid} style={recipeGridStyle}>
         {recipes.map((recipe, index) => (
-          <div
-            key={recipe._id}
-            className={styles.cardWrapper}
-            style={
-              {
-                "--fadeInDelay": `${Math.min(index * 0.1, 0.3)}s`,
-              } as React.CSSProperties
-            }
-          >
+          <div key={recipe._id} className={styles.cardWrapper}>
             <RecipeCard recipe={recipe} priority={index < 4} />
           </div>
         ))}

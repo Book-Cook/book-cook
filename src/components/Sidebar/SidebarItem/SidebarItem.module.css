@@ -1,22 +1,23 @@
 .item {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: minmax(20px, auto) 1fr auto;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 30px;
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--ui-TextSecondary);
+  font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
   transition:
-    background var(--sidebar-motion),
-    color var(--sidebar-motion);
-  padding-left: calc(6px + var(--sidebar-item-indent, 0px));
-  padding-right: 6px;
+    background var(--sidebar-motion, var(--motion-fast)),
+    color var(--sidebar-motion, var(--motion-fast));
+  padding-left: calc(8px + var(--sidebar-item-indent, 0px));
+  padding-right: 8px;
 }
 
 .item[data-collapsed="true"],
@@ -24,15 +25,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--sidebar-collapsed-item-size, 44px);
-  height: var(--sidebar-collapsed-item-size, 44px);
-  min-height: var(--sidebar-collapsed-item-size, 44px);
+  width: var(--sidebar-collapsed-item-size, 36px);
+  height: var(--sidebar-collapsed-item-size, 36px);
+  min-height: var(--sidebar-collapsed-item-size, 36px);
   padding: 0;
   padding-left: 0;
   padding-right: 0;
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   gap: 0;
+}
+
+.item[data-icon-only="true"] {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
 }
 
 .item:hover {
@@ -40,14 +47,22 @@
   color: var(--ui-TextPrimary);
 }
 
+.item:active {
+  background: var(--ui-ControlPressed);
+}
+
 .item[aria-current="page"] {
-  background: color-mix(in srgb, var(--brand-Primary) 10%, transparent);
-  color: var(--brand-Primary);
+  background: var(--ui-ControlPressed);
+  color: var(--ui-TextPrimary);
+  font-weight: var(--type-weight-medium);
+}
+
+.item[aria-current="page"] .itemIcon {
+  color: var(--brand-Text);
 }
 
 .item[aria-current="page"]:hover {
-  background: color-mix(in srgb, var(--brand-Primary) 16%, transparent);
-  color: var(--brand-Primary);
+  background: var(--ui-ControlPressed);
 }
 
 .item:disabled {
@@ -58,17 +73,19 @@
 
 .item:focus-visible {
   outline: none;
-  box-shadow: var(
-    --sidebar-focus-ring,
-    inset 0 0 0 1px var(--ui-ControlBorderHover)
-  );
+  box-shadow: var(--sidebar-focus-ring, inset 0 0 0 2px var(--focus-Ring));
 }
 
 .itemIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: currentColor;
+  color: var(--ui-TextLabel);
+  transition: color var(--sidebar-motion, var(--motion-fast));
+}
+
+.item:hover .itemIcon {
+  color: var(--ui-TextSecondary);
 }
 
 .item[data-collapsed="true"] .itemIcon,
@@ -79,12 +96,15 @@
 
 .itemIcon svg {
   display: block;
+  width: 17px;
+  height: 17px;
 }
 
 .itemLabel {
   color: inherit;
-  font-size: 14px;
+  font-size: var(--type-size-sm);
   line-height: 1.4;
+  letter-spacing: var(--type-tracking-snug);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,7 +114,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 0;
   white-space: normal;
 }
 
@@ -106,7 +126,7 @@
 }
 
 .item:hover .itemEnd {
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
 }
 
 @media (max-width: 900px) {
@@ -114,14 +134,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--sidebar-collapsed-item-size, 44px);
-    height: var(--sidebar-collapsed-item-size, 44px);
-    min-height: var(--sidebar-collapsed-item-size, 44px);
+    width: var(--sidebar-collapsed-item-size, 36px);
+    height: var(--sidebar-collapsed-item-size, 36px);
+    min-height: var(--sidebar-collapsed-item-size, 36px);
     padding: 0;
     padding-left: 0;
     padding-right: 0;
     margin: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     gap: 0;
   }
 
@@ -130,5 +150,11 @@
     .itemIcon {
     width: 100%;
     height: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: 40px;
   }
 }

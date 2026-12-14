@@ -1,9 +1,13 @@
 import React from "react";
 import type { StoryContext } from "@storybook/react";
+import { Inter } from "next/font/google";
 import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 
 import { RecipeSortProvider, SearchBoxProvider } from "../context";
+
+// Mirrors _app.tsx, which Storybook does not render.
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 const mockSession: Session = {
   user: {
@@ -23,6 +27,13 @@ const StoryWrapper: React.FC<{ Story: React.ComponentType; theme: string }> = ({
   React.useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  React.useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--font-inter",
+      inter.style.fontFamily,
+    );
+  }, []);
 
   return (
     <SearchBoxProvider>

@@ -4,40 +4,59 @@
   max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  gap: 24px;
-  padding: 0 12px;
+  gap: 20px;
 }
 
+/* Title, count caption, then a toolbar row: search left, sort/filter right.
+   The toolbar wrapper uses display: contents so the count and the controls
+   can sit in different rows of this grid. */
 .header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Full-width search directly under the title */
-.search {
-  margin: 8px 0 4px;
-}
-
-/* Recipe count on the left, Sort/Filter on the same line to the right */
-.toolbar {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "count count"
+    "search controls";
   align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
+  column-gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-Divider);
+}
+
+.header > :first-child {
+  grid-area: title;
+  margin: 0;
+}
+
+.search {
+  grid-area: search;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 20px;
+}
+
+.toolbar {
+  display: contents;
+}
+
+.toolbar > :first-child {
+  grid-area: count;
+  margin-top: 4px;
+  font-size: var(--type-size-sm);
+  color: var(--ui-TextLabel);
 }
 
 .controls {
+  grid-area: controls;
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
+  margin-top: 20px;
 }
 
 /* Equal widths; the longest sort label truncates rather than widening both */
 .controls > * {
-  width: 200px;
+  width: 196px;
 }
 
 /* Keep the sort label on one line, truncating rather than wrapping */
@@ -51,12 +70,25 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 640px) {
-  /* Two equal columns that share the row instead of wrapping */
+@media (max-width: 760px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title"
+      "count"
+      "search"
+      "controls";
+  }
+
+  .search {
+    max-width: none;
+  }
+
   .controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
+    margin-top: 8px;
   }
 
   .controls > * {

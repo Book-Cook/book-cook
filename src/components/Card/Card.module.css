@@ -1,28 +1,36 @@
 .card {
   display: flex;
   flex-direction: column;
-  background-color: var(--ui-PageBackground);
+  background-color: var(--ui-Canvas);
   border: 1px solid var(--ui-Divider);
-  border-radius: 8px;
-  transition: all 0.15s ease-in-out;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--motion-default),
+    box-shadow var(--motion-default),
+    transform var(--motion-default);
   position: relative;
   cursor: default;
 }
 
 .card:hover {
-  border-color: var(--ui-ControlBorderHover);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-color: var(--ui-ControlBorder);
 }
 
 .card.clickable {
   cursor: pointer;
 }
 
+.card.clickable:hover {
+  box-shadow: var(--shadow-md);
+}
+
 .card.clickable:active {
-  transform: scale(0.99);
+  transform: scale(0.995);
 }
 
 .card.clickable:focus-visible {
-  outline: 2px solid var(--brand-Primary);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--brand-Primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 22%, transparent);
 }

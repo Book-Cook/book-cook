@@ -69,7 +69,11 @@ export const WeekView: React.FC<WeekViewProps> = ({
             return (
               <div
                 key={dateStr}
-                className={clsx(styles.dayColumn, isPast && styles.pastDay)}
+                className={clsx(
+                  styles.dayColumn,
+                  isPast && styles.pastDay,
+                  isTodayDate && styles.todayColumn,
+                )}
                 style={{ minHeight: `${HOUR_HEIGHT * 17}px` }}
               >
                 <DayColumn

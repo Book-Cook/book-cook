@@ -1,35 +1,146 @@
-.searchAndFilters {
+/* Mirrors the Recipes page header: title, count caption, then a toolbar row
+   with search on the left and sort controls on the right, over a hairline. */
+.pageContainer {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  gap: 20px;
 }
 
-.searchRow {
-  display: flex;
-  gap: 12px;
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "count count"
+    "search controls";
   align-items: center;
-  flex-wrap: wrap;
+  column-gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-Divider);
 }
 
-.searchBox {
-  flex-grow: 1;
-  min-width: min(300px, 100%);
+.title.title {
+  grid-area: title;
+  margin: 0;
 }
 
-.filterRow {
+.count.count {
+  grid-area: count;
+  margin-top: 4px;
+  font-size: var(--type-size-sm);
+  color: var(--ui-TextLabel);
+}
+
+.search {
+  grid-area: search;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 20px;
+}
+
+.controls {
+  grid-area: controls;
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+  margin-top: 20px;
 }
 
-.filterItem {
-  min-width: min(150px, 100%);
+.sort {
+  width: 160px;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-pill);
+  background: var(--ui-Canvas);
+  color: var(--ui-TextSecondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.tagChip:hover {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextPrimary);
+}
+
+.tagChip[aria-pressed="true"] {
+  background: var(--brand-Subtle);
+  border-color: color-mix(in srgb, var(--brand-Primary) 35%, transparent);
+  color: var(--brand-Text);
+}
+
+.tagChip:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 1px;
 }
 
 .emptyState {
   text-align: center;
-  padding: 24px;
-  color: var(--ui-TextSecondary);
+  padding: 48px 24px;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+}
+
+/* Same column sizing as the Recipes grid so cards match across pages */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.cardWrapper {
+  display: flex;
+  height: 100%;
+  animation: fadeIn 0.15s var(--ease-out) both;
+}
+@media (max-width: 760px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title"
+      "count"
+      "search"
+      "controls";
+  }
+
+  .search {
+    max-width: none;
+  }
+
+  .controls {
+    margin-top: 8px;
+  }
+
+  .sort {
+    flex: 1;
+    width: auto;
+  }
 }

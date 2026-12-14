@@ -49,6 +49,24 @@ Run `yarn test --runInBand` for unit tests, `yarn lint` for linting, and
 the same development server on 3200 when needed, and retain traces on failure.
 Local environment files (`.env.local`, `.env.*.local`) and logs are ignored.
 
+## 🎨 Design Tokens
+
+All colours, radii, shadows, spacing and control heights live as CSS custom
+properties in `src/styles/global.css`, defined once for light and once for
+`[data-theme="dark"]`. Component CSS modules should reference tokens rather
+than hex values so both themes stay in sync.
+
+- **Surfaces:** `--ui-PageBackground`, `--ui-Surface` (sidebars, media wells),
+  `--ui-Canvas` (cards, menus, dialogs), with `--ui-Divider` hairlines.
+- **Brand:** `--brand-Primary` plus `--brand-Subtle` tints for selected states
+  and `--focus-Ring` for keyboard focus.
+- **Depth:** `--shadow-xs` through `--shadow-lg`; overlays use `--ui-Overlay`.
+- **Scales:** `--radius-xs…xl`, `--space-1…12`, and
+  `--control-height-xs/sm/md/lg` (24/28/32/40px).
+
+Inter is loaded with `next/font` in `_app.tsx` (and the Storybook decorator)
+and exposed as `--font-inter`.
+
 ## 📦 Bundle Analysis
 
 To inspect the client bundle and identify large dependencies, run:
