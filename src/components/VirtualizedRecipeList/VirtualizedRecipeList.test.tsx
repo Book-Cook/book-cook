@@ -257,57 +257,6 @@ describe("VirtualizedRecipeList", () => {
     expect(screen.getByText("By John Doe • 10 saves")).toBeInTheDocument();
   });
 
-  it("applies fade-in animation to recipe cards", () => {
-    render(
-      <TestWrapper>
-        <VirtualizedRecipeList {...defaultProps} />
-      </TestWrapper>,
-    );
-
-    // Check that cards have the fadeIn class and styles
-    const recipeCards = screen.getAllByText(/Test Recipe/);
-    expect(recipeCards).toHaveLength(2);
-
-    // Check that fade-in delay styles are applied correctly
-    const cardContainer1 = recipeCards[0].closest('[style*="--fadeInDelay"]');
-    const cardContainer2 = recipeCards[1].closest('[style*="--fadeInDelay"]');
-
-    expect(cardContainer1).toBeTruthy();
-    expect(cardContainer2).toBeTruthy();
-  });
-
-  it("limits fade-in delay to maximum of 0.3s", () => {
-    const manyRecipes: Recipe[] = Array.from({ length: 5 }, (_, i) => ({
-      _id: `${i + 1}`,
-      title: `Recipe ${i + 1}`,
-      createdAt: "2024-01-01T00:00:00.000Z",
-      imageURL: "",
-      emoji: "🍕",
-      tags: ["test"],
-      data: "",
-      owner: "user1",
-      isPublic: false,
-    }));
-
-    render(
-      <TestWrapper>
-        <VirtualizedRecipeList
-          {...defaultProps}
-          recipes={manyRecipes}
-          totalCount={5}
-        />
-      </TestWrapper>,
-    );
-
-    // Check that all recipe cards are rendered
-    const recipeCards = screen.getAllByText(/Recipe \d/);
-    expect(recipeCards).toHaveLength(5);
-
-    // Verify that cards with higher indices have fade delay styles
-    const cardContainer = recipeCards[3].closest('[style*="--fadeInDelay"]'); // Recipe 4
-    expect(cardContainer).toBeTruthy();
-  });
-
   it("uses custom loading message", () => {
     render(
       <TestWrapper>

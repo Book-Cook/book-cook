@@ -1,12 +1,17 @@
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AppProps } from "next/app";
+import { Inter } from "next/font/google";
 import Head from "next/head";
 
 import { AppContainer } from "../components/AppContainer";
 import { ThemeProvider } from "../components/Theme/ThemeProvider";
 import { useAppTheme } from "../hooks/useAppTheme";
 import "../styles/global.css";
+
+// Self-hosted Inter, exposed as --font-inter on :root so portalled Radix
+// content (menus, dialogs) outside the React tree also picks it up.
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 const queryClientOptions = {
   defaultOptions: {
@@ -41,6 +46,7 @@ export default function App(props: AppProps): React.ReactElement {
           type="image/svg+xml"
           href="/image/Book-Cook-Logo.svg"
         />
+        <style>{`:root { --font-inter: ${inter.style.fontFamily}; }`}</style>
       </Head>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider theme={theme} setTheme={setTheme}>

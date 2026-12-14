@@ -10,9 +10,9 @@
 }
 
 .label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextSecondary);
 }
 
 .control {
@@ -22,8 +22,9 @@
   border: 1px solid var(--ui-ControlBorder);
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
-  border-radius: 8px;
-  padding: 0 12px;
+  border-radius: var(--radius-md);
+  padding: 0 10px;
+  box-shadow: var(--shadow-xs);
   transition:
     background-color var(--motion-default),
     border-color var(--motion-default),
@@ -32,24 +33,22 @@
 
 .control:hover {
   border-color: var(--ui-ControlBorderHover);
-  background-color: var(--ui-ControlHover);
 }
 
 .control:focus-within {
-  border-color: var(--ui-ControlBorderPressed);
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+  border-color: var(--brand-Primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 .control.disabled {
   cursor: not-allowed;
-  border-color: var(--ui-ControlDisabled);
+  border-color: var(--ui-ControlBorder);
   background-color: var(--ui-ControlBackgroundDisabled);
+  box-shadow: none;
 }
 
 .control.disabled:hover {
-  border-color: var(--ui-ControlDisabled);
+  border-color: var(--ui-ControlBorder);
   background-color: var(--ui-ControlBackgroundDisabled);
 }
 
@@ -59,9 +58,7 @@
 
 .control.invalid:focus-within {
   border-color: var(--danger-Primary);
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--danger-Primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-Primary) 20%, transparent);
 }
 
 .icon {
@@ -72,7 +69,7 @@
 }
 
 .invalid .icon {
-  color: var(--danger-Primary);
+  color: var(--danger-Text);
 }
 
 .disabled .icon {
@@ -86,6 +83,7 @@
   background: transparent;
   color: inherit;
   font-family: inherit;
+  letter-spacing: var(--type-tracking-snug);
   min-width: 0;
 }
 
@@ -110,43 +108,43 @@
 
 .description {
   margin: 0;
-  font-size: 12px;
-  color: var(--ui-TextCaption);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextLabel);
 }
 
 .error {
   margin: 0;
-  font-size: 12px;
-  color: var(--danger-Primary);
+  font-size: var(--type-size-xs);
+  color: var(--danger-Text);
 }
 
 .sizeSm {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
+  min-height: var(--control-height-sm);
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
 }
 
 .sizeSm .input {
-  font-size: 13px;
+  font-size: var(--type-size-xs);
 }
 
 .sizeMd {
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: var(--control-height-md);
+  padding: 0 10px;
 }
 
 .sizeMd .input {
-  font-size: 14px;
+  font-size: var(--type-size-sm);
 }
 
 .sizeLg {
-  min-height: 48px;
-  padding: 0 16px;
-  border-radius: 12px;
+  min-height: var(--control-height-lg);
+  padding: 0 12px;
+  border-radius: var(--radius-md);
 }
 
 .sizeLg .input {
-  font-size: 16px;
+  font-size: var(--type-size-md);
 }
 
 .variantDefault {
@@ -155,6 +153,7 @@
 .variantGhost .control {
   border: none;
   background: transparent;
+  box-shadow: none;
   padding: 0;
   min-height: 0;
 }
@@ -166,6 +165,13 @@
 
 .variantGhost .control:focus-within {
   box-shadow: inset 0 -2px 0 var(--brand-Primary);
+}
+
+@media (pointer: coarse) {
+  .sizeSm,
+  .sizeMd {
+    min-height: 40px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

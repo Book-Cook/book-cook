@@ -1,12 +1,13 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--ui-Overlay);
+  backdrop-filter: blur(2px);
   z-index: 210;
 }
 
 .overlay[data-state="open"] {
-  animation: overlayIn var(--motion-default);
+  animation: overlayIn 160ms var(--ease-out);
 }
 
 .content {
@@ -18,14 +19,14 @@
   overflow: auto;
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
-  border: 1px solid var(--ui-ControlBorder);
-  border-radius: 16px;
-  padding: 24px;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
   font-family: var(--font-sans);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--shadow-lg);
   z-index: 220;
   display: grid;
-  gap: 20px;
+  gap: var(--space-4);
   outline: none;
 }
 
@@ -34,7 +35,7 @@
   flex-direction: column;
   gap: 0;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -47,7 +48,7 @@
 }
 
 .content[data-state="open"] {
-  animation: dialogIn var(--motion-default);
+  animation: dialogIn 160ms var(--ease-out);
 }
 
 .overlay[data-motion="none"][data-state="open"] {
@@ -63,7 +64,7 @@
 }
 
 .sizeSm {
-  width: min(92vw, 360px);
+  width: min(92vw, 400px);
 }
 
 .sizeMd {
@@ -79,14 +80,8 @@
   padding: 0;
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
-  border: 1px solid var(--ui-ControlBorder);
-  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.18);
-}
-
-@supports (color: color-mix(in srgb, white, black)) {
-  .content.variantSearch {
-    border-color: color-mix(in srgb, var(--ui-ControlBorder) 35%, transparent);
-  }
+  border: none;
+  box-shadow: var(--shadow-lg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -108,7 +103,7 @@
 @keyframes dialogIn {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.98);
+    transform: translate(-50%, -49%) scale(0.97);
   }
   to {
     opacity: 1;
@@ -118,37 +113,39 @@
 
 .header {
   display: grid;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: var(--type-size-lg);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-tight);
   color: var(--ui-TextPrimary);
 }
 
 .description {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-normal);
+  color: var(--ui-TextLabel);
 }
 
 .body {
   display: grid;
-  gap: 12px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ui-TextSecondary);
+  gap: var(--space-3);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-normal);
+  color: var(--ui-TextLabel);
 }
 
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-2);
   flex-wrap: wrap;
+  margin-top: var(--space-1);
 }
 
 @media (max-width: 480px) {
@@ -160,22 +157,23 @@
 
 .closeButton {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  height: 32px;
-  width: 32px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  top: var(--space-4);
+  right: var(--space-4);
+  height: var(--control-height-sm);
+  width: var(--control-height-sm);
+  border-radius: var(--radius-sm);
+  border: none;
   background: transparent;
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  outline: none;
   transition:
-    background-color var(--motion-default),
-    color var(--motion-default),
-    box-shadow var(--motion-default);
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .closeButton:hover {
@@ -190,7 +188,16 @@
 .closeButton:focus-visible {
   box-shadow:
     0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+    0 0 0 4px var(--focus-Ring);
+}
+
+@media (pointer: coarse) {
+  .closeButton {
+    top: var(--space-2);
+    right: var(--space-2);
+    height: 44px;
+    width: 44px;
+  }
 }
 
 .close {

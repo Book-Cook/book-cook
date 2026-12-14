@@ -1,12 +1,14 @@
 .profileFooter {
   margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-Divider);
 }
 
 .menuHeader {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 8px 8px 10px;
 }
 
 .menuHeaderText {
@@ -17,8 +19,8 @@
 }
 
 .menuHeaderName {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
   color: var(--ui-TextPrimary);
   white-space: nowrap;
   overflow: hidden;
@@ -26,24 +28,13 @@
 }
 
 .menuHeaderMeta {
-  font-size: 12px;
+  font-size: var(--type-size-xs);
   color: var(--ui-TextCaption);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Text-style menu actions: no fill or focus ring when highlighted, underline
-   the label instead. Doubled class outranks Menu's [data-highlighted] and
-   :focus-visible rules. The underline also marks the keyboard-highlighted
-   item, standing in for the ring. */
-.menuItem.menuItem[data-highlighted],
-.menuItem.menuItem:focus-visible {
-  background: transparent;
-  box-shadow: none;
-}
-
-.menuItem[data-highlighted] > span:last-child {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.menuItem {
+  min-width: 180px;
 }

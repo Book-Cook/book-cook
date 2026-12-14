@@ -1,8 +1,12 @@
 :root {
-  /* Fonts */
-  --font-sans: "Inter", system-ui, sans-serif;
+  /* Fonts — --font-inter is injected by next/font in _app.tsx */
+  --font-sans:
+    var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
 
   /* Type scale */
+  --type-size-2xs: 0.6875rem;
   --type-size-xs: 0.8125rem;
   --type-size-sm: 0.875rem;
   --type-size-md: 1rem;
@@ -11,29 +15,61 @@
   --type-size-2xl: 1.375rem;
   --type-size-3xl: 1.5rem;
   --type-size-4xl: 1.75rem;
-  --type-size-5xl: 1.875rem;
+  --type-size-5xl: 2.25rem;
 
   /* Line height */
-  --type-leading-tight: 1.25;
+  --type-leading-tight: 1.2;
   --type-leading-snug: 1.4;
   --type-leading-normal: 1.5;
   --type-leading-relaxed: 1.65;
 
   /* Letter spacing */
+  --type-tracking-display: -0.03em;
   --type-tracking-tight: -0.02em;
   --type-tracking-snug: -0.011em;
+  --type-tracking-caps: 0.04em;
 
   /* Font weight */
   --type-weight-regular: 400;
   --type-weight-medium: 500;
   --type-weight-semibold: 600;
+  --type-weight-bold: 700;
+
+  /* Spacing (4px grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* Control heights */
+  --control-height-xs: 24px;
+  --control-height-sm: 28px;
+  --control-height-md: 32px;
+  --control-height-lg: 40px;
+
+  /* Layout */
+  --page-max-width: 1200px;
+  --sidebar-width: 248px;
 
   /* Prose rhythm — owns the editor's vertical spacing so no block relies on
      user-agent defaults. Markdown blank lines import as empty paragraphs, so
      consecutive text lines sit flush and structural blocks space themselves.
      The measure is expressed in rem, not ch, so every block wraps at the same
      width instead of scaling with its own font size. */
-  --prose-measure: 39rem;
+  --prose-measure: 42rem;
   --prose-gap-heading: 28px;
   --prose-gap-subheading: 20px;
   --prose-gap-block: 14px;
@@ -44,7 +80,9 @@
   --prose-quote-rule: 3px;
 
   /* Animation */
-  --motion-default: 0.2s ease;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-fast: 100ms ease;
+  --motion-default: 150ms ease;
   --motion-spring: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
@@ -72,74 +110,145 @@ body {
 body {
   min-height: 100dvh;
   font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-normal);
+  font-feature-settings: "cv11", "ss01", "ss03";
+  letter-spacing: var(--type-tracking-snug);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   background: var(--ui-PageBackground);
   color: var(--ui-TextPrimary);
+}
+
+::selection {
+  background: var(--brand-Subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ── Design tokens ──────────────────────────────────────────────────────── */
 /* Applied via data-theme attribute set synchronously by _document.tsx      */
 /* script before React hydrates, eliminating flash of wrong theme.          */
+/*                                                                          */
+/* Surfaces stack Page → Surface (sidebar, wells) → Canvas (cards, popovers).*/
+/* Borders are hairlines; depth comes from layered shadows, not outlines.   */
 
+:root,
 [data-theme="light"] {
+  color-scheme: light;
+
   /* Brand Colors */
-  --brand-Primary: #7768ae;
-  --brand-Hover: #68599c;
-  --brand-Pressed: #594b8a;
-  --brand-Disabled: #d6d1e8;
-  --brand-BackgroundDisabled: #fbfbff;
+  --brand-Primary: #6e56cf;
+  --brand-Hover: #6450c2;
+  --brand-Pressed: #5746af;
+  --brand-OnPrimary: #ffffff;
+  --brand-Text: #5f48c0;
+  --brand-Subtle: #ede9fe;
+  --brand-SubtleHover: #e4defc;
+  --brand-Disabled: #d6d0f0;
+  --brand-BackgroundDisabled: #f7f5ff;
+  --focus-Ring: color-mix(in srgb, var(--brand-Primary) 55%, transparent);
 
   /* Danger Colors */
-  --danger-Primary: #eb5757;
-  --danger-Hover: #cf4545;
-  --danger-Pressed: #b33838;
-  --danger-Disabled: #f5bebe;
-  --danger-BackgroundDisabled: #fffbfb;
+  --danger-Primary: #e5484d;
+  --danger-Hover: #dc3e42;
+  --danger-Pressed: #ce2c31;
+  --danger-Text: #ce2c31;
+  --danger-Subtle: #feebec;
+  --danger-Disabled: #f4c7c9;
+  --danger-BackgroundDisabled: #fffafa;
+
+  /* Success */
+  --success-Primary: #30a46c;
+  --success-Subtle: #e6f6eb;
 
   /* UI Colors */
-  --ui-Canvas: #fdfcff;
-  --ui-ControlHover: #f3f4f6;
-  --ui-ControlPressed: #e5e7eb;
-  --ui-ControlBackgroundDisabled: #f3f4f6;
-  --ui-ControlBorder: #6b7280;
-  --ui-ControlBorderHover: #4b5563;
-  --ui-ControlBorderPressed: #1f2937;
-  --ui-ControlDisabled: #9ca3af;
-  --ui-TextPrimary: #111111;
-  --ui-TextSecondary: #37352f;
-  --ui-TextLabel: #787774;
-  --ui-TextCaption: #9ea5b0;
   --ui-PageBackground: #ffffff;
-  --ui-Divider: #e6e8ee;
+  --ui-Surface: #fafafa;
+  --ui-Canvas: #ffffff;
+  --ui-ControlHover: #f3f3f4;
+  --ui-ControlPressed: #ebebed;
+  --ui-ControlBackgroundDisabled: #f5f5f6;
+  --ui-ControlBorder: #e2e2e5;
+  --ui-ControlBorderHover: #cfcfd4;
+  --ui-ControlBorderPressed: #a9a9b2;
+  --ui-ControlDisabled: #a9a9b2;
+  --ui-TextPrimary: #18181b;
+  --ui-TextSecondary: #3f3f46;
+  --ui-TextLabel: #6b6b74;
+  --ui-TextCaption: #8e8e98;
+  --ui-Divider: #ececee;
+  --ui-Overlay: rgba(15, 15, 20, 0.32);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(16, 16, 24, 0.04);
+  --shadow-sm: 0 1px 2px rgba(16, 16, 24, 0.04),
+    0 1px 3px rgba(16, 16, 24, 0.04);
+  --shadow-md: 0 0 0 1px rgba(16, 16, 24, 0.04),
+    0 2px 4px rgba(16, 16, 24, 0.04), 0 8px 24px -6px rgba(16, 16, 24, 0.1);
+  --shadow-lg: 0 0 0 1px rgba(16, 16, 24, 0.05),
+    0 4px 8px rgba(16, 16, 24, 0.04), 0 24px 48px -12px rgba(16, 16, 24, 0.18);
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
   /* Brand Colors */
-  --brand-Primary: #b9aded;
-  --brand-Hover: #a396e4;
-  --brand-Pressed: #8d7fd9;
-  --brand-Disabled: #3d3855;
-  --brand-BackgroundDisabled: #141122;
+  --brand-Primary: #7c66dc;
+  --brand-Hover: #8a75e4;
+  --brand-Pressed: #6e56cf;
+  --brand-OnPrimary: #ffffff;
+  --brand-Text: #b4a5ff;
+  --brand-Subtle: #2a2342;
+  --brand-SubtleHover: #33294f;
+  --brand-Disabled: #3a3456;
+  --brand-BackgroundDisabled: #17151f;
+  --focus-Ring: color-mix(in srgb, var(--brand-Text) 60%, transparent);
 
   /* Danger Colors */
-  --danger-Primary: #eb5757;
-  --danger-Hover: #cf4545;
-  --danger-Pressed: #b33838;
-  --danger-Disabled: #7e3535;
-  --danger-BackgroundDisabled: #2b1f1f;
+  --danger-Primary: #e5484d;
+  --danger-Hover: #ec5d5e;
+  --danger-Pressed: #dc3e42;
+  --danger-Text: #ff9592;
+  --danger-Subtle: #3b1219;
+  --danger-Disabled: #6a2a2d;
+  --danger-BackgroundDisabled: #1f1416;
+
+  /* Success */
+  --success-Primary: #3dd68c;
+  --success-Subtle: #132d21;
 
   /* UI Colors */
-  --ui-Canvas: #18161f;
-  --ui-ControlHover: #1f2937;
-  --ui-ControlPressed: #374151;
-  --ui-ControlBackgroundDisabled: #1f2937;
-  --ui-ControlBorder: #9ca3af;
-  --ui-ControlBorderHover: #d1d5db;
-  --ui-ControlBorderPressed: #f3f4f6;
-  --ui-ControlDisabled: #4b5563;
-  --ui-TextPrimary: #fdfcff;
-  --ui-TextSecondary: #e2e0ee;
-  --ui-TextLabel: #a7a2c4;
-  --ui-TextCaption: #7e799b;
-  --ui-PageBackground: #18161f;
-  --ui-Divider: #1f2937;
+  --ui-PageBackground: #111113;
+  --ui-Surface: #141416;
+  --ui-Canvas: #19191c;
+  --ui-ControlHover: #222226;
+  --ui-ControlPressed: #2b2b30;
+  --ui-ControlBackgroundDisabled: #1c1c1f;
+  --ui-ControlBorder: #2c2c31;
+  --ui-ControlBorderHover: #3a3a41;
+  --ui-ControlBorderPressed: #5a5a63;
+  --ui-ControlDisabled: #55555e;
+  --ui-TextPrimary: #ededef;
+  --ui-TextSecondary: #c7c7cc;
+  --ui-TextLabel: #9696a0;
+  --ui-TextCaption: #6e6e78;
+  --ui-Divider: #232327;
+  --ui-Overlay: rgba(0, 0, 0, 0.6);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.4), 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 8px 16px rgba(0, 0, 0, 0.4), 0 24px 56px -12px rgba(0, 0, 0, 0.6);
 }

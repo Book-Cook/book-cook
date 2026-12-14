@@ -1,73 +1,94 @@
-/* ── Page ───────────────────────────────────────── */
+/* -- Page ------------------------------------------------------------- */
 
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 32px 20px 48px;
+  /* AppShell already pads the page; extra top padding pushed the title
+     below where every other page puts it */
+  padding: 0 0 var(--space-12);
 }
 
 .pageHeader {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-8);
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-Divider);
 }
 
+/* Same scale as PageTitle on Recipes / Discover */
 .pageTitle {
   margin: 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--ui-TextPrimary);
   font-family: var(--font-sans);
+  font-size: var(--type-size-4xl);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-display);
+  color: var(--ui-TextPrimary);
 }
 
 .pageSubtitle {
   margin: 0;
-  font-size: 14px;
-  color: var(--ui-TextCaption);
   font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  color: var(--ui-TextLabel);
 }
 
-/* ── Accordion ──────────────────────────────────── */
+/* -- Sections ---------------------------------------------------------
+   Each accordion item reads as a settings group: a small heading row
+   (the trigger) above a hairline-bordered card holding the rows.       */
 
 .accordion {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--ui-Canvas);
+  gap: var(--space-8);
 }
 
 .accordionItem {
-  border-bottom: 1px solid var(--ui-Divider);
+  display: flex;
+  flex-direction: column;
 }
 
-.accordionItem:last-child {
-  border-bottom: none;
+/* Radix renders the trigger inside an <h3> */
+.accordionItem > h3 {
+  margin: 0;
 }
 
 .accordionTrigger {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 16px 20px;
-  background: var(--ui-Canvas);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) 0;
+  background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-family: var(--font-sans);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-snug);
+  line-height: var(--type-leading-snug);
   color: var(--ui-TextPrimary);
   text-align: left;
-  transition: background 0.12s ease;
 }
 
-.accordionTrigger:hover {
-  background: var(--ui-ControlHover);
+.accordionTrigger:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ui-PageBackground),
+    0 0 0 4px var(--focus-Ring);
 }
 
 .triggerIcon {
-  color: var(--ui-TextSecondary);
+  display: flex;
+  align-items: center;
+  color: var(--ui-TextLabel);
   flex-shrink: 0;
+}
+
+.triggerIcon svg {
+  width: 16px;
+  height: 16px;
 }
 
 .triggerLabel {
@@ -77,11 +98,20 @@
 .chevron {
   color: var(--ui-TextCaption);
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  opacity: 0;
+  transition:
+    transform var(--motion-default),
+    opacity var(--motion-fast);
 }
 
-.accordionTrigger[data-state="open"] .chevron {
-  transform: rotate(180deg);
+.accordionTrigger:hover .chevron,
+.accordionTrigger:focus-visible .chevron,
+.accordionTrigger[data-state="closed"] .chevron {
+  opacity: 1;
+}
+
+.accordionTrigger[data-state="closed"] .chevron {
+  transform: rotate(-90deg);
 }
 
 .accordionContent {
@@ -89,44 +119,44 @@
 }
 
 .accordionContent[data-state="open"] {
-  animation: slideDown 0.15s ease;
+  animation: slideDown 150ms var(--ease-out);
 }
 
 .accordionContent[data-state="closed"] {
-  animation: slideUp 0.15s ease;
+  animation: slideUp 120ms ease;
 }
 
 .accordionInner {
-  padding: 4px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 0;
+  padding: 0 var(--space-4);
   background: var(--ui-Canvas);
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-lg);
 }
 
-/* ── Setting Item ───────────────────────────────── */
+/* -- Setting Row ------------------------------------------------------ */
 
 .settingItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 14px 0;
+  gap: var(--space-6);
+  min-height: 56px;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--ui-Divider);
 }
 
 .settingItem:last-child {
   border-bottom: none;
-  padding-bottom: 0;
-}
-
-.settingItem:first-child {
-  padding-top: 10px;
 }
 
 .settingItemFullWidth {
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
 }
 
 .settingInfo {
@@ -138,74 +168,102 @@
 }
 
 .settingLabel {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ui-TextPrimary);
   font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-snug);
+  color: var(--ui-TextPrimary);
 }
 
 .settingDescription {
-  font-size: 13px;
-  color: var(--ui-TextCaption);
   font-family: var(--font-sans);
-  line-height: 1.4;
+  font-size: var(--type-size-xs);
+  line-height: var(--type-leading-snug);
+  color: var(--ui-TextLabel);
+}
+
+.settingDescription:empty {
+  display: none;
 }
 
 .settingControl {
+  display: flex;
+  justify-content: flex-end;
   flex-shrink: 0;
-  width: 200px;
+  width: 240px;
 }
 
 .settingControlFullWidth {
   width: 100%;
-  margin-top: 12px;
 }
 
-/* ── Controls ───────────────────────────────────── */
+/* Danger zone row spans the full card width */
+.settingItem:has(.dangerZone) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
 
+.settingItem:has(.dangerZone) .settingControl {
+  width: 100%;
+  justify-content: stretch;
+}
+
+/* -- Controls --------------------------------------------------------- */
+
+/* Segmented control */
 .radioGroup {
-  display: flex;
-  gap: 4px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--ui-ControlHover);
+  border-radius: var(--radius-md);
 }
 
 .radioBtn {
-  padding: 5px 12px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 6px;
-  background: var(--ui-Canvas);
-  font-size: 13px;
+  height: var(--control-height-xs);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   font-family: var(--font-sans);
-  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextLabel);
   cursor: pointer;
   transition:
-    background 0.1s ease,
-    border-color 0.1s ease,
-    color 0.1s ease;
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .radioBtn:hover {
-  background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
 }
 
-.radioBtnActive {
-  background: var(--brand-Primary);
-  border-color: var(--brand-Primary);
-  color: #fff;
+.radioBtn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
 }
 
+.radioBtnActive,
 .radioBtnActive:hover {
-  background: var(--brand-Primary);
-  color: #fff;
+  background: var(--ui-Canvas);
+  color: var(--ui-TextPrimary);
+  box-shadow: var(--shadow-xs), 0 0 0 1px var(--ui-Divider);
 }
 
 .select {
   width: 100%;
-  padding: 6px 10px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 8px;
-  background: var(--ui-Canvas);
-  font-size: 14px;
+  height: var(--control-height-md);
+  padding: 0 30px 0 var(--space-3);
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
+  background-color: var(--ui-Canvas);
+  font-size: var(--type-size-sm);
   font-family: var(--font-sans);
   color: var(--ui-TextPrimary);
   cursor: pointer;
@@ -214,19 +272,25 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23888' viewBox='0 0 256 256'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
-  padding-right: 30px;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.select:hover {
+  border-color: var(--ui-ControlBorderHover);
 }
 
 .select:focus {
   border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 2px
+  box-shadow: 0 0 0 3px
     color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 .toggle {
   position: relative;
-  width: 38px;
-  height: 22px;
+  width: 32px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -240,55 +304,75 @@
 .toggleTrack {
   position: absolute;
   inset: 0;
-  background: var(--ui-Divider);
-  border-radius: 999px;
+  background: var(--ui-ControlBorderHover);
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background-color var(--motion-default);
 }
 
 .toggleInput:checked + .toggleTrack {
   background: var(--brand-Primary);
 }
 
+.toggleInput:focus-visible + .toggleTrack {
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
+}
+
 .toggleThumb {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  background: #fff;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: var(--brand-OnPrimary);
   border-radius: 50%;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-default);
   pointer-events: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 .toggleInput:checked ~ .toggleThumb {
-  transform: translateX(16px);
+  transform: translateX(14px);
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 8px;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
   background: var(--ui-Canvas);
-  font-size: 13px;
+  font-size: var(--type-size-xs);
   font-family: var(--font-sans);
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--ui-TextPrimary);
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
   transition:
-    background 0.1s ease,
-    border-color 0.1s ease;
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
   white-space: nowrap;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   background: var(--ui-ControlHover);
   border-color: var(--ui-ControlBorderHover);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--ui-ControlPressed);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
 }
 
 .btn:disabled {
@@ -297,92 +381,124 @@
 }
 
 .btnDanger {
-  border-color: var(--danger-Disabled);
-  color: var(--danger-Primary);
+  border-color: color-mix(in srgb, var(--danger-Primary) 35%, transparent);
+  color: var(--danger-Text);
 }
 
-.btnDanger:hover {
-  background: var(--danger-BackgroundDisabled);
-  border-color: var(--danger-Hover);
+.btnDanger:hover:not(:disabled) {
+  background: var(--danger-Subtle);
+  border-color: color-mix(in srgb, var(--danger-Primary) 55%, transparent);
 }
 
-/* ── Profile ───────────────────────────────────── */
+/* -- Profile ---------------------------------------------------------- */
 
 .profileRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .profileDetails {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .profileName {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ui-TextPrimary);
   font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextPrimary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profileEmail {
-  font-size: 13px;
-  color: var(--ui-TextCaption);
   font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextLabel);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ── Danger Zone ───────────────────────────────── */
+/* -- Danger Zone ------------------------------------------------------ */
 
 .dangerZone {
-  border: 1px solid var(--danger-Disabled);
-  border-radius: 8px;
-  padding: 14px 16px;
-  margin-top: 8px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--danger-Subtle) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger-Primary) 22%, transparent);
+  border-radius: var(--radius-md);
 }
 
 .dangerTitle {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--danger-Primary);
-  margin: 0 0 4px;
+  grid-column: 1;
+  margin: 0 0 2px;
   font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  color: var(--danger-Text);
 }
 
 .dangerDescription {
-  font-size: 12px;
-  color: var(--ui-TextCaption);
-  margin: 0 0 12px;
+  grid-column: 1;
+  margin: 0;
   font-family: var(--font-sans);
-  line-height: 1.4;
+  font-size: var(--type-size-xs);
+  line-height: var(--type-leading-snug);
+  color: var(--ui-TextLabel);
 }
 
-/* ── Share ─────────────────────────────────────── */
+.dangerZone > .btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* -- Share ------------------------------------------------------------ */
 
 .shareRow {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
 }
 
 .shareInput {
   flex: 1;
-  padding: 6px 10px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: 8px;
+  min-width: 0;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
   background: var(--ui-Canvas);
-  font-size: 14px;
+  font-size: var(--type-size-sm);
   font-family: var(--font-sans);
   color: var(--ui-TextPrimary);
   outline: none;
-  min-width: 0;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.shareInput:hover:not(:disabled) {
+  border-color: var(--ui-ControlBorderHover);
 }
 
 .shareInput:focus {
   border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 2px
+  box-shadow: 0 0 0 3px
     color-mix(in srgb, var(--brand-Primary) 20%, transparent);
+}
+
+.shareInput[aria-invalid="true"] {
+  border-color: var(--danger-Primary);
 }
 
 .shareInput::placeholder {
@@ -392,70 +508,92 @@
 .sharedUsersList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
+  margin-top: var(--space-3);
   width: 100%;
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .sharedUserItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--ui-ControlHover);
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--ui-Canvas);
+}
+
+.sharedUserItem + .sharedUserItem {
+  border-top: 1px solid var(--ui-Divider);
+}
+
+.sharedUserItem .btn {
+  height: var(--control-height-sm);
 }
 
 .sharedUserInfo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ui-TextPrimary);
+  gap: var(--space-2);
+  min-width: 0;
   font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextPrimary);
+  overflow-wrap: anywhere;
 }
 
 .emptyState {
-  font-size: 13px;
-  color: var(--ui-TextCaption);
-  font-style: italic;
+  padding: var(--space-4) var(--space-3);
   font-family: var(--font-sans);
-  padding: 4px 0;
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextLabel);
+  text-align: center;
+  background: var(--ui-Surface);
 }
 
 .errorText {
-  font-size: 12px;
-  color: var(--ui-Destructive, #d93025);
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  color: var(--danger-Text);
 }
 
-/* ── Slider ────────────────────────────────────── */
+/* -- Slider ----------------------------------------------------------- */
 
 .sliderRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
 }
 
 .slider {
   flex: 1;
+  min-width: 0;
   accent-color: var(--brand-Primary);
   cursor: pointer;
 }
 
 .sliderValue {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ui-TextPrimary);
-  font-family: var(--font-sans);
-  width: 24px;
-  text-align: right;
   flex-shrink: 0;
+  min-width: 28px;
+  height: var(--control-height-xs);
+  padding: 0 var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-TextPrimary);
+  background: var(--ui-ControlHover);
+  border-radius: var(--radius-xs);
 }
 
-/* ── Animations ────────────────────────────────── */
+/* -- Animations ------------------------------------------------------- */
 
 @keyframes slideDown {
   from {
@@ -480,13 +618,49 @@
 }
 
 @media (max-width: 600px) {
+  .page {
+    padding: 0 0 var(--space-10);
+  }
+
+  .pageHeader {
+    margin-bottom: var(--space-8);
+  }
+
+  .pageTitle {
+    font-size: var(--type-size-3xl);
+  }
+
   .settingItem {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: stretch;
+    gap: var(--space-3);
   }
 
   .settingControl {
     width: 100%;
+    justify-content: flex-start;
+  }
+
+  .dangerZone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dangerZone > .btn {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: var(--space-3);
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .shareInput,
+  .select {
+    min-height: 44px;
+  }
+
+  .radioBtn {
+    min-height: 40px;
   }
 }

@@ -1,15 +1,9 @@
 /* ============ WeekHeader ============ */
 .header {
   display: grid;
-  background-color: var(--ui-PageBackground);
+  background-color: var(--ui-Canvas);
   border-bottom: 1px solid var(--ui-Divider);
-  height: 24px;
-}
-
-@media (max-width: 768px) {
-  .header {
-    /* gridTemplateColumns set inline via style prop */
-  }
+  height: 36px;
 }
 
 .headerTimeColumn {
@@ -20,28 +14,47 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 4px;
+  padding: 0 var(--space-1);
   border-right: 1px solid var(--ui-Divider);
-  height: 24px;
+  height: 36px;
+  min-width: 0;
 }
 
 .headerDay:last-child {
   border-right-width: 0;
 }
 
-.dayText {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--ui-TextSecondary);
+.headerDay .dayText {
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-medium);
+  line-height: 20px;
+  color: var(--ui-TextLabel);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 769px) {
+  .headerDay .dayText {
+    font-size: var(--type-size-xs);
+  }
 }
 
 .todayHeader {
-  background-color: color-mix(in srgb, var(--brand-Primary) 10%, transparent);
+  background-color: color-mix(in srgb, var(--brand-Primary) 3%, transparent);
 }
 
-.todayText {
-  color: var(--brand-Primary);
-  font-weight: 700;
+/* Filled date marker, Notion/Google Calendar style */
+.headerDay .todayText {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-Primary);
+  color: var(--brand-OnPrimary);
+  font-weight: var(--type-weight-semibold);
 }
 
 /* ============ TimeColumn ============ */
@@ -57,13 +70,16 @@
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
-.timeLabel {
-  font-size: 10px;
-  color: var(--ui-TextLabel);
-  font-weight: 400;
+.timeSlot .timeLabel {
+  font-size: var(--type-size-2xs);
+  line-height: 16px;
+  color: var(--ui-TextCaption);
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transform: translateY(-50%);
 }
 
@@ -73,7 +89,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background-color: #c50f1f;
+  background-color: var(--danger-Primary);
   z-index: 3;
   pointer-events: none;
 }
@@ -81,10 +97,10 @@
 .currentTimeLine::before {
   content: "";
   position: absolute;
-  left: -6px;
+  left: -5px;
   top: -4px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: #c50f1f;
+  background-color: var(--danger-Primary);
 }

@@ -5,15 +5,23 @@
   justify-content: center;
   min-height: 50vh;
   text-align: center;
-  gap: 16px;
-  padding: 40px 20px;
+  gap: var(--space-1);
+  padding: var(--space-12) var(--space-6);
+  color: var(--ui-TextLabel);
 }
 
 .icon {
-  color: var(--ui-TextSecondary, #574a77);
-  margin-bottom: 8px;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  margin-bottom: var(--space-3);
+  color: var(--ui-TextLabel);
+  background-color: var(--ui-Surface);
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-lg);
 }
 
 .actions {
-  margin-top: 24px;
+  margin-top: var(--space-5);
 }

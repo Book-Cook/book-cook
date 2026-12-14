@@ -1,50 +1,88 @@
 .viewControls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
   background-color: var(--ui-Canvas);
   border-bottom: 1px solid var(--ui-Divider);
   flex-wrap: wrap;
-  justify-content: space-between;
 }
 
 @media (max-width: 768px) {
   .viewControls {
-    gap: 4px;
-    padding: 4px;
+    gap: var(--space-1);
+    padding: var(--space-2);
     justify-content: flex-start;
   }
 }
 
+/* Segmented control: neutral track with a raised pill for the active view */
 .viewButtons {
-  display: flex;
-  gap: 8px;
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
   flex-shrink: 0;
+  background-color: var(--ui-ControlHover);
+  border-radius: var(--radius-md);
+}
+
+.viewButtons .viewButton {
+  min-width: 56px;
+  height: var(--control-height-xs);
+  padding: 0 var(--space-3);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextLabel);
+  border-radius: var(--radius-sm);
+  border-color: transparent;
+}
+
+.viewButtons .viewButton:hover:not(:disabled) {
+  background-color: transparent;
+  color: var(--ui-TextPrimary);
+}
+
+.viewButtons .viewButtonActive,
+.viewButtons .viewButtonActive:hover:not(:disabled) {
+  background-color: var(--ui-Canvas);
+  color: var(--ui-TextPrimary);
+  box-shadow: var(--shadow-xs), 0 0 0 1px var(--ui-Divider);
+}
+
+.viewButtons .viewButtonActive:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
 }
 
 @media (max-width: 768px) {
   .viewButtons {
-    gap: 4px;
+    order: 0;
   }
-}
 
-.viewButton {
-  min-width: 60px;
-}
-
-@media (max-width: 768px) {
-  .viewButton {
-    min-width: 50px;
-    font-size: 12px;
-    padding: 4px 8px;
+  .viewButtons .viewButton {
+    min-width: 48px;
+    padding: 0 var(--space-2);
   }
 }
 
 .navigationButtons {
+  order: 1;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
   flex-shrink: 0;
+}
+
+.navigationButtons > button {
+  color: var(--ui-TextLabel);
+}
+
+.navigationButtons > button > span:empty {
+  display: none;
 }
 
 @media (max-width: 768px) {
@@ -53,24 +91,27 @@
   }
 }
 
-.dateDisplay {
-  font-weight: 600;
-  font-size: 16px;
+.viewControls .dateDisplay {
+  order: 0;
   flex: 1;
-  text-align: center;
+  min-width: 0;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-tight);
+  color: var(--ui-TextPrimary);
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (max-width: 768px) {
-  .dateDisplay {
-    font-size: 14px;
+  .viewControls .dateDisplay {
+    font-size: var(--type-size-sm);
     flex: none;
-    text-align: left;
-    min-width: 0;
     order: 3;
     width: 100%;
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
 }

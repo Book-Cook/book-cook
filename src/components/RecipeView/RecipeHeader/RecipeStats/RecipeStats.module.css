@@ -1,5 +1,5 @@
 .statsRow {
   display: flex;
   gap: 12px;
-  color: var(--ui-TextCaption);
+  color: var(--ui-TextLabel);
 }

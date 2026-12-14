@@ -2,26 +2,28 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 8px;
-  gap: 8px;
+  padding: var(--space-2);
+  gap: var(--space-1);
 }
 
 .navButton {
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  border-radius: var(--radius-sm);
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  min-width: var(--control-height-md);
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
+  border: none;
   background: transparent;
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
   cursor: pointer;
+  outline: none;
   transition:
-    background-color 0.1s ease,
-    color 0.1s ease;
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .navButton:hover:not(:disabled) {
@@ -29,8 +31,13 @@
   color: var(--ui-TextPrimary);
 }
 
+.navButton:active:not(:disabled) {
+  background-color: var(--ui-ControlPressed);
+}
+
 .navButton:disabled {
-  opacity: 0.4;
+  color: var(--ui-ControlDisabled);
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -41,55 +48,63 @@
 }
 
 .pageButton {
-  min-width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 400;
+  min-width: var(--control-height-md);
+  height: var(--control-height-md);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
   border: none;
   background-color: transparent;
-  color: var(--ui-TextPrimary);
+  color: var(--ui-TextLabel);
   cursor: pointer;
   position: relative;
   padding: 0 6px;
   font-family: inherit;
-  transition: background-color 0.1s ease;
+  outline: none;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .pageButton:hover {
   background-color: var(--ui-ControlHover);
+  color: var(--ui-TextPrimary);
+}
+
+.navButton:focus-visible,
+.pageButton:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ui-Canvas),
+    0 0 0 4px var(--focus-Ring);
 }
 
 .pageButtonActive {
-  color: var(--brand-Primary);
-  font-weight: 600;
-  background-color: var(
-    --brand-BackgroundSelected,
-    color-mix(in srgb, var(--brand-Primary) 10%, transparent)
-  );
+  color: var(--brand-Text);
+  font-weight: var(--type-weight-semibold);
+  background-color: var(--brand-Subtle);
 }
 
 .pageButtonActive:hover {
-  background-color: var(
-    --brand-BackgroundSelected,
-    color-mix(in srgb, var(--brand-Primary) 10%, transparent)
-  );
-}
-
-.pageButtonActive::after {
-  content: "";
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20px;
-  height: 3px;
-  background-color: var(--brand-Primary);
-  border-radius: 2px;
+  color: var(--brand-Text);
+  background-color: var(--brand-SubtleHover);
 }
 
 .ellipsis {
-  padding: 4px 4px;
-  color: var(--ui-TextSecondary);
-  font-size: 13px;
+  padding: var(--space-1);
+  color: var(--ui-TextCaption);
+  font-size: var(--type-size-xs);
+}
+
+@media (pointer: coarse) {
+  .navButton,
+  .pageButton {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .navButton {
+    width: 44px;
+  }
 }

@@ -15,8 +15,8 @@
   flex-direction: column;
   gap: 30px;
   background-color: var(--ui-Canvas);
-  border-radius: 16px;
-  box-shadow: rgba(0, 0, 0, 0.08) 0px 8px 24px;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
@@ -35,9 +35,8 @@
 
 .divider {
   border: none;
-  border-top: 1px solid var(--ui-Divider, #e0e0e0);
+  border-top: 1px solid var(--ui-Divider);
   margin: 0 36px;
-  opacity: 0.6;
 }
 
 .contentContainer {

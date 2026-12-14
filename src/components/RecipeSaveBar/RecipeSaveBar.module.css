@@ -1,53 +1,57 @@
+@keyframes barIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .bar {
   position: fixed;
-  top: 16px;
-  right: 24px;
+  top: 14px;
+  right: 20px;
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--ui-PageBackground, #ffffff);
-  border: 1px solid var(--ui-ControlBorder, #e6e8ee);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  padding: 8px 12px;
+  gap: 4px;
+  background: color-mix(in srgb, var(--ui-Canvas) 92%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  animation: barIn 200ms var(--ease-out);
 }
 
 .error {
-  font-size: 12px;
-  color: var(--danger-Primary);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  color: var(--danger-Text);
+  padding: 0 8px;
 }
 
-/* Text-style actions: no box at rest, underline on hover instead of a
-   filled or outlined box. Scoped under .bar to outrank Button's
-   :hover:not(:disabled) and .disabled rules. */
-.bar .action,
-.bar .action:hover:not(:disabled),
-.bar .action:active:not(:disabled),
-.bar .action:disabled {
+/* Delete reads as a quiet danger action until hovered; the destructive
+   variant's border and fill would compete with Save inside the bar. */
+.bar .delete:not(:disabled) {
   background-color: transparent;
   border-color: transparent;
+  box-shadow: none;
+  color: var(--danger-Text);
 }
 
-.bar .action:hover:not(:disabled) > span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.bar .delete:not(:disabled) {
-  color: var(--danger-Primary);
+.bar .delete:hover:not(:disabled) {
+  background-color: var(--danger-Subtle);
 }
 
 .bar .cancel:not(:disabled) {
   color: var(--ui-TextSecondary);
 }
 
-.bar .save:not(:disabled) {
-  color: var(--brand-Primary);
-}
-
 /* Button hides its text while loading by making it transparent, and the
-   spinner inherits that colour; with no fill behind it, it would vanish. */
+   spinner inherits that colour; keep the spinner visible. */
 .bar .action:disabled > [aria-hidden="true"] {
   color: var(--ui-TextSecondary);
 }

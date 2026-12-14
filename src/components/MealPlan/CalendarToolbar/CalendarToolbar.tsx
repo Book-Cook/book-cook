@@ -4,6 +4,7 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
 } from "@phosphor-icons/react";
+import { clsx } from "clsx";
 
 import styles from "./CalendarToolbar.module.css";
 import type { CalendarView } from "../MealPlanCalendar/MealPlanCalendar.types";
@@ -62,22 +63,34 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = React.memo(
       <div className={styles.viewControls}>
         <div className={styles.viewButtons}>
           <Button
-            appearance={view === "day" ? "primary" : "subtle"}
-            className={styles.viewButton}
+            appearance="subtle"
+            size="sm"
+            className={clsx(
+              styles.viewButton,
+              view === "day" && styles.viewButtonActive,
+            )}
             onClick={() => onViewChange("day")}
           >
             Day
           </Button>
           <Button
-            appearance={view === "week" ? "primary" : "subtle"}
-            className={styles.viewButton}
+            appearance="subtle"
+            size="sm"
+            className={clsx(
+              styles.viewButton,
+              view === "week" && styles.viewButtonActive,
+            )}
             onClick={() => onViewChange("week")}
           >
             Week
           </Button>
           <Button
-            appearance={view === "month" ? "primary" : "subtle"}
-            className={styles.viewButton}
+            appearance="subtle"
+            size="sm"
+            className={clsx(
+              styles.viewButton,
+              view === "month" && styles.viewButtonActive,
+            )}
             onClick={() => onViewChange("month")}
           >
             Month
@@ -89,12 +102,15 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = React.memo(
         <div className={styles.navigationButtons}>
           <Button
             appearance="subtle"
+            size="sm"
+            shape="square"
             startIcon={<CaretLeftIcon size={16} />}
             onClick={onPrevious}
             title="Previous"
           />
           <Button
             appearance="subtle"
+            size="sm"
             startIcon={<CalendarCheckIcon size={16} />}
             onClick={onToday}
           >
@@ -102,6 +118,8 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = React.memo(
           </Button>
           <Button
             appearance="subtle"
+            size="sm"
+            shape="square"
             startIcon={<CaretRightIcon size={16} />}
             onClick={onNext}
             title="Next"

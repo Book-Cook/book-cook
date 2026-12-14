@@ -3,60 +3,69 @@
 }
 
 .toast {
+  --toast-accent: var(--brand-Primary);
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 10px var(--space-3);
   background: var(--ui-Canvas);
-  border: 1px solid var(--ui-ControlBorder);
-  border-left: 3px solid var(--brand-Primary);
-  border-radius: 10px;
+  border: none;
+  border-radius: var(--radius-md);
   color: var(--ui-TextPrimary);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
-  font-size: 13px;
+  box-shadow: var(--shadow-md);
+  font-size: var(--type-size-xs);
+  letter-spacing: var(--type-tracking-snug);
 }
 
 .content {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
 .title {
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-snug);
 }
 
 .description {
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
   font-size: 12px;
-  line-height: 1.35;
+  line-height: var(--type-leading-snug);
 }
 
 .icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  color: var(--toast-accent);
 }
 
 .actionButton,
 .cancelButton {
-  border-radius: 6px;
-  height: 26px;
-  padding: 0 10px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  height: var(--control-height-xs);
+  padding: 0 var(--space-2);
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   border: 1px solid transparent;
   cursor: pointer;
+  outline: none;
   transition:
-    background-color var(--motion-default),
-    border-color var(--motion-default),
-    color var(--motion-default);
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .actionButton {
   background: var(--brand-Primary);
-  color: #fff;
+  color: var(--brand-OnPrimary);
 }
 
 .actionButton:hover {
@@ -69,7 +78,7 @@
   outline: none;
   box-shadow:
     0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+    0 0 0 4px var(--focus-Ring);
 }
 
 .cancelButton {
@@ -83,20 +92,21 @@
 }
 
 .closeButton {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 1px solid var(--ui-ControlBorder);
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: none;
   background: var(--ui-Canvas);
-  color: var(--ui-TextSecondary);
+  box-shadow: var(--shadow-sm), 0 0 0 1px var(--ui-ControlBorder);
+  color: var(--ui-TextLabel);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  outline: none;
   transition:
-    background-color var(--motion-default),
-    border-color var(--motion-default),
-    color var(--motion-default);
+    background-color var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .closeButton:hover {
@@ -104,9 +114,12 @@
   color: var(--ui-TextPrimary);
 }
 
-.typeDefault,
+.typeDefault {
+  --toast-accent: var(--ui-TextLabel);
+}
+
 .typeSuccess {
-  --toast-accent: var(--brand-Primary);
+  --toast-accent: var(--success-Primary);
 }
 
 .typeError {
@@ -114,7 +127,10 @@
 }
 
 .typeInfo,
-.typeWarning,
 .typeLoading {
-  --toast-accent: var(--ui-ControlBorder);
+  --toast-accent: var(--brand-Text);
+}
+
+.typeWarning {
+  --toast-accent: var(--ui-TextSecondary);
 }

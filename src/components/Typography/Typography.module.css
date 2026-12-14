@@ -1,16 +1,26 @@
 .recipeTitle {
   font-family: var(--font-sans);
   font-size: var(--type-size-5xl);
-  font-weight: var(--type-weight-semibold);
+  font-weight: var(--type-weight-bold);
   line-height: var(--type-leading-tight);
-  letter-spacing: var(--type-tracking-tight);
+  letter-spacing: var(--type-tracking-display);
   color: var(--ui-TextPrimary);
   text-wrap: balance;
 }
 
 .pageTitle {
   font-family: var(--font-sans);
-  font-size: var(--type-size-5xl);
+  font-size: var(--type-size-4xl);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-display);
+  color: var(--ui-TextPrimary);
+  text-wrap: balance;
+}
+
+.sectionHeading {
+  font-family: var(--font-sans);
+  font-size: var(--type-size-lg);
   font-weight: var(--type-weight-semibold);
   line-height: var(--type-leading-tight);
   letter-spacing: var(--type-tracking-tight);
@@ -18,21 +28,11 @@
   text-wrap: balance;
 }
 
-.sectionHeading {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-3xl);
-  font-weight: var(--type-weight-semibold);
-  line-height: var(--type-leading-tight);
-  letter-spacing: var(--type-tracking-snug);
-  color: var(--ui-TextPrimary);
-  text-wrap: balance;
-}
-
 .subsectionHeading {
   font-family: var(--font-sans);
-  font-size: var(--type-size-xl);
+  font-size: var(--type-size-md);
   font-weight: var(--type-weight-semibold);
-  line-height: var(--type-leading-tight);
+  line-height: var(--type-leading-snug);
   letter-spacing: var(--type-tracking-snug);
   color: var(--ui-TextPrimary);
   text-wrap: balance;
@@ -43,13 +43,13 @@
   font-size: var(--type-size-4xl);
   font-weight: var(--type-weight-medium);
   line-height: var(--type-leading-snug);
-  letter-spacing: var(--type-tracking-snug);
+  letter-spacing: var(--type-tracking-tight);
   color: var(--ui-TextPrimary);
 }
 
 .bodyText {
   font-family: var(--font-sans);
-  font-size: var(--type-size-md);
+  font-size: var(--type-size-sm);
   line-height: var(--type-leading-normal);
   color: var(--ui-TextSecondary);
   font-variant-numeric: lining-nums tabular-nums;
@@ -57,9 +57,9 @@
 
 .metaLabel {
   font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
+  font-size: var(--type-size-xs);
   font-weight: var(--type-weight-medium);
-  color: var(--ui-TextCaption);
+  color: var(--ui-TextLabel);
   font-variant-numeric: tabular-nums;
 }
 

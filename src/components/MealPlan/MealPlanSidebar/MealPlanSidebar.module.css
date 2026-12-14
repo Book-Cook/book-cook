@@ -9,13 +9,13 @@
 }
 
 .header {
-  padding: 8px;
+  padding: var(--space-3);
   border-bottom: 1px solid var(--ui-Divider);
 }
 
 @media (max-width: 768px) {
   .header {
-    padding: 4px;
+    padding: var(--space-2);
   }
 }
 
@@ -26,7 +26,7 @@
 .content {
   flex: 1;
   overflow: hidden auto;
-  padding: 8px;
+  padding: var(--space-2);
   max-width: 100%;
   min-width: 0;
   position: relative;
@@ -36,7 +36,7 @@
 .recipeList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 1px;
   width: 100%;
   min-width: 0;
   overflow-x: hidden;
@@ -46,18 +46,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--space-6);
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
 }
 
 .emptyState {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--space-8) var(--space-4);
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-1);
   color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
   text-align: center;
+}
+
+.emptyState > :first-child {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  color: var(--ui-TextPrimary);
 }

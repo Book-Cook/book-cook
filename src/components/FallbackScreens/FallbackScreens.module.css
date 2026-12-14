@@ -4,26 +4,39 @@
   align-items: center;
   justify-content: center;
   min-height: 50vh;
-  gap: 12px;
-  padding: 48px 24px;
+  gap: var(--space-1);
+  padding: var(--space-12) var(--space-6);
   text-align: center;
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
 }
 
+/* The icon itself is the tile: padding shrinks the glyph inside a 40px square */
 .icon {
-  color: var(--ui-TextCaption);
-  margin-bottom: 8px;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  margin-bottom: var(--space-3);
+  color: var(--ui-TextLabel);
+  background-color: var(--ui-Surface);
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
 }
 
 .title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-snug);
+  letter-spacing: var(--type-tracking-tight);
   color: var(--ui-TextPrimary);
 }
 
 .body {
   margin: 0;
-  font-size: 14px;
-  color: var(--ui-TextSecondary);
+  max-width: 360px;
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-normal);
+  color: var(--ui-TextLabel);
 }

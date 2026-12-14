@@ -1,19 +1,24 @@
 .content {
   min-width: 200px;
-  padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--ui-ControlBorder);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  border: none;
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
   font-family: var(--font-sans);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
   display: grid;
-  gap: 2px;
+  gap: 1px;
   z-index: 300;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 
 .content[data-state="open"] {
-  animation: menuIn var(--motion-default);
+  animation: menuIn 120ms var(--ease-out);
+}
+
+.content[data-state="open"][data-side="top"] {
+  animation-name: menuInFromTop;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -23,6 +28,17 @@
 }
 
 @keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes menuInFromTop {
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.98);
@@ -40,28 +56,26 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.3;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-snug);
   color: var(--ui-TextPrimary);
   cursor: pointer;
   user-select: none;
   outline: none;
   transition:
-    background-color var(--motion-default),
-    color var(--motion-default),
-    box-shadow var(--motion-default);
+    background-color var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .item:focus-visible,
 .checkboxItem:focus-visible,
 .radioItem:focus-visible,
 .subTrigger:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+  background: var(--ui-ControlHover);
 }
 
 .item[data-highlighted],
@@ -82,9 +96,22 @@
   pointer-events: none;
 }
 
+.item[data-disabled] .itemIcon,
+.subTrigger[data-disabled] .itemIcon {
+  color: inherit;
+}
+
 .item.destructive:not([data-disabled]),
 .item.destructive[data-highlighted] {
-  color: var(--danger-Primary);
+  color: var(--danger-Text);
+}
+
+.item.destructive[data-highlighted] {
+  background: var(--danger-Subtle);
+}
+
+.item.destructive .itemIcon {
+  color: inherit;
 }
 
 .inset {
@@ -95,6 +122,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  color: var(--ui-TextLabel);
+}
+
+.itemIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.item[data-highlighted] .itemIcon,
+.subTrigger[data-highlighted] .itemIcon {
+  color: var(--ui-TextSecondary);
+}
+
+.item.destructive[data-highlighted] .itemIcon {
   color: inherit;
 }
 
@@ -104,8 +146,8 @@
 }
 
 .shortcut {
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-size: var(--type-size-2xs);
+  letter-spacing: var(--type-tracking-caps);
   color: var(--ui-TextCaption);
 }
 
@@ -113,30 +155,29 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .label {
-  padding: 6px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 6px var(--space-2) var(--space-1);
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: 0;
   color: var(--ui-TextCaption);
 }
 
 .separator {
   height: 1px;
-  background: var(--ui-ControlHover);
-  margin: 4px 6px;
+  background: var(--ui-Divider);
+  margin: var(--space-1) calc(var(--space-1) * -1);
 }
 
 .indicatorSlot {
-  width: 18px;
+  width: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--brand-Primary);
+  color: var(--brand-Text);
   flex-shrink: 0;
 }
 
@@ -147,21 +188,36 @@
 }
 
 .checkmark {
-  width: 6px;
-  height: 10px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
 }
 
 .radiomark {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
   background: currentColor;
+}
+
+.checkboxItem[data-state="checked"],
+.radioItem[data-state="checked"] {
+  color: var(--ui-TextPrimary);
 }
 
 .subCaret {
   margin-left: auto;
   color: var(--ui-TextCaption);
+}
+
+@media (pointer: coarse) {
+  .item,
+  .checkboxItem,
+  .radioItem,
+  .subTrigger {
+    min-height: 44px;
+  }
 }

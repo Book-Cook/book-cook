@@ -14,46 +14,63 @@
   touch-action: manipulation;
 
   font-family: var(--font-sans);
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
+  letter-spacing: var(--type-tracking-snug);
   line-height: 1.2;
 
   transition:
-    background-color var(--motion-default),
-    border-color var(--motion-default),
-    color var(--motion-default),
-    box-shadow var(--motion-default);
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-fast);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.button svg {
+  flex-shrink: 0;
 }
 
 /* Focus States */
 .button:focus-visible {
   z-index: 10;
   box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+    0 0 0 2px var(--ui-PageBackground),
+    0 0 0 4px var(--focus-Ring);
 }
 
 /* Variants */
 /* Appearance-based classes (FluentUI-compatible API) */
 .primary {
   background-color: var(--brand-Primary);
-  color: #fff;
-  border-color: var(--brand-Primary);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand-OnPrimary) 12%, transparent),
+    transparent
+  );
+  color: var(--brand-OnPrimary);
+  border-color: var(--brand-Pressed);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--brand-OnPrimary) 16%, transparent),
+    var(--shadow-xs);
 }
 .primary:hover:not(:disabled) {
   background-color: var(--brand-Hover);
-  border-color: var(--brand-Hover);
 }
 .primary:active:not(:disabled) {
   background-color: var(--brand-Pressed);
+  background-image: none;
 }
 
 .secondary {
-  background-color: transparent;
+  background-color: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
   border-color: var(--ui-ControlBorder);
+  box-shadow: var(--shadow-xs);
 }
-/* Same hover fill as the other outlined and ghost controls (Dropdown trigger,
-   Settings buttons, ghost buttons) */
 .secondary:hover:not(:disabled) {
   border-color: var(--ui-ControlBorderHover);
   background-color: var(--ui-ControlHover);
@@ -65,16 +82,15 @@
 
 .outline {
   background-color: transparent;
-  color: var(--brand-Primary);
-  border-color: var(--brand-Primary);
+  color: var(--brand-Text);
+  border-color: color-mix(in srgb, var(--brand-Primary) 45%, transparent);
 }
-/* Same light gray fill as the secondary outline; the brand label and outline
-   hold steady */
 .outline:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
+  background-color: var(--brand-Subtle);
+  border-color: color-mix(in srgb, var(--brand-Primary) 60%, transparent);
 }
 .outline:active:not(:disabled) {
-  background-color: var(--ui-ControlPressed);
+  background-color: var(--brand-SubtleHover);
 }
 
 .subtle {
@@ -93,88 +109,102 @@
 .transparent {
   background-color: transparent;
   border-color: transparent;
-  color: var(--ui-TextSecondary);
+  color: var(--ui-TextLabel);
 }
 .transparent:hover:not(:disabled) {
   color: var(--ui-TextPrimary);
 }
 
-/* Red outline, label and icon at rest. On hover the label and outline hold
-   steady and the fill matches the secondary and brand outlines (lighter in
-   dark mode, darker in light mode). */
 .variantDestructive {
-  background-color: transparent;
-  border-color: var(--danger-Primary);
-  color: var(--danger-Primary);
+  background-color: var(--ui-Canvas);
+  border-color: var(--ui-ControlBorder);
+  color: var(--danger-Text);
+  box-shadow: var(--shadow-xs);
 }
 .variantDestructive:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
+  background-color: var(--danger-Subtle);
+  border-color: color-mix(in srgb, var(--danger-Primary) 40%, transparent);
 }
 .variantDestructive:active:not(:disabled) {
-  background-color: var(--ui-ControlPressed);
+  background-color: color-mix(in srgb, var(--danger-Subtle) 70%, var(--danger-Primary));
 }
 .variantDestructive:focus-visible {
   box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--danger-Primary);
+    0 0 0 2px var(--ui-PageBackground),
+    0 0 0 4px color-mix(in srgb, var(--danger-Primary) 55%, transparent);
 }
 
 /* Sizes */
 .sizeXs {
-  height: 24px;
+  height: var(--control-height-xs);
   padding: 0 6px;
-  font-size: 13px;
+  font-size: var(--type-size-2xs);
   gap: 4px;
 }
 
 .sizeSm {
-  height: 28px;
+  height: var(--control-height-sm);
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--type-size-xs);
   gap: 6px;
 }
 
 .sizeMd {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
-  gap: 8px;
+  height: var(--control-height-md);
+  padding: 0 12px;
+  font-size: var(--type-size-sm);
+  gap: 6px;
 }
 
 .sizeLg {
-  height: 48px;
-  padding: 0 24px;
-  font-size: 16px;
-  font-weight: 600;
-  gap: 12px;
+  height: var(--control-height-lg);
+  padding: 0 18px;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  gap: 8px;
 }
 
 /* Shapes */
 .shapeDefault {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+}
+.sizeLg.shapeDefault {
+  border-radius: var(--radius-md);
 }
 
 .shapePill {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .shapeSquare {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0;
   aspect-ratio: 1 / 1;
   width: auto;
 }
 .sizeXs.shapeSquare {
-  width: 24px;
+  width: var(--control-height-xs);
 }
 .sizeSm.shapeSquare {
-  width: 28px;
+  width: var(--control-height-sm);
 }
 .sizeMd.shapeSquare {
-  width: 36px;
+  width: var(--control-height-md);
 }
 .sizeLg.shapeSquare {
-  width: 48px;
+  width: var(--control-height-lg);
+}
+
+/* Coarse pointers keep a comfortable tap target */
+@media (pointer: coarse) {
+  .sizeSm,
+  .sizeMd {
+    min-height: 40px;
+  }
+  .sizeSm.shapeSquare,
+  .sizeMd.shapeSquare {
+    min-width: 40px;
+  }
 }
 
 /* Modifiers */
@@ -188,8 +218,10 @@
   cursor: not-allowed;
   pointer-events: none;
   color: var(--ui-ControlDisabled);
-  border-color: var(--ui-ControlDisabled);
+  border-color: var(--ui-ControlBorder);
   background-color: var(--ui-ControlBackgroundDisabled);
+  background-image: none;
+  box-shadow: none;
 }
 
 .variantGhost.disabled {
@@ -211,7 +243,7 @@
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: spin 0.7s linear infinite;
   color: inherit;
 }
 

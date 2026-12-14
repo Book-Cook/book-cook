@@ -2,49 +2,54 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
+  overflow: auto;
+  background-color: var(--ui-Canvas);
 }
 
 .header {
-  padding: 12px;
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--ui-Divider);
-  background-color: var(--ui-PageBackground);
+  background-color: var(--ui-Canvas);
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
-.dateTitle {
-  font-size: 16px;
-  font-weight: 600;
-  text-align: center;
+.header .dateTitle {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-snug);
+  color: var(--ui-TextPrimary);
+  text-align: left;
 }
 
 .timeGrid {
   display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 8px;
-  padding: 12px;
+  grid-template-columns: 72px 1fr;
+  column-gap: var(--space-3);
+  row-gap: 0;
+  padding: var(--space-3) var(--space-4) var(--space-6);
 }
 
-.timeLabel {
+.timeGrid .timeLabel {
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding-top: 8px;
-  font-size: 12px;
-  color: var(--ui-TextSecondary);
-  font-weight: 600;
+  padding-top: var(--space-2);
+  font-size: var(--type-size-2xs);
+  color: var(--ui-TextLabel);
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .timeSlotContainer {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .pastTime {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
-.pastTimeLabel {
-  color: var(--ui-TextLabel);
+.timeGrid .pastTimeLabel {
+  color: var(--ui-TextCaption);
 }

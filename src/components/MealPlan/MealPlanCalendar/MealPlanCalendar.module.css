@@ -7,7 +7,7 @@
 
 .sidebar {
   width: 300px;
-  background-color: var(--ui-Canvas);
+  background-color: var(--ui-Surface);
   border-right: 1px solid var(--ui-Divider);
   display: flex;
   flex-direction: column;
@@ -25,9 +25,9 @@
     top: 60px;
     height: calc(100vh - 60px);
     width: 280px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+    box-shadow: var(--shadow-lg);
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    transition: transform 200ms var(--ease-out);
     border-top: none;
     z-index: 15;
     overflow-x: hidden;
@@ -62,10 +62,11 @@
   width: 4px;
   cursor: col-resize;
   background-color: transparent;
+  transition: background-color var(--motion-default);
 }
 
 .sidebarResizer:hover {
-  background-color: var(--brand-Primary);
+  background-color: var(--ui-ControlBorderHover);
 }
 
 @media (max-width: 768px) {
@@ -74,18 +75,20 @@
   }
 }
 
-.mobileFloatingButton {
+/* Doubled so it outranks Button's own display/position regardless of
+   stylesheet order */
+.mobileFloatingButton.mobileFloatingButton {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 20;
   display: none;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
-  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
 }
 
 @media (max-width: 768px) {
-  .mobileFloatingButton {
+  .mobileFloatingButton.mobileFloatingButton {
     display: flex;
   }
 }
@@ -96,7 +99,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: var(--ui-Overlay);
   z-index: 12;
   display: none;
 }
@@ -117,6 +120,7 @@
 
 .calendarContent {
   flex: 1;
+  background-color: var(--ui-Canvas);
   overflow: hidden;
   position: relative;
 }

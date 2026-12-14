@@ -27,14 +27,14 @@
   bottom: 16px;
   right: 16px;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-default);
 
   /* Dark frosted-glass backdrop */
   background: rgba(0, 0, 0, 0.48);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-radius: 8px;
-  padding: 4px;
+  border-radius: var(--radius-md);
+  padding: 3px;
 
   /* Override design tokens so Button renders in light colors on dark backdrop */
   --ui-TextSecondary: rgba(255, 255, 255, 0.85);
@@ -60,7 +60,7 @@
 
 .progressFill {
   height: 100%;
-  background: var(--ui-Brand, #0066ff);
+  background: var(--brand-Primary);
   transition: width 0.1s ease;
 }
 

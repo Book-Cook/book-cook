@@ -7,45 +7,49 @@
   width: 100%;
 }
 
-/* Pill-box that holds selected Tag chips + the search input (single row).
+/* Box that holds selected Tag chips + the search input (single row).
    Sized to match the md DropdownTrigger so it lines up with the Sort control. */
 .inputControl {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
   border: 1px solid var(--ui-ControlBorder);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
   width: 100%;
   cursor: text;
   overflow: hidden;
   transition:
-    background-color var(--motion-default),
-    border-color var(--motion-default),
-    box-shadow var(--motion-default);
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.inputControl:hover {
+  border-color: var(--ui-ControlBorderHover);
 }
 
 .inputControl:focus-within {
-  border-color: var(--ui-ControlBorderPressed);
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--brand-Primary);
+  border-color: var(--brand-Primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 .inputIcon {
   flex-shrink: 0;
-  color: var(--ui-TextCaption);
+  color: var(--ui-TextLabel);
 }
 
 .overflow {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-medium);
   font-family: var(--font-sans);
-  color: var(--ui-TextCaption);
+  color: var(--ui-TextLabel);
   white-space: nowrap;
 }
 
@@ -57,10 +61,11 @@
   background: transparent;
   color: inherit;
   font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: var(--type-tracking-snug);
   min-width: 80px;
-  height: 24px;
+  height: var(--control-height-xs);
 }
 
 /* Primary rather than caption so it matches the Sort control's label. */
@@ -84,8 +89,8 @@
   left: 0;
   right: 0;
   background: var(--ui-Canvas);
-  border-radius: 12px;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   z-index: 50;
   /* A long tag list scrolls inside the menu instead of running off the page;
      contain stops the wheel from scrolling the gallery behind it at the ends */
@@ -94,16 +99,17 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-Divider) transparent;
-  padding: 6px;
+  padding: var(--space-1);
   display: grid;
-  gap: 2px;
-  animation: dropdownIn var(--motion-default);
+  gap: 1px;
+  transform-origin: top center;
+  animation: dropdownIn 120ms var(--ease-out);
 }
 
 @keyframes dropdownIn {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.98);
+    transform: translateY(-4px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -118,17 +124,20 @@
 }
 
 .item {
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-snug);
   cursor: pointer;
   color: var(--ui-TextPrimary);
   font-family: var(--font-sans);
   user-select: none;
   outline: none;
   list-style: none;
-  transition: background-color var(--motion-default);
+  transition: background-color var(--motion-fast);
 }
 
 .item[aria-selected="true"] {
@@ -136,7 +145,13 @@
 }
 
 .empty {
-  padding: 8px 10px;
-  font-size: 14px;
+  padding: var(--space-2);
+  font-size: var(--type-size-xs);
   color: var(--ui-TextCaption);
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: 44px;
+  }
 }
