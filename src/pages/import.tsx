@@ -1,15 +1,9 @@
-import dynamic from "next/dynamic";
+import { useSession } from "next-auth/react";
 
-import { LoadingScreen } from "../components/FallbackScreens";
+import { LoadingScreen, Unauthorized } from "../components/FallbackScreens";
 
-const ImportPage = dynamic(
-  () =>
-    import("../components/ImportPage").then((mod) => ({
-      default: mod.ImportPage,
-    })),
-  { loading: () => <LoadingScreen />, ssr: false },
-);
-
+/** The share sheet target. AppShell imports the shared link and moves on. */
 export default function Import() {
-  return <ImportPage />;
+  const { status } = useSession();
+  return status === "unauthenticated" ? <Unauthorized /> : <LoadingScreen />;
 }

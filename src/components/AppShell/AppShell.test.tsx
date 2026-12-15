@@ -12,7 +12,7 @@ jest.mock("next-auth/react", () => ({
   useSession: () => mockSession,
 }));
 jest.mock("next/router", () => ({
-  useRouter: () => ({ pathname: mockPathname, push: jest.fn() }),
+  useRouter: () => ({ pathname: mockPathname, query: {}, push: jest.fn() }),
 }));
 jest.mock("../../hooks/useMediaQuery", () => ({
   useMediaQuery: () => false,

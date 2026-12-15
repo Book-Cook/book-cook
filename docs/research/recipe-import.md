@@ -38,8 +38,8 @@ Fetched 12 popular recipe pages from Node with `fetch` and in Edge via Playwrigh
 | budgetbytes | 200 with an honest bot UA, 403 with a browser UA | 200 | yes |
 | allrecipes, justonecookbook, seriouseats | 403 (Cloudflare, even with full browser headers) | 200 | yes |
 
-- Every reachable page had schema.org JSON-LD, so a JSON-LD parser covers the common case and AI is only a fallback.
-- The Cloudflare blocks key on the TLS fingerprint, not headers. Only code running in the user's browser (a bookmarklet) gets past them reliably; headless browsers get a challenge page. Re-tested with Node's `https` module instead of `fetch` (undici), Allrecipes returned 200, so the importer uses `https`; the bookmarklet stays as the fallback.
+- Every reachable page had schema.org JSON-LD, so a JSON-LD parser covers the common case. Book Cook uses no AI for import: pages without recipe data fail with a clear message.
+- The Cloudflare blocks key on the TLS fingerprint, not headers. Only code running in the user's browser (a bookmarklet) gets past them reliably; headless browsers get a challenge page. Re-tested with Node's `https` module instead of `fetch` (undici), Allrecipes returned 200, so the importer uses `https`.
 - Shapes seen: `HowToStep`, `HowToSection`, `HowToTip`; yield as `["10", "1 9x13-inch lasagna"]`, `"Makes 12"` or `"4 serving(s)"`; non-ISO `totalTime` (`"40 minutes"`); image as string, `ImageObject` or array; WP Recipe Maker notes like `"garlic (, minced)"`.
 
 ## PWA constraints
@@ -62,13 +62,10 @@ Mere ingredient lists are generally not protected in the US. Expressive directio
 
 **v2: from anywhere on the phone**
 - Manifest `share_target` (GET `url`/`text`) → `/import` route that runs v1. Android gets native share.
-- iOS: a published Shortcut plus a bookmarklet for desktop.
-- AI fallback when no schema.org data is found: send cleaned page text to an LLM with a strict JSON schema matching the Recipe fields.
+- iOS: a published Shortcut.
 
 **v3: everything else**
-- Photo/scan and PDF via the same AI schema (share_target POST files).
-- Pasted plain text → AI.
 - Bulk import of `.paprikarecipes` files (gzipped JSON) and Mealie/Tandoor exports.
 - Video captions (Instagram/TikTok/YouTube) are the most fragile; do this last.
 
-**Tradeoffs:** bot-protected sites (Cloudflare) will fail server fetches. Accept that and offer the text-paste/AI path rather than running a FlareSolverr-style proxy. The npm `recipe-scrapers` needs Node 22 (check the Vercel runtime); a ~100-line JSON-LD parser of our own covers most sites with no dependency.
+**Tradeoffs:** bot-protected sites (Cloudflare) will fail server fetches. They show a clear error rather than us running a FlareSolverr-style proxy. The npm `recipe-scrapers` needs Node 22 (check the Vercel runtime); a ~100-line JSON-LD parser of our own covers most sites with no dependency.

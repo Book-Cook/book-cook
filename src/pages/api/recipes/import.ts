@@ -13,16 +13,12 @@ import type { ImportFailure } from "../../../server/recipeImport";
 import { getDb } from "../../../utils/db";
 
 export const config = {
-  // The bookmarklet sends the page's recipe data along with the link.
-  api: { bodyParser: { sizeLimit: "2mb" } },
-  // Fetching the page and, failing that, the AI fallback can take a while.
+  // Slow recipe sites can take a while to respond.
   maxDuration: 60,
 };
 
 const bodySchema = z.object({
   url: z.string().max(4000),
-  jsonLd: z.array(z.string().max(500_000)).max(20).optional(),
-  text: z.string().max(200_000).optional(),
 });
 
 export type ImportRecipeResponse =
@@ -38,8 +34,7 @@ const FAILURE_STATUS: Record<ImportFailure | "invalid-url", number> = {
 
 const FAILURE_MESSAGE: Record<ImportFailure | "invalid-url", string> = {
   "invalid-url": "That doesn't look like a web link.",
-  blocked:
-    "This site blocks apps from reading it. Use the Save to Book Cook bookmark below instead.",
+  blocked: "This site blocks imports. Copy the recipe in by hand instead.",
   unreachable: "Couldn't open that page.",
   "no-recipe": "Couldn't find a recipe on that page.",
 };

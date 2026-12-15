@@ -148,17 +148,6 @@ describe("normaliseSourceUrl", () => {
 });
 
 describe("readRecipe", () => {
-  it("parses what the bookmarklet sent without fetching", async () => {
-    const httpsSpy = jest.spyOn(https, "get");
-    const result = await readRecipe({
-      url: PAGE,
-      jsonLd: [JSON.stringify(recipeNode())],
-    });
-    expect(result.ok && result.recipe.title).toBe("Weeknight Pasta");
-    expect(httpsSpy).not.toHaveBeenCalled();
-    httpsSpy.mockRestore();
-  });
-
   it.each([
     "http://localhost/",
     "http://127.0.0.1/",
