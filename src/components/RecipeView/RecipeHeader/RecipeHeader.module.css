@@ -4,28 +4,15 @@
   gap: 0;
 }
 
-.cover {
-  /* Full-bleed: break out of AppShell padding */
-  margin-inline: calc(-1 * var(--page-x-padding, 40px));
-  margin-top: calc(-1 * var(--page-y-padding, 32px));
-  width: calc(100% + 2 * var(--page-x-padding, 40px));
-  height: clamp(280px, 38vh, 440px);
-  background-size: cover;
-  background-position: center;
-  background-color: var(--ui-Surface);
-}
-
+/* Header text lines up with the editor body, which is inset by its gutter. */
 .main {
   position: relative;
   max-width: 900px;
   width: 100%;
   margin: 0 auto;
   --header-x-padding: 24px;
-  --header-left-padding: var(--header-x-padding);
-  --header-right-padding: var(--header-x-padding);
-  padding: 0 var(--header-x-padding) 8px;
-  padding-left: var(--header-left-padding);
-  padding-right: var(--header-right-padding);
+  padding: 32px
+    calc(var(--header-x-padding) + var(--editor-gutter, 0px)) 8px;
   display: flex;
   flex-direction: column;
 }
@@ -34,41 +21,26 @@
   padding-top: 20px;
 }
 
-.addCoverBtn {
-  align-self: flex-start;
-  margin-left: -10px; /* compensate for button's internal padding so text aligns with content */
-}
-
-/* Text-style action like the recipe save bar: no box at rest or on hover,
-   underline on hover instead. Doubled class outranks Button's
-   :hover:not(:disabled) rules. */
-.addCoverBtn.addCoverBtn {
-  margin-top: 24px;
-  background-color: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--ui-TextCaption);
-  transition:
-    opacity var(--motion-default),
-    background-color var(--motion-fast),
-    color var(--motion-fast);
-}
-
-.addCoverBtn.addCoverBtn:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextSecondary);
-}
-
-/* Like Notion, page-level affordances stay out of the way until the header
-   is hovered or one of them has keyboard focus. */
-@media (hover: hover) and (pointer: fine) {
-  .main:not(:hover):not(:focus-within) .addCoverBtn {
-    opacity: 0;
-  }
-}
-
 .title {
   margin: 14px 0 18px;
+  font-family: var(--font-sans);
+  font-size: var(--type-size-5xl);
+  font-weight: var(--type-weight-bold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-display);
+  color: var(--ui-TextPrimary);
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.title:empty::before {
+  content: "Untitled Recipe";
+  color: var(--ui-TextCaption);
+  pointer-events: none;
 }
 
 .metaGrid {
@@ -81,52 +53,9 @@
   margin-bottom: 12px;
 }
 
-.linkText {
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 2px;
-}
-
-.linkText:hover {
-  text-decoration-color: var(--ui-TextCaption);
-}
-
-.editableTitle {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-5xl);
-  font-weight: var(--type-weight-bold);
-  line-height: var(--type-leading-tight);
-  letter-spacing: var(--type-tracking-display);
-  color: var(--ui-TextPrimary);
-  cursor: text;
-}
-
-.editableTitle:focus {
-  outline: none;
-}
-
-.editableTitle:empty::before {
-  content: "Untitled Recipe";
-  color: var(--ui-TextCaption);
-  pointer-events: none;
-}
-
-.editorAligned {
-  --header-left-padding: calc(
-    var(--header-x-padding) + var(--editor-gutter, 0px)
-  );
-  --header-right-padding: calc(
-    var(--header-x-padding) + var(--editor-gutter, 0px)
-  );
-}
-
 @media (max-width: 720px) {
   .main {
     --header-x-padding: 16px;
-  }
-
-  .cover {
-    height: 220px;
   }
 
   .metaGrid {

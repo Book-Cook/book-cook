@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { MutableRefObject } from "react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
@@ -8,7 +8,6 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { HorizontalRulePlugin } from "@lexical/react/LexicalHorizontalRulePlugin";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
-import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
 import type { LexicalEditor } from "lexical";
@@ -18,7 +17,6 @@ import styles from "./TextEditor.module.css";
 import type { TextEditorProps } from "./TextEditor.types";
 import {
   editorTheme,
-  hashMarkdownKey,
   importRecipeMarkdown,
   recipeEditorNodes,
   recipeShortcutTransformers,
@@ -26,6 +24,7 @@ import {
 import { TextEditorPlaceholder } from "./TextEditorPlaceholder/TextEditorPlaceholder";
 import { SlashMenu } from "./TextEditorSlashMenu/TextEditorSlashMenu";
 
+// The ref keeps the editor after unmount so a final save can still read it.
 function EditorRefPlugin({
   editorRef,
 }: {
@@ -34,22 +33,34 @@ function EditorRefPlugin({
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
     editorRef.current = editor;
-    return () => {
-      editorRef.current = null;
-    };
   }, [editor, editorRef]);
   return null;
 }
 
-export const TextEditor: React.FC<TextEditorProps> = (props) => {
-  const { text, viewingMode = "editor", onDirty, editorRef } = props;
-  const isEditable = viewingMode === "editor";
-  const dirtyRef = useRef(false);
-  const composerKey = `${viewingMode}:${hashMarkdownKey(text)}`;
+/** Calls onChange for content edits only, skipping selection moves and the initial load. */
+function ContentChangePlugin({ onChange }: { onChange: () => void }) {
+  const [editor] = useLexicalComposerContext();
+  useEffect(
+    () =>
+      editor.registerUpdateListener(
+        ({ dirtyElements, dirtyLeaves, prevEditorState }) => {
+          if (
+            prevEditorState.isEmpty() ||
+            (dirtyElements.size === 0 && dirtyLeaves.size === 0)
+          ) {
+            return;
+          }
+          onChange();
+        },
+      ),
+    [editor, onChange],
+  );
+  return null;
+}
 
-  useEffect(() => {
-    dirtyRef.current = false;
-  }, [text, viewingMode]);
+export const TextEditor: React.FC<TextEditorProps> = (props) => {
+  const { text, viewingMode = "editor", onChange, editorRef } = props;
+  const isEditable = viewingMode === "editor";
 
   const initialConfig = {
     namespace: "RecipeEditor",
@@ -63,7 +74,9 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
   };
 
   return (
-    <LexicalComposer key={composerKey} initialConfig={initialConfig}>
+    // `text` seeds the document once; the editor owns it from then on, so
+    // saving or refetching never rebuilds it under the caret.
+    <LexicalComposer initialConfig={initialConfig}>
       <div
         className={`${styles.container} ${isEditable ? styles.editable : styles.readOnly}`}
       >
@@ -82,18 +95,7 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
         <HorizontalRulePlugin />
         <TablePlugin />
         {isEditable && editorRef && <EditorRefPlugin editorRef={editorRef} />}
-        {isEditable && onDirty && (
-          <OnChangePlugin
-            ignoreSelectionChange
-            onChange={() => {
-              if (dirtyRef.current) {
-                return;
-              }
-              dirtyRef.current = true;
-              onDirty();
-            }}
-          />
-        )}
+        {isEditable && onChange && <ContentChangePlugin onChange={onChange} />}
         {isEditable && (
           <MarkdownShortcutPlugin transformers={recipeShortcutTransformers} />
         )}

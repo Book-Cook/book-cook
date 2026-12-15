@@ -1,0 +1,115 @@
+/* Notion-style page bar: pinned to the top of the scrolling page, flush with
+   its edges, so the cover and title scroll underneath it. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  margin: calc(-1 * var(--page-y-padding, 0px))
+    calc(-1 * var(--page-x-padding, 0px)) 0;
+  padding: 0 12px;
+  background: var(--ui-PageBackground);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: var(--type-size-sm);
+  color: var(--ui-TextSecondary);
+}
+
+.crumbLink,
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.crumbLink {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--motion-fast);
+}
+
+.crumbLink:hover {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextPrimary);
+}
+
+.separator {
+  color: var(--ui-TextCaption);
+}
+
+.current {
+  min-width: 0;
+  color: var(--ui-TextPrimary);
+}
+
+.currentTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.status,
+.error,
+.retry {
+  font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextCaption);
+  padding: 0 6px;
+}
+
+.error {
+  color: var(--danger-Text);
+}
+
+.retry {
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--danger-Text);
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--ui-ControlHover);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ui-TextSecondary);
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+
+.iconButton:hover,
+.iconButton[data-state="open"] {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextPrimary);
+}

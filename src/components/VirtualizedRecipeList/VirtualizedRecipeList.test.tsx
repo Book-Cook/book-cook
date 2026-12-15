@@ -5,7 +5,6 @@ import { useRouter } from "next/router";
 import { VirtualizedRecipeList } from "./VirtualizedRecipeList";
 
 import type { Recipe } from "../../clientToServer/types";
-import { RecipeContext } from "../../context/RecipeProvider/RecipeProvider";
 
 // Mock next/router
 jest.mock("next/router", () => ({
@@ -41,32 +40,6 @@ jest.mock("next/image", () => ({
   },
 }));
 
-// Mock RecipeProvider context
-const mockRecipeContext = {
-  recipe: null,
-  isLoading: false,
-  isAuthorized: true,
-  error: null,
-  editableData: {
-    title: "",
-    content: "",
-    tags: [],
-    imageURL: "",
-    emoji: "",
-    _id: "test-recipe-id",
-    isPublic: false,
-  },
-  updateEditableData: jest.fn(),
-  handleAddTag: jest.fn(),
-  handleRemoveTag: jest.fn(),
-  saveChanges: jest.fn(),
-  cancelEditing: jest.fn(),
-  deleteRecipe: jest.fn(),
-  onAddToCollection: jest.fn(),
-  onSaveRecipe: jest.fn(),
-  hasEdits: false,
-};
-
 const TestWrapper = ({ children }: { children: React.ReactNode }) => {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -78,9 +51,7 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RecipeContext.Provider value={mockRecipeContext}>
-        {children}
-      </RecipeContext.Provider>
+              {children}
     </QueryClientProvider>
   );
 };

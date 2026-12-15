@@ -1,7 +1,8 @@
+import { memo } from "react";
+
 import { RecipeHeader } from "./RecipeHeader";
 import styles from "./RecipeView.module.css";
 import type { RecipeViewProps } from "./RecipeView.types";
-import { useRecipeViewSaveState } from "./RecipeViewSaveStateContext";
 import { TextEditor } from "../TextEditor";
 
 /** Strip legacy HTML content so it doesn't render as raw tags in the editor. */
@@ -16,25 +17,32 @@ function normalizeData(data: string): string {
     .trim();
 }
 
-export const RecipeView = ({
+// Memoised so title keystrokes, which re-render the page's top bar, never
+// re-render the editor.
+export const RecipeView = memo(function RecipeView({
   recipe,
-  viewingMode = "viewer",
-  onEdit,
+  recipeId,
   editorRef,
-}: RecipeViewProps) => {
-  const saveState = useRecipeViewSaveState();
-
+  onContentChange,
+  ...editHandlers
+}: RecipeViewProps) {
   return (
     <section className={styles.container}>
-      <RecipeHeader recipe={recipe} viewingMode={viewingMode} onEdit={onEdit} />
+      <RecipeHeader
+        recipe={recipe}
+        recipeId={recipeId}
+        onTitleSubmit={() =>
+          editorRef.current?.focus(undefined, { defaultSelection: "rootStart" })
+        }
+        {...editHandlers}
+      />
       <div className={styles.content}>
         <TextEditor
           text={normalizeData(recipe.data ?? "")}
-          viewingMode={viewingMode}
-          onDirty={saveState?.markDataDirty}
+          onChange={onContentChange}
           editorRef={editorRef}
         />
       </div>
     </section>
   );
-};
+});

@@ -73,8 +73,9 @@ export const recipeTransformers = [
   ...TEXT_FORMAT_TRANSFORMERS,
 ];
 
-/** Shortcut-only transformers — passed to MarkdownShortcutPlugin (tables/HR have no keyboard shortcuts). */
+/** Shortcut transformers for MarkdownShortcutPlugin; tables have no typing shortcut. */
 export const recipeShortcutTransformers = [
+  HR_TRANSFORMER,
   HEADING,
   QUOTE,
   ORDERED_LIST,
@@ -91,17 +92,3 @@ export const importRecipeMarkdown = (
 
 export const exportRecipeMarkdown = (): string =>
   $convertToMarkdownString(recipeTransformers, undefined, true);
-
-export const hashMarkdownKey = (markdown: string): string => {
-  const len = markdown.length;
-  const sample =
-    len > 8000
-      ? `${markdown.slice(0, 4000)}${markdown.slice(len - 4000)}`
-      : markdown;
-  let hash = 2166136261;
-  for (let i = 0; i < sample.length; i += 1) {
-    hash ^= sample.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `${len}:${hash >>> 0}`;
-};

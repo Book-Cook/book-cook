@@ -23,7 +23,7 @@ import {
   TableNode,
   TableRowNode,
 } from "@lexical/table";
-import type { ElementNode, LexicalNode } from "lexical";
+import type { LexicalNode } from "lexical";
 import { $createParagraphNode, $createTextNode, $isElementNode } from "lexical";
 
 // ── Horizontal Rule ──────────────────────────────────────────────────────────
@@ -34,8 +34,17 @@ export const HR_TRANSFORMER: ElementTransformer = {
     return $isHorizontalRuleNode(node) ? "---" : null;
   },
   regExp: /^(---|\*\*\*|___)\s*$/,
-  replace: (parentNode: ElementNode) => {
-    parentNode.replace($createHorizontalRuleNode());
+  replace: (parentNode, _children, _match, isImport) => {
+    const line = $createHorizontalRuleNode();
+    // When typed as a shortcut, keep a paragraph after the rule for the caret.
+    if (isImport || parentNode.getNextSibling() != null) {
+      parentNode.replace(line);
+    } else {
+      parentNode.insertBefore(line);
+    }
+    if (!isImport) {
+      line.selectNext();
+    }
   },
   type: "element",
 };

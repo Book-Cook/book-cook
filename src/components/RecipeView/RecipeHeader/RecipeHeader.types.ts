@@ -1,9 +1,9 @@
-import type { RecipeViewProps } from "../RecipeView.types";
+import type { Recipe, RecipeEditHandlers } from "../RecipeView.types";
 
-export type RecipeHeaderProps = {
-  recipe: RecipeViewProps["recipe"];
-  viewingMode: NonNullable<RecipeViewProps["viewingMode"]>;
-  onTagClick?: (tag: string) => void;
-  onTagsChange?: (tags: string[]) => void;
-  onEdit?: () => void;
+export type RecipeHeaderProps = RecipeEditHandlers & {
+  recipe: Recipe;
+  /** Covers upload against a saved recipe, so a draft has none yet. */
+  recipeId: string | null;
+  /** Enter in the title moves on to the recipe body, as in Notion. */
+  onTitleSubmit: () => void;
 };
