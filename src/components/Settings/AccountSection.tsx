@@ -1,10 +1,12 @@
 import * as React from "react";
 import { UserIcon } from "@phosphor-icons/react";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 import { Section, SettingItem } from "./Settings.helpers";
 import styles from "./Settings.module.css";
 import { Avatar } from "../Avatar";
+
+import { signOutAndClear } from "../../utils/appCache";
 
 export function AccountSection(): React.ReactElement {
   const { data: session } = useSession();
@@ -56,10 +58,7 @@ export function AccountSection(): React.ReactElement {
         label="Sign Out"
         description="Log out of your Book Cook account."
       >
-        <button
-          className={styles.btn}
-          onClick={() => signOut({ callbackUrl: "/" })}
-        >
+        <button className={styles.btn} onClick={() => void signOutAndClear()}>
           Sign Out
         </button>
       </SettingItem>

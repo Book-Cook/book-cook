@@ -27,7 +27,7 @@
     "test:e2e": "playwright test"
   },
   "engines": {
-    "node": ">=22.5.1"
+    "node": "24.x"
   },
   "resolutions": {
     "string-width": "8.1.0",
@@ -56,11 +56,13 @@
     "@radix-ui/react-select": "^2.2.6",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@tanstack/react-query": "^5.25.0",
+    "@tanstack/react-query-persist-client": "5.108.7",
     "ai": "^4.3.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "embla-carousel-react": "^8.5.2",
+    "idb-keyval": "^6.3.0",
     "lexical": "^0.40.0",
     "mongodb": "^7.0.0",
     "next": "15.3.6",

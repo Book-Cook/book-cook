@@ -2,7 +2,7 @@
   "name": "Book Cook",
   "short_name": "Book Cook",
   "description": "Your personal recipe collection and cooking companion",
-  "start_url": "/",
+  "start_url": "/recipes",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4a5568",

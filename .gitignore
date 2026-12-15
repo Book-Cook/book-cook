@@ -110,3 +110,4 @@ test-results/
 
 # Local output
 debug-storybook.log
+**/public/swe-worker-*.js

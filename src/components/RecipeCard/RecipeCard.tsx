@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
 import { useRouter } from "next/router";
@@ -6,6 +8,7 @@ import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
 import { BodyText, MetaLabel } from "../Typography";
 
+import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
 import { formatDate } from "../../utils/formatDate";
 
 const MAX_VISIBLE_TAGS = 3;
@@ -32,6 +35,9 @@ export const RecipeCard = ({
   priority = false,
 }: RecipeCardProps) => {
   const router = useRouter();
+  // Read from context directly so the card still renders without a provider
+  // (stories, isolated tests); prefetching is only an optimisation.
+  const queryClient = useContext(QueryClientContext);
 
   if (isLoading) {
     return (
@@ -68,10 +74,16 @@ export const RecipeCard = ({
     }
   };
 
-  // Warm the route chunk on intent so the click navigates without a fetch.
+  // Warm the route chunk and the recipe itself on intent, so the click opens
+  // a fully rendered recipe instead of a spinner.
   const handlePrefetch = () => {
     if (href) {
       router.prefetch?.(href)?.catch(() => {});
+      void queryClient?.prefetchQuery({
+        queryKey: ["recipe", recipe._id],
+        queryFn: () => fetchRecipe(recipe._id),
+        staleTime: 60 * 1000,
+      });
     }
   };
 

@@ -14,7 +14,7 @@ export type AppShellProps = {
 };
 
 export const AppShell = ({ children }: AppShellProps) => {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 640px)");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -43,7 +43,11 @@ export const AppShell = ({ children }: AppShellProps) => {
     };
   }, [drawerOpen]);
 
-  if (!session) {
+  // App routes keep the shell while the session resolves. Swapping it in
+  // afterwards remounted the whole page (losing its state and refetching)
+  // and shifted the layout by the sidebar's width on every cold open.
+  const isLandingRoute = router.pathname === "/";
+  if (!session && (status !== "loading" || isLandingRoute)) {
     return children as React.ReactElement;
   }
 

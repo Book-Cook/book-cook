@@ -13,52 +13,99 @@ const withPWA = enablePWA
       dest: "public",
       disable: process.env.NODE_ENV === "development",
       register: true,
-      skipWaiting: true,
       // `/` is statically prerendered and returns identical HTML to everyone,
       // so the start URL can be precached with the rest of the build output.
       // Leaving this on made next-pwa patch history.replaceState and re-fetch
       // the whole document during hydration purely to seed its start-url cache.
       dynamicStartUrl: false,
-      buildExcludes: [
-        /middleware-manifest\.json$/,
-        /\.map$/,
-        /react-loadable-manifest\.json$/,
-      ],
-      runtimeCaching: [
-        {
-          urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,
-          handler: "CacheFirst",
-          options: {
-            cacheName: "google-fonts-webfonts",
-            expiration: {
-              maxEntries: 4,
-              maxAgeSeconds: 365 * 24 * 60 * 60,
+      // Caches each page the user visits through client-side navigation, so
+      // the installed app can reopen any of them offline.
+      cacheOnFrontEndNav: true,
+      // Workbox settings only take effect under workboxOptions. They used to
+      // sit at the top level, where next-pwa silently ignored them.
+      workboxOptions: {
+        skipWaiting: true,
+        exclude: [
+          // next-pwa's defaults, which a custom list replaces
+          /\/_next\/static\/.*(?<!\.p)\.woff2/,
+          /\.map$/,
+          /^manifest.*\.js$/,
+          /middleware-manifest\.json$/,
+          // Next 15 emits this file but does not serve it. Precaching it
+          // 404'd, which failed the service worker install, so no worker
+          // ever ran.
+          /dynamic-css-manifest\.json$/,
+        ],
+        runtimeCaching: [
+          {
+            // Page HTML. Network first keeps deploys fresh; the short timeout
+            // and cache fallback make a flaky or offline PWA open instantly.
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin && request.mode === "navigate",
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "pages",
+              networkTimeoutSeconds: 3,
+              expiration: { maxEntries: 32, maxAgeSeconds: 7 * 24 * 60 * 60 },
             },
           },
-        },
-        {
-          urlPattern: /\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,
-          handler: "StaleWhileRevalidate",
-          options: {
-            cacheName: "static-font-assets",
-            expiration: {
-              maxEntries: 4,
-              maxAgeSeconds: 7 * 24 * 60 * 60,
+          {
+            // Without a cached session next-auth reports "unauthenticated"
+            // offline and bounces the user to the landing page.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname === "/api/auth/session",
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "auth-session",
+              networkTimeoutSeconds: 3,
+              expiration: { maxEntries: 1 },
             },
           },
-        },
-        {
-          urlPattern: /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,
-          handler: "StaleWhileRevalidate",
-          options: {
-            cacheName: "static-image-assets",
-            expiration: {
-              maxEntries: 64,
-              maxAgeSeconds: 24 * 60 * 60,
+          {
+            // Optimised cover photos. The query string defeats the extension
+            // rule below, so these were downloaded again on every visit.
+            urlPattern: /\/_next\/image\?url=.+$/i,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "next-image",
+              expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
-        },
-      ],
+          {
+            urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "google-fonts-webfonts",
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 365 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: /\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "static-font-assets",
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+              },
+            },
+          },
+          {
+            urlPattern: /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "static-image-assets",
+              expiration: {
+                maxEntries: 64,
+                maxAgeSeconds: 24 * 60 * 60,
+              },
+            },
+          },
+        ],
+      },
     })
   : (config) => config;
 
@@ -101,6 +148,10 @@ const nextConfig = {
       const FORCE_COMMONJS = [
         "@tanstack/react-query",
         "@tanstack/query-core",
+        // Must resolve to the same externalized react-query as the app, or
+        // its provider sets a different QueryClient context instance.
+        "@tanstack/react-query-persist-client",
+        "@tanstack/query-persist-client-core",
         "clsx",
         "sonner",
         "@radix-ui/react-dialog",
@@ -131,7 +182,10 @@ const nextConfig = {
         // during static prerendering. Every package ships a CJS entry.
         // @lexical/code is excluded so the PrismJS-stripping alias below still
         // applies -- externalizing it would pull PrismJS back into the build.
-        if (request === "@lexical/code" || request.startsWith("@lexical/code/")) {
+        if (
+          request === "@lexical/code" ||
+          request.startsWith("@lexical/code/")
+        ) {
           return false;
         }
         return (

@@ -1,19 +1,16 @@
 import { useRef, useState } from "react";
 import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 import styles from "./AppSidebar.module.css";
 import { Sidebar } from "./Sidebar";
 import { SidebarContent } from "./SidebarContent";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
-} from "../Menu";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
+
+import { signOutAndClear } from "../../utils/appCache";
 
 type AppSidebarProps = {
   forceExpanded?: boolean;
@@ -61,10 +58,7 @@ export const AppSidebar = ({
     <Sidebar
       {...(forceExpanded ? { collapsed: false, showToggle: false } : {})}
     >
-      <SidebarContent
-        onNewRecipe={onNewRecipe}
-        currentPath={router.pathname}
-      />
+      <SidebarContent onNewRecipe={onNewRecipe} currentPath={router.pathname} />
       <div className={styles.profileFooter}>
         <Menu onOpenChange={handleMenuOpenChange}>
           <MenuTrigger asChild>
@@ -106,7 +100,7 @@ export const AppSidebar = ({
             <MenuItem
               className={styles.menuItem}
               startIcon={<SignOutIcon size={16} />}
-              onSelect={() => signOut({ callbackUrl: "/" })}
+              onSelect={() => void signOutAndClear()}
             >
               Sign out
             </MenuItem>
