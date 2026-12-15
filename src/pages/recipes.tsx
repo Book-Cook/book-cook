@@ -18,6 +18,7 @@ import {
 import { MultiSelectMenu } from "../components/MultiSelectMenu";
 import { SearchBox } from "../components/SearchBox";
 import { PageTitle, BodyText } from "../components/Typography";
+import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
 import { VirtualizedRecipeList } from "../components/VirtualizedRecipeList/VirtualizedRecipeList";
 import { useRecipeSort, useSearchBox } from "../context";
 import { useRecipeGridPageSize } from "../hooks";
@@ -164,7 +165,7 @@ export default function Recipes() {
           </div>
         </div>
       </div>
-      <div ref={listRef}>
+      <div ref={listRef} {...recipeListMarker}>
         <VirtualizedRecipeList
           recipes={recipes}
           totalCount={totalCount}

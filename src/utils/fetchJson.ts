@@ -1,8 +1,12 @@
+import { takeEarlyResponse } from "./earlyFetch";
+
 export async function fetchJson<T>(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(input, init);
+  const early =
+    typeof input === "string" && !init ? takeEarlyResponse(input) : undefined;
+  const response = await (early ?? fetch(input, init));
   let data: unknown;
   try {
     data = await response.json();
