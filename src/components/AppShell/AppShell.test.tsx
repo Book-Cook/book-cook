@@ -1,11 +1,18 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 
+const signedIn = {
+  data: { user: { email: "cook@example.com" } },
+  status: "authenticated",
+};
+let mockSession: { data: unknown; status: string } = signedIn;
+let mockPathname = "/recipes";
+
 jest.mock("next-auth/react", () => ({
-  useSession: () => ({ data: { user: { email: "cook@example.com" } } }),
+  useSession: () => mockSession,
 }));
 jest.mock("next/router", () => ({
-  useRouter: () => ({ pathname: "/recipes", push: jest.fn() }),
+  useRouter: () => ({ pathname: mockPathname, push: jest.fn() }),
 }));
 jest.mock("../../hooks/useMediaQuery", () => ({
   useMediaQuery: () => false,
@@ -25,6 +32,11 @@ const renderShell = (): void => {
 };
 
 describe("AppShell", () => {
+  beforeEach(() => {
+    mockSession = signedIn;
+    mockPathname = "/recipes";
+  });
+
   it("renders page content inside the shell", () => {
     renderShell();
 
@@ -44,5 +56,40 @@ describe("AppShell", () => {
     expect(
       screen.getByRole("button", { name: "Open menu" }),
     ).toBeInTheDocument();
+  });
+
+  // Swapping the shell in once the session resolved remounted the whole page
+  // (dropping its state and refetching) and shifted it by the sidebar width
+  it("keeps the same page mounted while the session resolves", () => {
+    mockSession = { data: null, status: "loading" };
+    const { rerender } = render(
+      <AppShell>
+        <p>page content</p>
+      </AppShell>,
+    );
+    const pageBefore = screen.getByText("page content");
+    expect(
+      screen.getByRole("navigation", { name: "Main navigation" }),
+    ).toBeInTheDocument();
+
+    mockSession = signedIn;
+    rerender(
+      <AppShell>
+        <p>page content</p>
+      </AppShell>,
+    );
+
+    expect(screen.getByText("page content")).toBe(pageBefore);
+  });
+
+  it("shows the landing page without chrome while the session resolves", () => {
+    mockSession = { data: null, status: "loading" };
+    mockPathname = "/";
+    renderShell();
+
+    expect(screen.getByText("page content")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Main navigation" }),
+    ).not.toBeInTheDocument();
   });
 });

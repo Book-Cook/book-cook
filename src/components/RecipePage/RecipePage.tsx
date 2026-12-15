@@ -267,6 +267,12 @@ export const RecipePage = () => {
     void router.replace("/recipes");
   }, [isDeleted, router]);
 
+  // The route is statically optimised, so the id only arrives once the
+  // router is ready; until then there is no recipe to load.
+  if (!router.isReady) {
+    return <LoadingScreen />;
+  }
+
   return (
     <RecipeViewSaveStateProvider
       key={`${recipeId}-${resetKey}`}

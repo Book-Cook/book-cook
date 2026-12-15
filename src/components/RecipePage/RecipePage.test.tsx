@@ -65,6 +65,7 @@ beforeEach(() => {
   (fetchRecipe as jest.Mock).mockResolvedValue(recipe);
   (useRouter as jest.Mock).mockReturnValue({
     asPath: "/recipes/abc",
+    isReady: true,
     query: { recipes: "abc" },
     push,
     replace,
@@ -247,6 +248,22 @@ describe("RecipePage delete", () => {
 
     expect(await screen.findByText("Delete failed")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("RecipePage before the router is ready", () => {
+  it("shows a loader and does not treat the missing id as a recipe", () => {
+    (fetchRecipe as jest.Mock).mockClear();
+    const router = (useRouter as jest.Mock)();
+    (useRouter as jest.Mock).mockReturnValue({
+      ...router,
+      isReady: false,
+      query: {},
+    });
+    renderPage();
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(fetchRecipe).not.toHaveBeenCalled();
   });
 });
 

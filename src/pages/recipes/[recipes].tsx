@@ -1,4 +1,3 @@
-import type { GetServerSideProps } from "next";
 import dynamic from "next/dynamic";
 
 const RecipePage = dynamic(
@@ -15,8 +14,3 @@ const RecipePage = dynamic(
 export default function Recipes() {
   return <RecipePage />;
 }
-
-// eslint-disable-next-line @typescript-eslint/require-await
-export const getServerSideProps: GetServerSideProps = async () => {
-  return { props: {} };
-};

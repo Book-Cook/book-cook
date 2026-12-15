@@ -1,6 +1,6 @@
 import * as React from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 import { fetchRecipesPaginated } from "src/clientToServer/fetch/fetchAllRecipes";
@@ -84,6 +84,9 @@ export default function Recipes() {
         limit: pageSize,
       }),
     enabled: measuredPageSize !== null,
+    // Paging, sorting and typing keep the current cards on screen until the
+    // next page arrives instead of flashing skeletons.
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnMount: true,
@@ -92,6 +95,9 @@ export default function Recipes() {
   const recipes = data?.recipes ?? [];
   const totalCount = data?.totalCount ?? 0;
   const isSessionLoading = status === "loading";
+  // Cached or placeholder data is shown straight away; the list only waits
+  // when there is nothing at all to show.
+  const isListLoading = !data && (isLoading || measuredPageSize === null);
 
   // Every tag in the collection, not just those on the recipes this page
   // happens to show
@@ -105,7 +111,7 @@ export default function Recipes() {
     return <Unauthorized />;
   }
 
-  const countLabel = isSessionLoading
+  const countLabel = !data
     ? "Loading your collection"
     : `${totalCount} recipe${totalCount !== 1 ? "s" : ""}${
         debouncedSearch
@@ -164,7 +170,7 @@ export default function Recipes() {
           totalCount={totalCount}
           currentPage={currentPage}
           pageSize={pageSize}
-          isLoading={isLoading || isSessionLoading || measuredPageSize === null}
+          isLoading={isListLoading}
           error={error}
           onPageChange={setCurrentPage}
           onPageSizeChange={() => undefined}

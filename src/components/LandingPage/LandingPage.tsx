@@ -7,7 +7,7 @@ import { GoogleSignInButton } from "../Auth/GoogleSignInButton";
 
 const LandingPage = () => {
   const handleGoogle = () => {
-    void signIn("google");
+    void signIn("google", { callbackUrl: "/recipes" });
   };
 
   // data-theme re-scopes the design tokens, so the sign-in page stays light

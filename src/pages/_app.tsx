@@ -1,5 +1,6 @@
 import * as React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import type { AppProps } from "next/app";
 import { Inter } from "next/font/google";
 import Head from "next/head";
@@ -7,17 +8,28 @@ import Head from "next/head";
 import { AppContainer } from "../components/AppContainer";
 import { ThemeProvider } from "../components/Theme/ThemeProvider";
 import { useAppTheme } from "../hooks/useAppTheme";
+import { queryCachePersister } from "../utils/appCache";
 import "../styles/global.css";
 
 // Self-hosted Inter, exposed as --font-inter on :root so portalled Radix
 // content (menus, dialogs) outside the React tree also picks it up.
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
+// Restored from IndexedDB on the next open so lists paint before the network
+// answers. Bump the buster whenever a cached response shape changes.
+const persistOptions = {
+  persister: queryCachePersister,
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+  buster: "v1",
+};
+
 const queryClientOptions = {
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000,
-      gcTime: 10 * 60 * 1000,
+      // Must outlive the persisted cache's maxAge, or restored queries are
+      // garbage-collected before anything reads them.
+      gcTime: 7 * 24 * 60 * 60 * 1000,
       retry: 1,
       refetchOnWindowFocus: false,
       refetchOnMount: true,
@@ -48,13 +60,16 @@ export default function App(props: AppProps): React.ReactElement {
         />
         <style>{`:root { --font-inter: ${inter.style.fontFamily}; }`}</style>
       </Head>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+      >
         <ThemeProvider theme={theme} setTheme={setTheme}>
           <AppContainer>
             <Component {...pageProps} />
           </AppContainer>
         </ThemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </>
   );
 }
