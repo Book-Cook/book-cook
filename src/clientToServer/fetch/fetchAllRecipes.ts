@@ -35,13 +35,13 @@ export const fetchAllRecipes = async (
   return response.recipes;
 };
 
-export const fetchRecipesPaginated = async ({
+export const buildRecipesUrl = ({
   searchBoxValue,
   orderBy,
   selectedTags = [],
   offset = 0,
   limit = 20,
-}: FetchRecipesParams): Promise<RecipesResponse> => {
+}: FetchRecipesParams): string => {
   const sortConfig =
     sortOptions[orderBy as keyof typeof sortOptions] || sortOptions.dateNewest;
 
@@ -58,5 +58,9 @@ export const fetchRecipesPaginated = async ({
 
   url += `&offset=${offset}&limit=${limit}`;
 
-  return fetchJson(url);
+  return url;
 };
+
+export const fetchRecipesPaginated = async (
+  params: FetchRecipesParams,
+): Promise<RecipesResponse> => fetchJson(buildRecipesUrl(params));

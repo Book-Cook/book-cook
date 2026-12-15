@@ -1,0 +1,77 @@
+import { EARLY_FETCH_GLOBAL } from "./earlyFetch";
+import { fetchJson } from "./fetchJson";
+import { recipesEarlyFetchScript } from "./recipesEarlyFetchScript";
+import { SIGNED_IN_HINT_KEY } from "./signedInHint";
+import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
+import {
+  getFullRowPageSize,
+  getRecipeGridColumnCount,
+  RECIPE_LIST_ATTRIBUTE,
+} from "../components/VirtualizedRecipeList/gridLayout";
+import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
+
+const jsonResponse = (body: unknown) =>
+  ({ ok: true, json: () => Promise.resolve(body) }) as Response;
+
+const runScript = (listWidth: number) => {
+  const list = document.createElement("div");
+  list.setAttribute(RECIPE_LIST_ATTRIBUTE, "");
+  list.getBoundingClientRect = () => ({ width: listWidth }) as DOMRect;
+  document.body.appendChild(list);
+  // Executes the inline script the same way the browser does
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  new Function(recipesEarlyFetchScript)();
+};
+
+describe("recipesEarlyFetchScript", () => {
+  let fetchMock: jest.Mock;
+
+  beforeEach(() => {
+    fetchMock = jest.fn(() => Promise.resolve(jsonResponse({ recipes: [] })));
+    global.fetch = fetchMock;
+    window.history.pushState({}, "", "/recipes");
+    localStorage.setItem(SIGNED_IN_HINT_KEY, "1");
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    localStorage.clear();
+    delete (window as unknown as Record<string, unknown>)[EARLY_FETCH_GLOBAL];
+  });
+
+  it.each([320, 700, 1100, 1500])(
+    "requests the same first page the recipes page asks for at %ipx",
+    (width) => {
+      runScript(width);
+
+      const pageUrl = buildRecipesUrl({
+        searchBoxValue: "",
+        orderBy: DEFAULT_RECIPE_SORT,
+        offset: 0,
+        limit: getFullRowPageSize(getRecipeGridColumnCount(width)),
+      });
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        pageUrl,
+        "/api/recipes/tags",
+      ]);
+    },
+  );
+
+  it("hands the early response to fetchJson once instead of refetching", async () => {
+    runScript(1100);
+    const [[pageUrl]] = fetchMock.mock.calls;
+
+    await expect(fetchJson(pageUrl)).resolves.toEqual({ recipes: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await fetchJson(pageUrl);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does nothing for signed-out visitors", () => {
+    localStorage.clear();
+    runScript(1100);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

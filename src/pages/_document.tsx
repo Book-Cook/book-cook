@@ -1,5 +1,6 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
+import { recipesEarlyFetchScript } from "../utils/recipesEarlyFetchScript";
 import { SIGNED_IN_HINT_KEY } from "../utils/signedInHint";
 
 // Runs before React hydrates — sets data-theme on <html> so there is zero
@@ -63,6 +64,8 @@ export default function Document() {
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Main />
+        {/* eslint-disable-next-line react/no-danger */}
+        <script dangerouslySetInnerHTML={{ __html: recipesEarlyFetchScript }} />
         <NextScript />
       </body>
     </Html>

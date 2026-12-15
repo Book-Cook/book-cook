@@ -9,6 +9,10 @@ export const RECIPE_CARD_MIN_WIDTH = 280;
 export const RECIPE_GRID_GAP = 16;
 export const RECIPE_GRID_PADDING_INLINE = 0;
 
+/** Marks the element the recipes page measures for its page size. */
+export const RECIPE_LIST_ATTRIBUTE = "data-recipe-list";
+export const recipeListMarker = { [RECIPE_LIST_ATTRIBUTE]: "" };
+
 /** Roughly how many recipes a page shows before rounding to full rows. */
 export const TARGET_RECIPES_PER_PAGE = 20;
 

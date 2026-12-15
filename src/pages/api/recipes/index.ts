@@ -133,18 +133,17 @@ const handleGetRequest = async (
 
     const direction: SortDirection = sortDirection === "asc" ? 1 : -1;
 
-    const recipes = await db
-      .collection<RecipeDocument>("recipes")
-      .find(query, { projection })
-      .sort({ [sortProperty]: direction })
-      .skip(offsetNum)
-      .limit(limitNum)
-      .toArray();
-
-    // Get total count for pagination
-    const totalCount = await db
-      .collection<RecipeDocument>("recipes")
-      .countDocuments(query);
+    // Independent reads, so they share one database round trip of latency
+    const [recipes, totalCount] = await Promise.all([
+      db
+        .collection<RecipeDocument>("recipes")
+        .find(query, { projection })
+        .sort({ [sortProperty]: direction })
+        .skip(offsetNum)
+        .limit(limitNum)
+        .toArray(),
+      db.collection<RecipeDocument>("recipes").countDocuments(query),
+    ]);
 
     // Per-user and changes on every create/edit/delete, so no cache may reuse
     // it without revalidating: stale-while-revalidate made the gallery show a
