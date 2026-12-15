@@ -15,6 +15,8 @@ export type Recipe = {
   viewCount?: number;
   publishedAt?: string;
   creatorName?: string;
+  /** Page the recipe was imported from. */
+  sourceUrl?: string;
 };
 
 export type RecipeEditHandlers = {

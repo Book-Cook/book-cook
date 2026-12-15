@@ -46,6 +46,11 @@ export type Recipe = {
   isPublic: boolean;
 
   /**
+   * The page the recipe was imported from, if it was imported.
+   */
+  sourceUrl?: string;
+
+  /**
    * The number of times this recipe has been saved by users.
    */
   savedCount?: number;
