@@ -1,4 +1,3 @@
-import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
@@ -89,23 +88,21 @@ export const isFetchableUrl = async (raw: string): Promise<URL | null> => {
  * (DNS rebinding) is still refused.
  */
 const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
-  dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {
-    if (error) {
-      callback(error, "", 0);
-      return;
-    }
-    const list = addresses as unknown as LookupAddress[];
-    const blocked = list.length === 0 || list.some(({ address }) => isPrivateAddress(address));
-    if (blocked) {
-      callback(new Error("Refusing to connect to a private address"), "", 0);
-      return;
-    }
-    if (options.all) {
-      (callback as unknown as (e: null, a: LookupAddress[]) => void)(null, list);
-      return;
-    }
-    callback(null, list[0].address, list[0].family);
-  });
+  lookup(hostname, { family: options.family, all: true }).then(
+    (addresses) => {
+      if (
+        addresses.length === 0 ||
+        addresses.some(({ address }) => isPrivateAddress(address))
+      ) {
+        callback(new Error("Refusing to connect to a private address"), "", 0);
+      } else if (options.all) {
+        callback(null, addresses);
+      } else {
+        callback(null, addresses[0].address, addresses[0].family);
+      }
+    },
+    (error: NodeJS.ErrnoException) => callback(error, "", 0),
+  );
 };
 
 type RawResponse = {
@@ -155,9 +152,9 @@ const readCapped = async (body: Readable) => {
   let html = "";
   let bytes = 0;
   for await (const chunk of body) {
-    const buffer = chunk as Buffer;
-    bytes += buffer.byteLength;
-    html += decoder.decode(buffer, { stream: true });
+    const bytesRead: Uint8Array = chunk;
+    bytes += bytesRead.byteLength;
+    html += decoder.decode(bytesRead, { stream: true });
     if (bytes > MAX_BYTES) {
       body.destroy();
       break;
