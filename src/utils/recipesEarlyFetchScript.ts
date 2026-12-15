@@ -38,7 +38,7 @@ export const recipesEarlyFetchScript = `
       response.catch(function(){});
       responses[url] = response;
     });
-    window.${EARLY_FETCH_GLOBAL} = { startedAt: performance.now(), responses: responses };
+    window.${EARLY_FETCH_GLOBAL} = { startedAt: performance.now(), responses: responses, recipesPageSize: pageSize };
   } catch (e) {}
 })();
 `.trim();

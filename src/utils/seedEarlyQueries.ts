@@ -1,0 +1,29 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import { getEarlyFetchStore } from "./earlyFetch";
+import { recipesPageQueryOptions } from "../clientToServer/fetch/fetchAllRecipes";
+import { allTagsQueryOptions } from "../clientToServer/fetch/useFetchAllTags";
+import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
+
+/**
+ * Puts the requests the inline script already started into the cache as soon
+ * as the client exists. Without this they sat unclaimed until the persisted
+ * cache finished restoring from IndexedDB, because queries do not run while
+ * it restores, so the cards waited on a disk read they did not need.
+ */
+export const seedEarlyQueries = (queryClient: QueryClient): void => {
+  const pageSize = getEarlyFetchStore()?.recipesPageSize;
+  if (!pageSize) {
+    return;
+  }
+  void queryClient.prefetchQuery(
+    recipesPageQueryOptions({
+      search: "",
+      sort: DEFAULT_RECIPE_SORT,
+      tags: [],
+      page: 1,
+      pageSize,
+    }),
+  );
+  void queryClient.prefetchQuery(allTagsQueryOptions);
+};

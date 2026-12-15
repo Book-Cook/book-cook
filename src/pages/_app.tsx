@@ -9,6 +9,7 @@ import { AppContainer } from "../components/AppContainer";
 import { ThemeProvider } from "../components/Theme/ThemeProvider";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { queryCachePersister } from "../utils/appCache";
+import { seedEarlyQueries } from "../utils/seedEarlyQueries";
 import "../styles/global.css";
 
 // Self-hosted Inter, exposed as --font-inter on :root so portalled Radix
@@ -42,9 +43,11 @@ const queryClientOptions = {
 
 export default function App(props: AppProps): React.ReactElement {
   const { Component, pageProps } = props;
-  const [queryClient] = React.useState(
-    () => new QueryClient(queryClientOptions),
-  );
+  const [queryClient] = React.useState(() => {
+    const client = new QueryClient(queryClientOptions);
+    seedEarlyQueries(client);
+    return client;
+  });
   const { theme, setTheme } = useAppTheme();
 
   return (

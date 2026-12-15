@@ -4,9 +4,9 @@ import { clsx } from "clsx";
 
 import styles from "./SidebarItem.module.css";
 import type { SidebarItemProps } from "./SidebarItem.types";
+import { useCollapsedTooltip } from "./useCollapsedTooltip";
 import { useSidebarContext } from "../SidebarContext";
 
-import { Tooltip } from "../../Tooltip";
 import { BodyText } from "../../Typography";
 
 export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
@@ -22,11 +22,23 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
       className,
       type,
       children,
+      onPointerEnter,
+      onPointerLeave,
+      onPointerDown,
+      onFocus,
+      onBlur,
       ...rest
     },
     ref,
   ) => {
     const { collapsed } = useSidebarContext();
+    const tooltip = useCollapsedTooltip(label, collapsed, {
+      onPointerEnter,
+      onPointerLeave,
+      onPointerDown,
+      onFocus,
+      onBlur,
+    });
     const resolvedDepth = Math.max(0, depth);
     const indentStyle =
       resolvedDepth > 0
@@ -35,7 +47,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
           } as CSSProperties)
         : undefined;
 
-    const button = (
+    return (
       <button
         ref={ref}
         type={type ?? "button"}
@@ -46,6 +58,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
         aria-label={collapsed || iconOnly ? label : undefined}
         aria-current={active ? "page" : undefined}
         {...rest}
+        {...tooltip.triggerProps}
       >
         <span className={styles.itemIcon} aria-hidden="true">
           {icon}
@@ -87,18 +100,8 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
             )}
           </>
         )}
+        {tooltip.content}
       </button>
-    );
-
-    return (
-      <Tooltip
-        content={label}
-        side="right"
-        align="center"
-        disabled={!collapsed}
-      >
-        {button}
-      </Tooltip>
     );
   },
 );

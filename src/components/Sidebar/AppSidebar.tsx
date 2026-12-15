@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
@@ -8,15 +7,17 @@ import { Sidebar } from "./Sidebar";
 import { SidebarContent } from "./SidebarContent";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
-import { signOutAndClear } from "../../utils/appCache";
+import { useIdleImport } from "../../hooks/useIdleImport";
 
 type AppSidebarProps = {
   forceExpanded?: boolean;
   onNewRecipe: () => void;
   onMenuOpenChange?: (open: boolean) => void;
 };
+
+const loadProfileMenu = () =>
+  import("./ProfileMenu").then((m) => m.ProfileMenu);
 
 export const AppSidebar = ({
   forceExpanded,
@@ -29,30 +30,13 @@ export const AppSidebar = ({
   const profileName = session?.user?.name ?? "Account";
   const profileImage = session?.user?.image ?? undefined;
 
-  // The trigger is the whole sidebar row, so start-aligning the menu lines it
-  // up with the row's padding edge. Shift it by the avatar's offset inside the
-  // row (which differs between the expanded and collapsed sidebar) so the
-  // menu starts where the avatar does.
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [avatarOffset, setAvatarOffset] = useState(0);
-
-  // Radix hands focus back to the trigger on close, and the browser shows
-  // the focus ring for it. Skip that when the menu was closed with the
-  // pointer; keyboard closes still restore focus so keyboard users keep
-  // their place.
-  const closedWithPointerRef = useRef(false);
-
-  const handleMenuOpenChange = (open: boolean): void => {
-    const trigger = triggerRef.current;
-    const avatar = trigger?.firstElementChild;
-    if (open && trigger && avatar) {
-      setAvatarOffset(
-        avatar.getBoundingClientRect().left -
-          trigger.getBoundingClientRect().left,
-      );
-    }
-    onMenuOpenChange?.(open);
-  };
+  // The profile menu (Radix dropdown) loads when the browser is idle, or as
+  // soon as the row is hovered or focused. Until then a plain row with the
+  // same markup stands in, and a click or focus on it is replayed once the
+  // real menu mounts.
+  const [ProfileMenu, loadMenu] = useIdleImport(loadProfileMenu);
+  const [openOnLoad, setOpenOnLoad] = useState(false);
+  const placeholderFocusedRef = useRef(false);
 
   return (
     <Sidebar
@@ -60,52 +44,36 @@ export const AppSidebar = ({
     >
       <SidebarContent onNewRecipe={onNewRecipe} currentPath={router.pathname} />
       <div className={styles.profileFooter}>
-        <Menu onOpenChange={handleMenuOpenChange}>
-          <MenuTrigger asChild>
-            <SidebarItem
-              ref={triggerRef}
-              icon={
-                <Avatar name={profileName} imageURL={profileImage} size="sm" />
-              }
-              label={profileName}
-            />
-          </MenuTrigger>
-          <MenuContent
-            side="top"
-            align="start"
-            alignOffset={avatarOffset}
-            onPointerDown={() => {
-              closedWithPointerRef.current = true;
+        {ProfileMenu ? (
+          <ProfileMenu
+            profileName={profileName}
+            profileImage={profileImage}
+            onMenuOpenChange={onMenuOpenChange}
+            defaultOpen={openOnLoad}
+            autoFocus={placeholderFocusedRef.current}
+          />
+        ) : (
+          <SidebarItem
+            icon={
+              <Avatar name={profileName} imageURL={profileImage} size="sm" />
+            }
+            label={profileName}
+            aria-haspopup="menu"
+            aria-expanded={false}
+            onPointerEnter={loadMenu}
+            onFocus={() => {
+              placeholderFocusedRef.current = true;
+              loadMenu();
             }}
-            onKeyDown={() => {
-              closedWithPointerRef.current = false;
+            onBlur={() => {
+              placeholderFocusedRef.current = false;
             }}
-            onPointerDownOutside={() => {
-              closedWithPointerRef.current = true;
+            onClick={() => {
+              setOpenOnLoad(true);
+              loadMenu();
             }}
-            onCloseAutoFocus={(event) => {
-              if (closedWithPointerRef.current) {
-                event.preventDefault();
-              }
-              closedWithPointerRef.current = false;
-            }}
-          >
-            <MenuItem
-              className={styles.menuItem}
-              startIcon={<GearSixIcon size={16} />}
-              onSelect={() => router.push("/settings")}
-            >
-              Settings
-            </MenuItem>
-            <MenuItem
-              className={styles.menuItem}
-              startIcon={<SignOutIcon size={16} />}
-              onSelect={() => void signOutAndClear()}
-            >
-              Sign out
-            </MenuItem>
-          </MenuContent>
-        </Menu>
+          />
+        )}
       </div>
     </Sidebar>
   );
