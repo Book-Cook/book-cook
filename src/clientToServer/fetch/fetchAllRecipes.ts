@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { fetchJson } from "src/utils";
 import type { Recipe } from "../types";
 
@@ -64,3 +66,34 @@ export const buildRecipesUrl = ({
 export const fetchRecipesPaginated = async (
   params: FetchRecipesParams,
 ): Promise<RecipesResponse> => fetchJson(buildRecipesUrl(params));
+
+export interface RecipesPageParams {
+  search: string;
+  sort: string;
+  tags: string[];
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * The one definition of a recipes page query, shared by the gallery and the
+ * cold-load seed so both always address the same cache entry.
+ */
+export const recipesPageQueryOptions = ({
+  search,
+  sort,
+  tags,
+  page,
+  pageSize,
+}: RecipesPageParams) =>
+  queryOptions({
+    queryKey: ["recipes", search, sort, tags, page, pageSize],
+    queryFn: () =>
+      fetchRecipesPaginated({
+        searchBoxValue: search,
+        orderBy: sort,
+        selectedTags: tags,
+        offset: (page - 1) * pageSize,
+        limit: pageSize,
+      }),
+  });

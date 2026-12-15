@@ -3,19 +3,12 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-import { fetchRecipesPaginated } from "src/clientToServer/fetch/fetchAllRecipes";
+import { recipesPageQueryOptions } from "src/clientToServer/fetch/fetchAllRecipes";
 import { useFetchAllTags } from "src/clientToServer/fetch/useFetchAllTags";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
-import {
-  Dropdown,
-  DropdownTrigger,
-  DropdownValue,
-  DropdownContent,
-  DropdownItem,
-  DropdownCaret,
-} from "../components/Dropdown";
 import { MultiSelectMenu } from "../components/MultiSelectMenu";
+import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
 import { SearchBox } from "../components/SearchBox";
 import { PageTitle, BodyText } from "../components/Typography";
 import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
@@ -65,25 +58,14 @@ export default function Recipes() {
     setCurrentPage(1);
   }, [debouncedSearch, sortOption, selectedTags]);
 
-  const offset = (currentPage - 1) * pageSize;
-
   const { data, isLoading, error } = useQuery({
-    queryKey: [
-      "recipes",
-      debouncedSearch,
-      sortOption,
-      selectedTags,
-      currentPage,
+    ...recipesPageQueryOptions({
+      search: debouncedSearch,
+      sort: sortOption,
+      tags: selectedTags,
+      page: currentPage,
       pageSize,
-    ],
-    queryFn: () =>
-      fetchRecipesPaginated({
-        searchBoxValue: debouncedSearch,
-        orderBy: sortOption,
-        selectedTags,
-        offset,
-        limit: pageSize,
-      }),
+    }),
     enabled: measuredPageSize !== null,
     // Paging, sorting and typing keep the current cards on screen until the
     // next page arrives instead of flashing skeletons.
@@ -136,26 +118,10 @@ export default function Recipes() {
         <div className={styles.toolbar}>
           <BodyText>{countLabel}</BodyText>
           <div className={styles.controls}>
-            <Dropdown value={sortOption} onValueChange={onSortOptionChange}>
-              <DropdownTrigger>
-                <DropdownValue />
-                <DropdownCaret />
-              </DropdownTrigger>
-              <DropdownContent>
-                <DropdownItem value="dateNewest">
-                  Sort by date (newest)
-                </DropdownItem>
-                <DropdownItem value="dateOldest">
-                  Sort by date (oldest)
-                </DropdownItem>
-                <DropdownItem value="ascTitle">
-                  Sort by title (ascending)
-                </DropdownItem>
-                <DropdownItem value="descTitle">
-                  Sort by title (descending)
-                </DropdownItem>
-              </DropdownContent>
-            </Dropdown>
+            <RecipeSortDropdown
+              value={sortOption}
+              onValueChange={onSortOptionChange}
+            />
             <MultiSelectMenu
               options={availableTags}
               value={selectedTags}

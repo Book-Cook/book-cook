@@ -14,7 +14,16 @@ export const EARLY_FETCH_MAX_AGE_MS = 10_000;
 type EarlyFetchStore = {
   startedAt: number;
   responses: Record<string, Promise<Response> | undefined>;
+  /** First-page size the script measured, when it requested the recipes list. */
+  recipesPageSize?: number;
 };
+
+export const getEarlyFetchStore = (): EarlyFetchStore | undefined =>
+  typeof window === "undefined"
+    ? undefined
+    : ((window as unknown as Record<string, unknown>)[EARLY_FETCH_GLOBAL] as
+        | EarlyFetchStore
+        | undefined);
 
 /**
  * Hands over the early response for `url` at most once. Returns `undefined`
@@ -23,12 +32,7 @@ type EarlyFetchStore = {
 export const takeEarlyResponse = (
   url: string,
 ): Promise<Response> | undefined => {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
-  const store = (window as unknown as Record<string, unknown>)[
-    EARLY_FETCH_GLOBAL
-  ] as EarlyFetchStore | undefined;
+  const store = getEarlyFetchStore();
   const response = store?.responses[url];
   if (!store || !response) {
     return undefined;
