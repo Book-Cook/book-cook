@@ -140,12 +140,15 @@
     height: 100dvh;
     z-index: 200;
     transform: translateX(-100%);
-    transition: transform 0.28s var(--ease-out);
-    box-shadow: var(--shadow-lg);
+    transition:
+      transform 0.28s var(--ease-out),
+      box-shadow 0.28s var(--ease-out);
   }
 
+  /* Shadow only while open; a closed drawer's shadow leaks onto the page. */
   .sidebarWrap[data-open="true"] {
     transform: translateX(0);
+    box-shadow: var(--shadow-lg);
   }
 
   /* Main takes full width on mobile */

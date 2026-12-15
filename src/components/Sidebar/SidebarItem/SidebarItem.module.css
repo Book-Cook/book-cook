@@ -129,30 +129,25 @@
   color: var(--ui-TextLabel);
 }
 
-@media (max-width: 900px) {
-  :global([data-sidebar="true"][data-sidebar-hydrated="false"]) .item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--sidebar-collapsed-item-size, 36px);
-    height: var(--sidebar-collapsed-item-size, 36px);
-    min-height: var(--sidebar-collapsed-item-size, 36px);
-    padding: 0;
-    padding-left: 0;
-    padding-right: 0;
-    margin: 0;
-    border-radius: var(--radius-sm);
-    gap: 0;
-  }
-
-  :global([data-sidebar="true"][data-sidebar-hydrated="false"])
-    .item
-    .itemIcon {
-    width: 100%;
-    height: 100%;
-  }
+/* Mirrors the collapsed row before hydration; see Sidebar.module.css. */
+:global(html[data-sidebar="collapsed"]) [data-sidebar-hydrated="false"] .item {
+  display: flex;
+  justify-content: center;
+  width: var(--sidebar-collapsed-item-size, 36px);
+  height: var(--sidebar-collapsed-item-size, 36px);
+  min-height: var(--sidebar-collapsed-item-size, 36px);
+  padding: 0;
+  margin: 0;
+  gap: 0;
 }
 
+:global(html[data-sidebar="collapsed"])
+  [data-sidebar-hydrated="false"]
+  .item
+  .itemIcon {
+  width: 100%;
+  height: 100%;
+}
 @media (pointer: coarse) {
   .item {
     min-height: 40px;

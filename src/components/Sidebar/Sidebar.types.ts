@@ -2,20 +2,9 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
-  defaultCollapsed?: boolean;
+  /** Forces the state, e.g. always expanded inside the mobile drawer. */
   collapsed?: boolean;
-  onCollapsedChange?: (collapsed: boolean) => void;
-  collapseBreakpoint?: number;
   width?: number | string;
   collapsedWidth?: number | string;
-  profile?: SidebarProfile;
   showToggle?: boolean;
 }
-
-export type SidebarProfile = {
-  name: string;
-  onClick?: () => void;
-  ariaLabel?: string;
-  imageURL?: string;
-  meta?: string;
-};

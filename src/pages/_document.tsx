@@ -1,6 +1,7 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
 import { recipesEarlyFetchScript } from "../utils/recipesEarlyFetchScript";
+import { sidebarPreferenceScript } from "../utils/sidebarPreference";
 import { SIGNED_IN_HINT_KEY } from "../utils/signedInHint";
 
 // Runs before React hydrates — sets data-theme on <html> so there is zero
@@ -63,6 +64,8 @@ export default function Document() {
       <body>
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* eslint-disable-next-line react/no-danger */}
+        <script dangerouslySetInnerHTML={{ __html: sidebarPreferenceScript }} />
         <Main />
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: recipesEarlyFetchScript }} />

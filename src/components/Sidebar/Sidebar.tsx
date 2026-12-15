@@ -8,45 +8,45 @@ import styles from "./Sidebar.module.css";
 import type { SidebarProps } from "./Sidebar.types";
 import { SidebarContext } from "./SidebarContext";
 import { SidebarItem } from "./SidebarItem";
-import { Avatar } from "../Avatar";
-import { BodyText } from "../Typography";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import {
+  readSidebarPreference,
+  SIDEBAR_COMPACT_QUERY,
+  writeSidebarPreference,
+} from "../../utils/sidebarPreference";
 import { toCssSize } from "../../utils/toCssSize";
 
 export const Sidebar = ({
   className,
   children,
-  defaultCollapsed = false,
   collapsed: collapsedProp,
-  onCollapsedChange,
-  collapseBreakpoint = 900,
   width = 248,
   collapsedWidth = 52,
-  profile,
   showToggle = true,
   style,
   ...rest
 }: SidebarProps) => {
   const [isHydrated, setIsHydrated] = useState(false);
-  const isControlled = typeof collapsedProp === "boolean";
-  const isCompact = useMediaQuery(`(max-width: ${collapseBreakpoint}px)`);
-  const [collapsedState, setCollapsedState] = useState(() => defaultCollapsed);
+  const isCompact = useMediaQuery(SIDEBAR_COMPACT_QUERY);
+  // The user's last explicit choice wins; until they make one, the sidebar
+  // follows the window width.
+  const [preference, setPreference] = useState<boolean | null>(null);
   const [sectionOpenState, setSectionOpenState] = useState<
     Record<string, boolean>
   >({});
 
   useEffect(() => {
+    setPreference(readSidebarPreference());
     setIsHydrated(true);
   }, []);
 
-  useEffect(() => {
-    if (!isControlled) {
-      setCollapsedState((prev) => (prev === isCompact ? prev : isCompact));
-    }
-  }, [isCompact, isControlled]);
-
-  const collapsed = isControlled ? collapsedProp : collapsedState;
+  // Before hydration this matches the server render; the pre-paint script's
+  // <html data-sidebar> styles the real width until then.
+  const collapsed =
+    typeof collapsedProp === "boolean"
+      ? collapsedProp
+      : isHydrated && (preference ?? isCompact);
   const resolvedStyle = {
     ...style,
     "--sidebar-width": toCssSize(width),
@@ -69,33 +69,9 @@ export const Sidebar = ({
 
   const handleToggle = () => {
     const next = !collapsed;
-    if (!isControlled) {
-      setCollapsedState(next);
-    }
-    onCollapsedChange?.(next);
+    setPreference(next);
+    writeSidebarPreference(next);
   };
-
-  const profileFooter = profile ? (
-    <SidebarItem
-      icon={
-        <Avatar name={profile.name} imageURL={profile.imageURL} size="sm" />
-      }
-      label={profile.name}
-      labelStacked
-      onClick={profile.onClick}
-      className={clsx(styles.profileItem, styles.profileFooter)}
-    >
-      <BodyText as="span" className={styles.profileName}>
-        {profile.name}
-      </BodyText>
-      {profile.meta && (
-        <BodyText as="span" className={styles.profileMeta}>
-          {profile.meta}
-        </BodyText>
-      )}
-    </SidebarItem>
-  ) : null;
-
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
@@ -141,7 +117,6 @@ export const Sidebar = ({
           )}
         </div>
         <div className={styles.content}>{children}</div>
-        {profileFooter}
       </div>
     </SidebarContext.Provider>
   );

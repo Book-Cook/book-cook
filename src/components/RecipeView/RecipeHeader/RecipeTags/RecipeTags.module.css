@@ -1,7 +1,7 @@
 .tagList {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 /* Tag's text is BodyText; size it to match the "Tags" label */
@@ -13,17 +13,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  min-height: 26px;
+  gap: var(--space-1);
+  width: 100%;
   cursor: text;
 }
 
 .editableTag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 22px;
-  padding: 0 4px 0 7px;
+  padding: 0 var(--space-1) 0 var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--type-size-xs);
   font-weight: var(--type-weight-medium);
@@ -61,8 +61,9 @@
   font-size: var(--type-size-sm);
   font-family: var(--font-sans);
   color: var(--ui-TextPrimary);
-  padding: 2px 0;
+  padding: 0;
   min-width: 40px;
+  line-height: 22px;
 }
 
 .tagInput::placeholder {

@@ -78,7 +78,7 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
     // saving or refetching never rebuilds it under the caret.
     <LexicalComposer initialConfig={initialConfig}>
       <div
-        className={`${styles.container} ${isEditable ? styles.editable : styles.readOnly}`}
+        className={styles.container}
       >
         {isEditable && <SelectAllPlugin />}
         {isEditable && <MarkdownPastePlugin />}

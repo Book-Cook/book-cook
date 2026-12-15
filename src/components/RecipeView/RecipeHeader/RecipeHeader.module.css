@@ -1,28 +1,24 @@
 .header {
   display: flex;
   flex-direction: column;
-  gap: 0;
 }
 
-/* Header text lines up with the editor body, which is inset by its gutter. */
 .main {
-  position: relative;
-  max-width: 900px;
-  width: 100%;
-  margin: 0 auto;
-  --header-x-padding: 24px;
-  padding: 32px
-    calc(var(--header-x-padding) + var(--editor-gutter, 0px)) 8px;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--recipe-column-width) + 2 * var(--recipe-x-padding));
+  margin: 0 auto;
+  padding: var(--space-8) var(--recipe-x-padding) 0;
 }
 
+/* The emoji overlaps the cover's bottom edge, so no top padding. */
 .mainHasCover {
-  padding-top: 20px;
+  padding-top: 0;
 }
 
 .title {
-  margin: 14px 0 18px;
+  margin: var(--space-3) 0 var(--space-4);
   font-family: var(--font-sans);
   font-size: var(--type-size-5xl);
   font-weight: var(--type-weight-bold);
@@ -43,23 +39,10 @@
   pointer-events: none;
 }
 
-.metaGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 40px;
-  row-gap: 0;
+.properties {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--ui-Divider);
-  padding-bottom: 14px;
-  margin-bottom: 12px;
-}
-
-@media (max-width: 720px) {
-  .main {
-    --header-x-padding: 16px;
-  }
-
-  .metaGrid {
-    grid-template-columns: 1fr;
-    column-gap: 0;
-  }
 }

@@ -1,22 +1,22 @@
+/* One column for the header and the body, so the emoji, title, properties
+   and every editor block share the same left edge. */
 .container {
+  --recipe-column-width: 44rem;
+  --recipe-x-padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 16px;
   width: 100%;
-  --editor-menu-size: 24px;
-  --editor-menu-gap: 12px;
-  --editor-gutter: calc(var(--editor-menu-size) + var(--editor-menu-gap));
 }
 
 .content {
-  max-width: 900px;
   width: 100%;
+  max-width: calc(var(--recipe-column-width) + 2 * var(--recipe-x-padding));
   margin: 0 auto;
-  padding: 0 24px 32px;
+  padding: 0 var(--recipe-x-padding) var(--space-12);
 }
 
 @media (max-width: 720px) {
-  .content {
-    padding: 0 16px 40px;
+  .container {
+    --recipe-x-padding: 0px;
   }
 }
