@@ -17,6 +17,13 @@ export const findUrl = (...candidates: unknown[]): string | null => {
   return null;
 };
 
+/** A JS string literal that cannot close the surrounding code or tag. */
+const toScriptString = (value: string) =>
+  JSON.stringify(value).replace(
+    /[<>/\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
 /** True when pasted text is nothing but one link. */
 export const isSingleUrl = (text: string) => {
   const trimmed = text.trim();
@@ -29,7 +36,7 @@ export const isSingleUrl = (text: string) => {
  * import. The data travels in the URL fragment, which never reaches a server.
  */
 export const buildBookmarklet = (origin: string) =>
-  `javascript:(()=>{const b=[...document.querySelectorAll('script[type="application/ld+json"]')].map(s=>s.textContent).filter(t=>/Recipe/.test(t));const p={url:location.href,jsonLd:b};if(!b.length)p.text=document.body.innerText.slice(0,40000);window.open(${JSON.stringify(
+  `javascript:(()=>{const b=[...document.querySelectorAll('script[type="application/ld+json"]')].map(s=>s.textContent).filter(t=>/Recipe/.test(t));const p={url:location.href,jsonLd:b};if(!b.length)p.text=document.body.innerText.slice(0,40000);window.open(${toScriptString(
     origin + IMPORT_PATH + HASH_KEY,
   )}+encodeURIComponent(JSON.stringify(p)),"_blank")})()`;
 

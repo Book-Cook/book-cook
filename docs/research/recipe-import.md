@@ -39,7 +39,7 @@ Fetched 12 popular recipe pages from Node with `fetch` and in Edge via Playwrigh
 | allrecipes, justonecookbook, seriouseats | 403 (Cloudflare, even with full browser headers) | 200 | yes |
 
 - Every reachable page had schema.org JSON-LD, so a JSON-LD parser covers the common case and AI is only a fallback.
-- The Cloudflare blocks key on the TLS fingerprint, not headers. Only code running in the user's browser (a bookmarklet) gets past them; headless browsers get a challenge page.
+- The Cloudflare blocks key on the TLS fingerprint, not headers. Only code running in the user's browser (a bookmarklet) gets past them reliably; headless browsers get a challenge page. Re-tested with Node's `https` module instead of `fetch` (undici), Allrecipes returned 200, so the importer uses `https`; the bookmarklet stays as the fallback.
 - Shapes seen: `HowToStep`, `HowToSection`, `HowToTip`; yield as `["10", "1 9x13-inch lasagna"]`, `"Makes 12"` or `"4 serving(s)"`; non-ISO `totalTime` (`"40 minutes"`); image as string, `ImageObject` or array; WP Recipe Maker notes like `"garlic (, minced)"`.
 
 ## PWA constraints

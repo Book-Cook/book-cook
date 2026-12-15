@@ -7,6 +7,9 @@ import {
 } from "./parseRecipe";
 import { normaliseSourceUrl, readRecipe } from "./readRecipe";
 
+import http from "node:http";
+import https from "node:https";
+
 const PAGE = "https://example.com/recipes/pasta";
 
 const recipeNode = (extra: Record<string, unknown> = {}) => ({
@@ -68,7 +71,7 @@ describe("parseRecipeJsonLd", () => {
   it("strips HTML and entities, and tidies WP Recipe Maker notes", () => {
     const recipe = parse(
       recipeNode({
-        name: "Mac &amp; <b>Cheese</b>",
+        name: "Mac &amp; <b>Cheese</b> &lt;script&gt;",
         recipeIngredient: ["2 cloves garlic (, finely chopped)", "oil ((or butter))"],
         recipeInstructions: "Boil.\nDrain.",
       }),
@@ -146,14 +149,14 @@ describe("normaliseSourceUrl", () => {
 
 describe("readRecipe", () => {
   it("parses what the bookmarklet sent without fetching", async () => {
-    const fetchSpy = jest.spyOn(global, "fetch");
+    const httpsSpy = jest.spyOn(https, "get");
     const result = await readRecipe({
       url: PAGE,
       jsonLd: [JSON.stringify(recipeNode())],
     });
     expect(result.ok && result.recipe.title).toBe("Weeknight Pasta");
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    expect(httpsSpy).not.toHaveBeenCalled();
+    httpsSpy.mockRestore();
   });
 
   it.each([
@@ -164,10 +167,13 @@ describe("readRecipe", () => {
     "http://[::1]/",
     "http://example.com:8080/",
   ])("refuses to fetch %s", async (url) => {
-    const fetchSpy = jest.spyOn(global, "fetch");
+    const httpSpy = jest.spyOn(http, "get");
+    const httpsSpy = jest.spyOn(https, "get");
     const result = await readRecipe({ url });
     expect(result).toEqual({ ok: false, reason: "unreachable" });
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
+    expect(httpSpy).not.toHaveBeenCalled();
+    expect(httpsSpy).not.toHaveBeenCalled();
+    httpSpy.mockRestore();
+    httpsSpy.mockRestore();
   });
 });

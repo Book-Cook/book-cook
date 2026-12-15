@@ -37,7 +37,19 @@ describe("bookmarklet payload", () => {
 
   it("builds a bookmarklet that opens this app's import page", () => {
     const bookmarklet = buildBookmarklet("https://book-cook.vercel.app");
-    expect(bookmarklet.startsWith("javascript:")).toBe(true);
-    expect(bookmarklet).toContain('"https://book-cook.vercel.app/import#import="');
+    expect(bookmarklet).toMatch(/^javascript:\(\(\)=>\{/);
+    // Run the bookmarklet body against a fake page to see where it goes.
+    const open = jest.fn();
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    new Function("window", "location", "document", bookmarklet.slice(11))(
+      { open },
+      { href: "https://x.com/r" },
+      { querySelectorAll: () => [], body: { innerText: "Pasta" } },
+    );
+    expect(open.mock.calls[0][0]).toBe(
+      `https://book-cook.vercel.app/import#import=${encodeURIComponent(
+        JSON.stringify({ url: "https://x.com/r", jsonLd: [], text: "Pasta" }),
+      )}`,
+    );
   });
 });

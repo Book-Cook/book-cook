@@ -53,14 +53,20 @@ const decodeEntities = (text: string) =>
     return NAMED_ENTITIES[code.toLowerCase()] ?? match;
   });
 
+const stripTags = (html: string) => {
+  let text = html.replace(/<br\s*\/?>/gi, " ");
+  // Repeat so nested leftovers such as "<scr<b>ipt>" cannot reassemble.
+  for (let previous = ""; previous !== text; ) {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  }
+  return text.replace(/[<>]/g, "");
+};
+
 /** Sites put HTML and entities inside JSON-LD strings; keep only the text. */
 export const cleanText = (value: unknown): string =>
   typeof value === "string" || typeof value === "number"
-    ? decodeEntities(
-        String(value)
-          .replace(/<br\s*\/?>/gi, " ")
-          .replace(/<[^>]+>/g, ""),
-      )
+    ? stripTags(decodeEntities(stripTags(String(value))))
         .replace(/\s+/g, " ")
         .trim()
     : "";
