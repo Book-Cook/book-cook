@@ -1,8 +1,4 @@
-export type ImportRecipePayload = {
-  url: string;
-  jsonLd?: string[];
-  text?: string;
-};
+export type ImportRecipePayload = { url: string };
 
 export type ImportFailureReason =
   | "blocked"

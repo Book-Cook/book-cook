@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { SidebarContent } from "./SidebarContent";
 
@@ -8,13 +8,26 @@ jest.mock("next/router", () => ({
   useRouter: () => ({ push }),
 }));
 
+const renderContent = (currentPath = "/") => {
+  const onNewRecipe = jest.fn();
+  const onImportRecipe = jest.fn();
+  render(
+    <SidebarContent
+      currentPath={currentPath}
+      onNewRecipe={onNewRecipe}
+      onImportRecipe={onImportRecipe}
+    />,
+  );
+  return { onNewRecipe, onImportRecipe };
+};
+
 describe("SidebarContent", () => {
   beforeEach(() => {
     push.mockClear();
   });
 
-  it("renders New recipe and Recipes without a Search recipes item", () => {
-    render(<SidebarContent currentPath="/recipes" onNewRecipe={jest.fn()} />);
+  it("renders New recipe and Recipes only", () => {
+    renderContent("/recipes");
 
     expect(
       screen.getByRole("button", { name: "New recipe" }),
@@ -23,19 +36,28 @@ describe("SidebarContent", () => {
       "aria-current",
       "page",
     );
-    expect(
-      screen.queryByRole("button", { name: "Search recipes" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
-  it("calls onNewRecipe and navigates from the nav items", () => {
-    const onNewRecipe = jest.fn();
-    render(<SidebarContent currentPath="/" onNewRecipe={onNewRecipe} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
+  it("navigates from the nav items", () => {
+    renderContent();
     fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
-
-    expect(onNewRecipe).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/recipes");
+  });
+
+  it.each([
+    ["Blank recipe", "onNewRecipe"],
+    ["Import from link", "onImportRecipe"],
+  ] as const)("New recipe offers %s", async (item, handler) => {
+    const handlers = renderContent();
+
+    // The menu loads lazily; the click opens it once loaded.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
+      await import("./NewRecipeMenu");
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: item }));
+
+    expect(handlers[handler]).toHaveBeenCalledTimes(1);
   });
 });

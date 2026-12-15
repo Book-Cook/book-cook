@@ -7,8 +7,15 @@ import { useSession } from "next-auth/react";
 import styles from "./AppShell.module.css";
 import { AppSidebar } from "../Sidebar";
 
+import { useIdleImport } from "../../hooks/useIdleImport";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { IMPORT_PATH, isSingleUrl } from "../../utils/recipeImportLinks";
+import { findUrl, isSingleUrl } from "../../utils/recipeImportLinks";
+
+const loadImportDialog = () =>
+  import("../ImportRecipeDialog").then((m) => m.ImportRecipeDialog);
+
+/** The share sheet target: the shared link is imported over the recipe list. */
+export const IMPORT_PATH = "/import";
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -19,7 +26,20 @@ export const AppShell = ({ children }: AppShellProps) => {
   const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 640px)");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // `key` remounts the dialog so each import starts fresh.
+  const [importDialog, setImportDialog] = useState<{
+    key: number;
+    url?: string;
+  } | null>(null);
+  const [ImportRecipeDialog, loadImportDialogNow] =
+    useIdleImport(loadImportDialog);
+
+  const openImport = (url?: string): void => {
+    setDrawerOpen(false);
+    loadImportDialogNow();
+    setImportDialog({ key: Date.now(), url });
+  };
 
   // Opens an unsaved draft; the recipe is only created on its first Save.
   const handleNewRecipe = (): void => {
@@ -44,8 +64,23 @@ export const AppShell = ({ children }: AppShellProps) => {
     };
   }, [drawerOpen]);
 
-  // Pasting a link anywhere outside a text field imports it.
   const signedIn = Boolean(session);
+  const isImportRoute = router.pathname === IMPORT_PATH;
+  useEffect(() => {
+    if (!signedIn || !isImportRoute || !router.isReady) {
+      return;
+    }
+    const { url, text, title } = router.query;
+    const sharedUrl = findUrl(url, text, title);
+    void router.replace("/recipes");
+    if (sharedUrl) {
+      openImport(sharedUrl);
+    }
+    // Runs once per visit to the share target.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, isImportRoute, router.isReady]);
+
+  // Pasting a link anywhere outside a text field imports it.
   useEffect(() => {
     if (!signedIn) {
       return;
@@ -53,8 +88,9 @@ export const AppShell = ({ children }: AppShellProps) => {
     const handlePaste = (event: ClipboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (
-        target?.closest("input, textarea, select, [contenteditable]") ||
-        router.pathname === IMPORT_PATH
+        target?.closest(
+          "input, textarea, select, [contenteditable], [role=dialog]",
+        )
       ) {
         return;
       }
@@ -63,13 +99,13 @@ export const AppShell = ({ children }: AppShellProps) => {
         return;
       }
       event.preventDefault();
-      void router.push(
-        `${IMPORT_PATH}?url=${encodeURIComponent(text.trim())}`,
-      );
+      openImport(text.trim());
     };
     document.addEventListener("paste", handlePaste);
     return () => document.removeEventListener("paste", handlePaste);
-  }, [signedIn, router]);
+    // openImport only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
 
   // App routes keep the shell while the session resolves. Swapping it in
   // afterwards remounted the whole page (losing its state and refetching)
@@ -103,9 +139,9 @@ export const AppShell = ({ children }: AppShellProps) => {
       {/* Backdrop */}
       <div
         className={styles.backdrop}
-        data-open={drawerOpen && !profileMenuOpen ? "true" : "false"}
+        data-open={drawerOpen && !menuOpen ? "true" : "false"}
         onClick={() => {
-          if (!profileMenuOpen) {
+          if (!menuOpen) {
             setDrawerOpen(false);
           }
         }}
@@ -120,11 +156,25 @@ export const AppShell = ({ children }: AppShellProps) => {
         <AppSidebar
           forceExpanded={isMobile}
           onNewRecipe={handleNewRecipe}
-          onMenuOpenChange={setProfileMenuOpen}
+          onImportRecipe={() => openImport()}
+          onMenuOpenChange={setMenuOpen}
         />
       </div>
 
       <main className={styles.main}>{children}</main>
+
+      {importDialog && ImportRecipeDialog && (
+        <ImportRecipeDialog
+          key={importDialog.key}
+          open
+          initialUrl={importDialog.url}
+          onOpenChange={(open) => {
+            if (!open) {
+              setImportDialog(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

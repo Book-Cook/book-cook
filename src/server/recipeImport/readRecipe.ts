@@ -1,17 +1,8 @@
-import { extractRecipeWithAi, htmlToText, isAiConfigured } from "./extractRecipeWithAi";
 import { fetchRecipePage } from "./fetchRecipePage";
 import type { ImportedRecipe } from "./parseRecipe";
 import { extractJsonLdBlocks, parseRecipeJsonLd } from "./parseRecipe";
 
-export type ImportSource = {
-  url: string;
-  /**
-   * Sent by the bookmarklet, which reads the page in the user's own browser,
-   * so sites that block servers still import.
-   */
-  jsonLd?: string[];
-  text?: string;
-};
+export type ImportSource = { url: string };
 
 export type ImportFailure = "blocked" | "unreachable" | "no-recipe";
 
@@ -41,39 +32,13 @@ export const normaliseSourceUrl = (raw: string): string | null => {
   }
 };
 
-const withAiFallback = async (
-  recipe: ImportedRecipe | null,
-  text: string,
-): Promise<ImportResult> => {
-  if (recipe) {
-    return { ok: true, recipe };
-  }
-  if (text.trim().length > 0 && isAiConfigured()) {
-    try {
-      const extracted = await extractRecipeWithAi(text);
-      if (extracted) {
-        return { ok: true, recipe: extracted };
-      }
-    } catch (error) {
-      console.error("[recipe import] AI extraction failed", error);
-    }
-  }
-  return { ok: false, reason: "no-recipe" };
-};
+const toResult = (recipe: ImportedRecipe | null): ImportResult =>
+  recipe ? { ok: true, recipe } : { ok: false, reason: "no-recipe" };
 
 export const readRecipe = async (source: ImportSource): Promise<ImportResult> => {
-  if (source.jsonLd || source.text) {
-    return withAiFallback(
-      parseRecipeJsonLd(source.jsonLd ?? [], source.url),
-      source.text ?? "",
-    );
-  }
   const page = await fetchRecipePage(source.url);
   if (!page.ok) {
     return page;
   }
-  return withAiFallback(
-    parseRecipeJsonLd(extractJsonLdBlocks(page.html), page.url),
-    htmlToText(page.html),
-  );
+  return toResult(parseRecipeJsonLd(extractJsonLdBlocks(page.html), page.url));
 };

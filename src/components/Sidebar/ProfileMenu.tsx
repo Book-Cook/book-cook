@@ -3,20 +3,17 @@ import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
 import styles from "./AppSidebar.module.css";
+import type { LazyMenuProps } from "./LazyMenuRow";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
 import { signOutAndClear } from "../../utils/appCache";
 
-export type ProfileMenuProps = {
+export type ProfileMenuProps = LazyMenuProps & {
   profileName: string;
   profileImage?: string;
   onMenuOpenChange?: (open: boolean) => void;
-  /** Open as soon as it mounts: the placeholder row was clicked first. */
-  defaultOpen?: boolean;
-  /** Take focus on mount: the placeholder row had focus when it was swapped. */
-  autoFocus?: boolean;
 };
 
 export const ProfileMenu = ({
