@@ -5,19 +5,6 @@
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  --editor-menu-size: 24px;
-  --editor-menu-gap: 12px;
-  --editor-gutter: calc(var(--editor-menu-size) + var(--editor-menu-gap));
-}
-
-.editable {
-  --editor-text-padding-left: var(--editor-gutter);
-  --editor-text-padding-right: var(--editor-gutter);
-}
-
-.readOnly {
-  --editor-text-padding-left: 0px;
-  --editor-text-padding-right: 12px;
 }
 
 .input {
@@ -27,9 +14,7 @@
   outline: none;
   min-width: 0;
   overflow-x: hidden;
-  padding-left: var(--editor-text-padding-left, var(--editor-gutter));
-  padding-right: var(--editor-text-padding-right, 12px);
-  padding-top: 12px;
+  padding: var(--space-1) 0 0;
   box-sizing: border-box;
 }
 
@@ -118,6 +103,22 @@
   line-height: var(--type-leading-relaxed);
   color: var(--ui-TextLabel);
   font-style: italic;
+}
+
+/* A blank line between blocks is already a full empty line, so the block
+   beside it drops its own margin rather than stacking the two. */
+.input > .paragraph:has(> br:only-child) + :is(.heading, .list, .quote, .hr, .table) {
+  margin-top: 0;
+}
+
+.input > :is(.heading, .list, .quote, .hr, .table):has(+ .paragraph > br:only-child) {
+  margin-bottom: 0;
+}
+
+/* Markdown always puts a blank line under a heading; at full height it
+   detaches the heading from the content it introduces. */
+.input > .heading + .paragraph:has(> br:only-child) {
+  line-height: var(--space-2);
 }
 
 .hr {

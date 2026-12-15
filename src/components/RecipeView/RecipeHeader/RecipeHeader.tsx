@@ -3,7 +3,6 @@ import {
   CalendarBlankIcon,
   ChartBarIcon,
   TagIcon,
-  UserIcon,
 } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
@@ -52,16 +51,14 @@ export const RecipeHeader = ({
       <div
         className={clsx(styles.main, recipe.imageURL && styles.mainHasCover)}
       >
-        {!recipe.imageURL && (
-          <RecipeEmoji
-            emoji={emoji}
-            hasCover={false}
-            onEmojiChange={(next) => {
-              setEmoji(next);
-              onEmojiChange(next);
-            }}
-          />
-        )}
+        <RecipeEmoji
+          emoji={emoji}
+          hasCover={Boolean(recipe.imageURL)}
+          onEmojiChange={(next) => {
+            setEmoji(next);
+            onEmojiChange(next);
+          }}
+        />
         <h1
           ref={titleRef}
           className={styles.title}
@@ -77,40 +74,31 @@ export const RecipeHeader = ({
             }
           }}
         />
-        <div className={styles.metaGrid}>
-          <div>
-            {recipe.creatorName && (
-              <RecipePropertyRow icon={<UserIcon size={14} />} label="Chef">
-                {recipe.creatorName}
-              </RecipePropertyRow>
-            )}
-            <RecipePropertyRow icon={<TagIcon size={14} />} label="Tags">
-              <RecipeTags
-                tags={tags}
-                editable
-                onTagsChange={(next) => {
-                  setTags(next);
-                  onTagsChange(next);
-                }}
+        <div className={styles.properties}>
+          <RecipePropertyRow icon={<TagIcon size={14} />} label="Tags">
+            <RecipeTags
+              tags={tags}
+              editable
+              onTagsChange={(next) => {
+                setTags(next);
+                onTagsChange(next);
+              }}
+            />
+          </RecipePropertyRow>
+          <RecipePropertyRow
+            icon={<CalendarBlankIcon size={14} />}
+            label="Created"
+          >
+            {formatDate(recipe.createdAt)}
+          </RecipePropertyRow>
+          {hasStats && (
+            <RecipePropertyRow icon={<ChartBarIcon size={14} />} label="Stats">
+              <RecipeStats
+                viewCount={recipe.viewCount}
+                savedCount={recipe.savedCount}
               />
             </RecipePropertyRow>
-          </div>
-          <div>
-            <RecipePropertyRow
-              icon={<CalendarBlankIcon size={14} />}
-              label="Created"
-            >
-              {formatDate(recipe.createdAt)}
-            </RecipePropertyRow>
-            {hasStats && (
-              <RecipePropertyRow icon={<ChartBarIcon size={14} />} label="Stats">
-                <RecipeStats
-                  viewCount={recipe.viewCount}
-                  savedCount={recipe.savedCount}
-                />
-              </RecipePropertyRow>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </header>

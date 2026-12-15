@@ -173,108 +173,35 @@
     transform var(--sidebar-motion);
 }
 
-.profileFooter {
-  margin-top: auto;
+/* Before hydration the stored preference, applied to <html> by a pre-paint
+   script, decides the width, so the sidebar never jumps on load. */
+:global(html[data-sidebar="collapsed"]) .sidebar[data-sidebar-hydrated="false"] {
+  width: var(--sidebar-collapsed-width, 52px);
+  min-width: var(--sidebar-collapsed-width, 52px);
+  max-width: var(--sidebar-collapsed-width, 52px);
+  --sidebar-padding-inline: 0px;
 }
 
-.profileItem:not([data-collapsed="true"]) {
-  grid-template-columns: 24px 1fr;
-  gap: 10px;
-  min-height: 40px;
-  padding: 6px 8px;
+:global(html[data-sidebar="collapsed"])
+  .sidebar[data-sidebar-hydrated="false"]
+  .header {
+  justify-content: center;
+  padding: 0;
 }
 
-.sidebar[data-sidebar-collapsed="true"] .profileItem {
-  align-self: center;
-}
-
-.profileName {
-  color: var(--ui-TextPrimary);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profileMeta {
-  font-size: var(--type-size-xs);
-  line-height: 1.4;
-  font-weight: var(--type-weight-regular);
-  color: var(--ui-TextCaption);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.menuHeader {
-  display: flex;
+:global(html[data-sidebar="collapsed"])
+  .sidebar[data-sidebar-hydrated="false"]
+  .content,
+:global(html[data-sidebar="collapsed"])
+  .sidebar[data-sidebar-hydrated="false"]
+  .content
+  nav {
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px 10px;
-}
-
-.menuHeaderText {
-  display: flex;
-  flex-direction: column;
   gap: 2px;
-  min-width: 0;
 }
 
-.menuHeaderName {
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-semibold);
-  color: var(--ui-TextPrimary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.menuHeaderMeta {
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextCaption);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 900px) {
-  .sidebar[data-sidebar-hydrated="false"] {
-    width: var(--sidebar-collapsed-width, 52px);
-    min-width: var(--sidebar-collapsed-width, 52px);
-    max-width: var(--sidebar-collapsed-width, 52px);
-    --sidebar-padding-inline: 0px;
-  }
-
-  .sidebar[data-sidebar-hydrated="false"] .header {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .sidebar[data-sidebar-hydrated="false"] .toggleButton {
-    margin-left: 0;
-  }
-
-  .sidebar[data-sidebar-hydrated="false"] .content,
-  .sidebar[data-sidebar-hydrated="false"] .content nav {
-    align-items: center;
-    gap: 2px;
-  }
-
+:global(html[data-sidebar="collapsed"])
   .sidebar[data-sidebar-hydrated="false"]
-    :global([data-sidebar-collapsible="true"]) {
-    display: none;
-  }
-
-  .sidebar[data-sidebar-hydrated="false"] .profileItem {
-    align-self: center;
-  }
-
-  .sidebar[data-sidebar-hydrated="false"]
-    .profileItem:not([data-collapsed="true"]) {
-    grid-template-columns: 1fr;
-    gap: 0;
-    min-height: var(--sidebar-collapsed-item-size, 36px);
-    padding: 0;
-  }
+  :global([data-sidebar-collapsible="true"]) {
+  display: none;
 }
