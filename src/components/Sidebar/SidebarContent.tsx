@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   CookingPotIcon,
+  DownloadSimpleIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
@@ -20,6 +21,11 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
+  {
+    href: "/import",
+    label: "Import recipe",
+    icon: <DownloadSimpleIcon size={18} />,
+  },
   { href: "/recipes", label: "Recipes", icon: <CookingPotIcon size={18} /> },
   // {
   //   href: "/collections",

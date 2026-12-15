@@ -8,6 +8,7 @@ import styles from "./AppShell.module.css";
 import { AppSidebar } from "../Sidebar";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { IMPORT_PATH, isSingleUrl } from "../../utils/recipeImportLinks";
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -42,6 +43,33 @@ export const AppShell = ({ children }: AppShellProps) => {
       document.body.style.overflow = "";
     };
   }, [drawerOpen]);
+
+  // Pasting a link anywhere outside a text field imports it.
+  const signedIn = Boolean(session);
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest("input, textarea, select, [contenteditable]") ||
+        router.pathname === IMPORT_PATH
+      ) {
+        return;
+      }
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (!isSingleUrl(text)) {
+        return;
+      }
+      event.preventDefault();
+      void router.push(
+        `${IMPORT_PATH}?url=${encodeURIComponent(text.trim())}`,
+      );
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [signedIn, router]);
 
   // App routes keep the shell while the session resolves. Swapping it in
   // afterwards remounted the whole page (losing its state and refetching)

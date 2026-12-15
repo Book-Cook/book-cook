@@ -46,3 +46,13 @@
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--ui-Divider);
 }
+.sourceLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-ControlBorderHover);
+  text-underline-offset: 3px;
+}
+
+.sourceLink:hover {
+  text-decoration-color: currentColor;
+}

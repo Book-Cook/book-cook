@@ -20,5 +20,18 @@
       "type": "image/png"
     }
   ],
-  "categories": ["food", "cooking", "recipes"]
+  "categories": [
+    "food",
+    "cooking",
+    "recipes"
+  ],
+  "share_target": {
+    "action": "/import",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

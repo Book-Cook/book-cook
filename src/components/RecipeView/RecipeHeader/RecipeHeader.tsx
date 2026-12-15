@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CalendarBlankIcon,
   ChartBarIcon,
+  LinkIcon,
   TagIcon,
 } from "@phosphor-icons/react";
 import { clsx } from "clsx";
@@ -16,6 +17,17 @@ import { RecipeTags } from "./RecipeTags";
 
 import { formatDate } from "../../../utils/formatDate";
 
+const hostnameOf = (url?: string) => {
+  if (!url) {
+    return null;
+  }
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+};
+
 export const RecipeHeader = ({
   recipe,
   recipeId,
@@ -27,6 +39,7 @@ export const RecipeHeader = ({
   const [emoji, setEmoji] = useState(recipe.emoji || "🍲");
   const [tags, setTags] = useState(recipe.tags ?? []);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const sourceHost = hostnameOf(recipe.sourceUrl);
   const hasStats = (recipe.viewCount ?? 0) > 0 || (recipe.savedCount ?? 0) > 0;
 
   // The title is uncontrolled: it is seeded once, then the DOM owns it so
@@ -91,6 +104,18 @@ export const RecipeHeader = ({
           >
             {formatDate(recipe.createdAt)}
           </RecipePropertyRow>
+          {sourceHost && (
+            <RecipePropertyRow icon={<LinkIcon size={14} />} label="Source">
+              <a
+                className={styles.sourceLink}
+                href={recipe.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {sourceHost}
+              </a>
+            </RecipePropertyRow>
+          )}
           {hasStats && (
             <RecipePropertyRow icon={<ChartBarIcon size={14} />} label="Stats">
               <RecipeStats
