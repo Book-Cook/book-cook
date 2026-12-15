@@ -23,5 +23,4 @@ export * from "./Dropdown";
 export * from "./Menu";
 export * from "./MultiSelectMenu";
 export * from "./RecipeCardCarousel";
-export * from "./RecipeSaveBar";
 export * from "./Sidebar";

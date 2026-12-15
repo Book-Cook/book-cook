@@ -161,7 +161,7 @@ test.describe("Landing page (unauthenticated)", () => {
     const hasBorder = await page.evaluate(() => {
       // Walk from the h1 up until we find an element with a non-zero, non-transparent border
       const h1 = document.querySelector("h1");
-      if (!h1) return false;
+      if (!h1) {return false;}
       let el: Element | null = h1;
       while (el && el !== document.body) {
         const cs = window.getComputedStyle(el);
@@ -639,7 +639,6 @@ test.describe("Recipe detail page (authenticated)", () => {
 
   test("renders the recipe title", async ({ page }) => {
     await page.goto(`/recipes/${MOCK_RECIPE._id}`);
-    // The viewer renders RecipeTitle which is h1
     await expect(
       page.locator("h1").filter({ hasText: MOCK_RECIPE.title }),
     ).toBeVisible({ timeout: 8000 });
@@ -655,27 +654,11 @@ test.describe("Recipe detail page (authenticated)", () => {
     expect(bodyText?.trim().length).toBeGreaterThan(0);
   });
 
-  // AC21: edit mode shows contentEditable h1
-  // NOTE: RecipePage uses RecipeView which passes viewingMode to RecipeHeader.
-  // RecipeHeader renders a contentEditable h1 when viewingMode="editor".
-  // The edit button is not surfaced in RecipeView directly -- it is only activated
-  // when isEditing state is true in the RecipeProvider context.
-  // AC17-19 (edit button interaction tests) require that an edit button be wired
-  // into the rendered UI. That button is not present in RecipeView/RecipeHeader.
-  // These tests are deferred until the edit button is added to RecipeView.
-  // TODO: AC17 -- click edit button, title becomes editable input
-  // TODO: AC18 -- cancel editing restores h1 title
-  // TODO: AC19 -- RecipeSaveBar appears when content is changed
-
-  // AC21: recipe title is visible as h1 in viewer mode (verifies viewer mode renders)
-  test("AC21: recipe title rendered as h1 in viewer mode", async ({ page }) => {
+  test("recipe title is editable in place", async ({ page }) => {
     await page.goto(`/recipes/${MOCK_RECIPE._id}`);
-    // In viewer mode, RecipeHeader renders <RecipeTitle> which is an h1 (not contentEditable)
     const h1 = page.locator("h1").filter({ hasText: MOCK_RECIPE.title });
     await expect(h1).toBeVisible({ timeout: 8000 });
-    // Verify it is NOT contentEditable in viewer mode
-    const isEditable = await h1.getAttribute("contenteditable");
-    expect(isEditable).toBeNull();
+    expect(await h1.getAttribute("contenteditable")).toBe("plaintext-only");
   });
 });
 
@@ -936,7 +919,7 @@ test.describe("Component states: Button", () => {
     const hasPointerEventsNone = await page.evaluate(() => {
       // Find a button with the .disabled CSS module class (rendered as disabled attribute)
       const btns = [...document.querySelectorAll("button[disabled]")];
-      if (!btns.length) return null;
+      if (!btns.length) {return null;}
       const cs = window.getComputedStyle(btns[0]);
       return { opacity: cs.opacity, pointerEvents: cs.pointerEvents };
     });
@@ -964,7 +947,7 @@ test.describe("Component states: Button", () => {
     // Check that the focused element has a non-none box-shadow (focus ring)
     const boxShadow = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
-      if (!el) return null;
+      if (!el) {return null;}
       return window.getComputedStyle(el).boxShadow;
     });
     // The button CSS sets box-shadow on :focus-visible; heading to a state
@@ -997,8 +980,8 @@ test.describe("Component states: Button", () => {
       // Find a button with the .button CSS module class (contains "button" in class names)
       const btn = document.querySelector(
         'button[class*="button"]',
-      ) as HTMLElement | null;
-      if (!btn) return null;
+      );
+      if (!btn) {return null;}
       return window.getComputedStyle(btn).cursor;
     });
     expect(cursor).toBe("pointer");

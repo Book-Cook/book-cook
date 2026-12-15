@@ -3,10 +3,10 @@
   width: 100%;
 }
 
-/* Full-bleed: break out of AppShell padding when a cover exists */
+/* Full-bleed: break out of AppShell's side padding when a cover exists. The
+   recipe top bar above it already absorbs the top padding. */
 .root.hasCover {
   margin-inline: calc(-1 * var(--page-x-padding, 40px));
-  margin-top: calc(-1 * var(--page-y-padding, 32px));
   width: calc(100% + 2 * var(--page-x-padding, 40px));
 }
 

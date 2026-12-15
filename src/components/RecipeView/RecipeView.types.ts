@@ -1,3 +1,6 @@
+import type { MutableRefObject } from "react";
+import type { LexicalEditor } from "lexical";
+
 export type Recipe = {
   _id: string;
   imageURL: string;
@@ -14,12 +17,17 @@ export type Recipe = {
   creatorName?: string;
 };
 
-import type { MutableRefObject } from "react";
-import type { LexicalEditor } from "lexical";
+export type RecipeEditHandlers = {
+  onTitleChange: (title: string) => void;
+  onEmojiChange: (emoji: string) => void;
+  onTagsChange: (tags: string[]) => void;
+};
 
-export type RecipeViewProps = {
+export type RecipeViewProps = RecipeEditHandlers & {
+  /** Seeds the page once; edits are reported through the handlers. */
   recipe: Recipe;
-  viewingMode?: "editor" | "viewer";
-  onEdit?: () => void;
-  editorRef?: MutableRefObject<LexicalEditor | null>;
+  /** Id of the saved recipe; null for a draft that has not been created yet. */
+  recipeId: string | null;
+  editorRef: MutableRefObject<LexicalEditor | null>;
+  onContentChange: () => void;
 };

@@ -66,22 +66,12 @@ export type Recipe = {
   creatorName?: string;
 };
 
-export type UpdateRecipePayload = {
+/** The parts of a recipe edited on the recipe page. */
+export type RecipeContent = {
   title: string;
   data: string;
   tags: string[];
-  imageURL: string;
   emoji: string;
-  isPublic: boolean;
-};
-
-export type CreateRecipeInput = {
-  title: string;
-  data: string;
-  tags: string[];
-  imageURL: string;
-  emoji: string;
-  isPublic: boolean;
 };
 
 export type CreateRecipeResponse = { message: string; recipeId: string };

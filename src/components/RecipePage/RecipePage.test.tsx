@@ -1,31 +1,50 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/router";
 
 import { RecipePage } from "./RecipePage";
-import { useRecipeViewSaveState } from "../RecipeView/RecipeViewSaveStateContext";
+import type { RecipeViewProps } from "../RecipeView";
 
-import { deleteRecipe, fetchRecipe } from "../../clientToServer";
+import {
+  createRecipe,
+  deleteRecipe,
+  fetchRecipe,
+  updateRecipe,
+} from "../../clientToServer";
 
 jest.mock("next/router", () => ({
   useRouter: jest.fn(),
 }));
 
 jest.mock("../../clientToServer", () => ({
+  createRecipe: jest.fn(),
   deleteRecipe: jest.fn(),
   fetchRecipe: jest.fn(),
+  updateRecipe: jest.fn(),
 }));
 
-// Stubbed so the test exercises RecipePage's guard wiring rather than the
-// full recipe view. The stub still drives the real save-state context.
+let editorMounts = 0;
+
+// Stands in for the header and Lexical editor, driving the same callbacks.
 jest.mock("../RecipeView", () => ({
-  RecipeView: () => {
-    const saveState = useRecipeViewSaveState();
+  RecipeView: ({ onTitleChange, onContentChange }: RecipeViewProps) => {
+    useEffect(() => {
+      editorMounts += 1;
+    }, []);
     return (
-      <button type="button" onClick={() => saveState?.updateTitle("Edited")}>
-        Make an edit
-      </button>
+      <>
+        <button type="button" onClick={() => onTitleChange("Edited")}>
+          Edit title
+        </button>
+        <button type="button" onClick={onContentChange}>
+          Edit body
+        </button>
+        <button type="button" onClick={() => onTitleChange("Renamed")}>
+          Rename
+        </button>
+      </>
     );
   },
 }));
@@ -39,60 +58,32 @@ const recipe = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
-const routeHandlers = new Set<(url: string) => void>();
-let popStateHandler: (state: { url: string }) => boolean = () => true;
-const push = jest.fn(() => Promise.resolve(true));
 const replace = jest.fn(() => Promise.resolve(true));
 
-const navigate = (url: string) => {
-  let blocked = false;
-  routeHandlers.forEach((handler) => {
-    try {
-      handler(url);
-    } catch {
-      blocked = true;
-    }
-  });
-  return blocked;
-};
-
-beforeEach(() => {
-  routeHandlers.clear();
-  popStateHandler = () => true;
-  push.mockClear();
-  replace.mockClear();
-  (deleteRecipe as jest.Mock).mockReset();
-  (fetchRecipe as jest.Mock).mockResolvedValue(recipe);
+const mockRouter = (overrides: Record<string, unknown> = {}) =>
   (useRouter as jest.Mock).mockReturnValue({
     asPath: "/recipes/abc",
     isReady: true,
     query: { recipes: "abc" },
-    push,
+    push: jest.fn(),
     replace,
-    beforePopState: (handler: (state: { url: string }) => boolean) => {
-      popStateHandler = handler;
-    },
-    events: {
-      on: (event: string, handler: (url: string) => void) => {
-        if (event === "routeChangeStart") {
-          routeHandlers.add(handler);
-        }
-      },
-      off: (event: string, handler: (url: string) => void) => {
-        if (event === "routeChangeStart") {
-          routeHandlers.delete(handler);
-        }
-      },
-      emit: jest.fn(),
-    },
+    ...overrides,
   });
+
+beforeEach(() => {
+  editorMounts = 0;
+  replace.mockClear();
+  (fetchRecipe as jest.Mock).mockReset().mockResolvedValue(recipe);
+  (updateRecipe as jest.Mock).mockReset().mockResolvedValue(undefined);
+  (createRecipe as jest.Mock).mockReset().mockResolvedValue("created123");
+  (deleteRecipe as jest.Mock).mockReset();
+  mockRouter();
 });
 
 const renderPage = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-
   return render(
     <QueryClientProvider client={queryClient}>
       <RecipePage />
@@ -100,198 +91,170 @@ const renderPage = () => {
   );
 };
 
-const makeDirty = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole("button", { name: "Make an edit" }));
-  await screen.findByRole("button", { name: "Save" });
-};
+const SAVE_WAIT = { timeout: 3000 };
 
-describe("RecipePage unsaved changes", () => {
-  it("lets navigation through while nothing is edited", async () => {
-    renderPage();
-    await screen.findByRole("button", { name: "Make an edit" });
-
-    expect(navigate("/recipes/other")).toBe(false);
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-  });
-
-  it("prompts instead of leaving when navigation is attempted mid-edit", async () => {
+describe("RecipePage autosave", () => {
+  it("saves edits shortly after typing stops, in one request", async () => {
     const user = userEvent.setup();
     renderPage();
-    await makeDirty(user);
+    await user.click(await screen.findByRole("button", { name: "Edit body" }));
+    await user.click(screen.getByRole("button", { name: "Edit title" }));
 
-    let blocked = false;
-    act(() => {
-      blocked = navigate("/recipes/other");
-    });
-    expect(blocked).toBe(true);
-
-    expect(
-      await screen.findByText("Discard unsaved changes?"),
-    ).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("prompts instead of leaving when the back button is pressed mid-edit", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await makeDirty(user);
-
-    let allowed = true;
-    act(() => {
-      allowed = popStateHandler({ url: "/recipes/other" });
-    });
-    expect(allowed).toBe(false);
-
-    expect(
-      await screen.findByText("Discard unsaved changes?"),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the edit and stays put when the user chooses to keep editing", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await makeDirty(user);
-    act(() => {
-      navigate("/recipes/other");
-    });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Keep editing" }),
+    expect(await screen.findByText("Saved", {}, SAVE_WAIT)).toBeInTheDocument();
+    expect(updateRecipe).toHaveBeenCalledTimes(1);
+    expect(updateRecipe).toHaveBeenCalledWith(
+      "abc",
+      { title: "Edited", data: "Body", emoji: "🍲", tags: [] },
+      { keepalive: false },
     );
-
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
-    expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
-  it("completes the navigation when the user chooses to discard", async () => {
+  it("keeps the same editor mounted through a save", async () => {
     const user = userEvent.setup();
     renderPage();
-    await makeDirty(user);
+    await user.click(await screen.findByRole("button", { name: "Edit title" }));
+    await screen.findByText("Saved", {}, SAVE_WAIT);
+
+    expect(editorMounts).toBe(1);
+  });
+
+  it("sends nothing while the recipe is untouched", async () => {
+    renderPage();
+    await screen.findByRole("button", { name: "Edit title" });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    expect(updateRecipe).not.toHaveBeenCalled();
+  });
+
+  it("saves a pending edit straight away when leaving the page", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit title" }));
+
+    unmount();
+
+    expect(updateRecipe).toHaveBeenCalledWith(
+      "abc",
+      expect.objectContaining({ title: "Edited" }),
+      { keepalive: false },
+    );
+  });
+
+  it("warns before closing the tab while an edit is unsaved", async () => {
+    (updateRecipe as jest.Mock).mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit title" }));
+
+    const event = new Event("beforeunload", { cancelable: true });
     act(() => {
-      navigate("/recipes/other");
+      window.dispatchEvent(event);
     });
 
-    await user.click(
-      await screen.findByRole("button", { name: "Discard changes" }),
+    expect(event.defaultPrevented).toBe(true);
+    expect(updateRecipe).toHaveBeenCalledWith(
+      "abc",
+      expect.anything(),
+      { keepalive: true },
     );
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/recipes/other"));
   });
 
-  it("prompts before the Cancel button throws the edit away", async () => {
+  it("reports a failed save and retries on request", async () => {
+    (updateRecipe as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderPage();
-    await makeDirty(user);
+    await user.click(await screen.findByRole("button", { name: "Edit title" }));
+    // The failed save settles outside any act() scope, so wait inside one.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+    await user.click(screen.getByRole("button", { name: "Save failed · Retry" }));
 
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(
-      await screen.findByText("Discard unsaved changes?"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
-  });
-
-  it("discards the edit only after Cancel is confirmed", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await makeDirty(user);
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    await user.click(
-      await screen.findByRole("button", { name: "Discard changes" }),
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Save" }),
-      ).not.toBeInTheDocument(),
-    );
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(updateRecipe).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("RecipePage delete", () => {
-  it("deletes only after confirming, then leaves even mid-edit", async () => {
-    (deleteRecipe as jest.Mock).mockResolvedValue({
-      message: "ok",
-      recipeId: "abc",
-    });
+describe("RecipePage new recipe draft", () => {
+  beforeEach(() => {
+    mockRouter({ asPath: "/recipes/new", query: { recipes: "new" } });
+  });
+
+  it("creates the recipe on the first edit and moves onto its URL in place", async () => {
     const user = userEvent.setup();
     renderPage();
-    await makeDirty(user);
+    await user.click(await screen.findByRole("button", { name: "Edit title" }));
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(await screen.findByText("Delete this recipe?")).toBeInTheDocument();
+    await waitFor(() => expect(createRecipe).toHaveBeenCalled(), SAVE_WAIT);
+    expect(fetchRecipe).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith("/recipes/created123", undefined, {
+      shallow: true,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+    await waitFor(
+      () =>
+        expect(updateRecipe).toHaveBeenCalledWith(
+          "created123",
+          expect.objectContaining({ title: "Renamed" }),
+          expect.anything(),
+        ),
+      SAVE_WAIT,
+    );
+    expect(createRecipe).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates nothing and offers no delete until edited", async () => {
+    renderPage();
+    await screen.findByRole("button", { name: "Edit title" });
+
+    expect(createRecipe).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("button", { name: "Recipe options" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+const openDeleteDialog = async () => {
+  const trigger = await screen.findByRole("button", { name: "Recipe options" });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete recipe" }));
+  return screen.findByText("Delete this recipe?");
+};
+
+describe("RecipePage delete", () => {
+  it("deletes only after confirming, then leaves", async () => {
+    (deleteRecipe as jest.Mock).mockResolvedValue({ message: "ok" });
+    const user = userEvent.setup();
+    renderPage();
+
+    await openDeleteDialog();
     expect(deleteRecipe).not.toHaveBeenCalled();
-
     await user.click(screen.getByRole("button", { name: "Delete recipe" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/recipes"));
     expect(deleteRecipe).toHaveBeenCalledWith("abc");
-    expect(
-      screen.queryByText("Discard unsaved changes?"),
-    ).not.toBeInTheDocument();
   });
 
   it("stays on the recipe and reports a failed delete", async () => {
     (deleteRecipe as jest.Mock).mockRejectedValue(new Error("nope"));
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("button", { name: "Make an edit" });
 
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Delete recipe" }),
-    );
+    await openDeleteDialog();
+    await user.click(screen.getByRole("button", { name: "Delete recipe" }));
 
-    expect(await screen.findByText("Delete failed")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't delete")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 });
 
 describe("RecipePage before the router is ready", () => {
   it("shows a loader and does not treat the missing id as a recipe", () => {
-    (fetchRecipe as jest.Mock).mockClear();
-    const router = (useRouter as jest.Mock)();
-    (useRouter as jest.Mock).mockReturnValue({
-      ...router,
-      isReady: false,
-      query: {},
-    });
+    mockRouter({ isReady: false, query: {} });
     renderPage();
 
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(fetchRecipe).not.toHaveBeenCalled();
-  });
-});
-
-describe("RecipePage new recipe draft", () => {
-  beforeEach(() => {
-    (fetchRecipe as jest.Mock).mockClear();
-    const router = (useRouter as jest.Mock)();
-    (useRouter as jest.Mock).mockReturnValue({
-      ...router,
-      asPath: "/recipes/new",
-      query: { recipes: "new" },
-      replace,
-    });
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ message: "ok", recipeId: "created123" }),
-    });
-  });
-
-  it("creates nothing until the draft is saved", async () => {
-    renderPage();
-    await screen.findByRole("button", { name: "Make an edit" });
-
-    expect(fetchRecipe).not.toHaveBeenCalled();
-    expect(global.fetch).not.toHaveBeenCalled();
-    expect(navigate("/recipes")).toBe(false);
-    expect(
-      screen.queryByRole("button", { name: "Delete" }),
-    ).not.toBeInTheDocument();
   });
 });
