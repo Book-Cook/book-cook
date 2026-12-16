@@ -39,8 +39,7 @@ const load = (recipeId: string, signature: string): CookSession | null => {
       window.localStorage.getItem(keyFor(recipeId)) ?? "null",
     ) as Stored | null;
     if (
-      !stored ||
-      stored.signature !== signature ||
+      stored?.signature !== signature ||
       Date.now() - stored.savedAt > STALE_AFTER
     ) {
       return null;
