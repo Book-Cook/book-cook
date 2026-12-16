@@ -58,10 +58,7 @@ describe("rehostImage", () => {
     expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
     serve(JPEG, true);
     expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
-    (fetchPublic as jest.Mock).mockResolvedValue({
-      ok: false,
-      reason: "blocked",
-    });
+    (fetchPublic as jest.Mock).mockResolvedValue({ ok: false, reason: "blocked" });
     expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
     expect(mockSend).not.toHaveBeenCalled();
   });

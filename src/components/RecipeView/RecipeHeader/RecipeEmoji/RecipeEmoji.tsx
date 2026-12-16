@@ -87,7 +87,10 @@ const FOOD_EMOJIS = [
   "🌰",
 ];
 
-export const RecipeEmoji = ({ emoji, onEmojiChange }: RecipeEmojiProps) => {
+export const RecipeEmoji = ({
+  emoji,
+  onEmojiChange,
+}: RecipeEmojiProps) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 

@@ -71,8 +71,7 @@
 
 .pickerItemActive {
   background: var(--brand-Subtle);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--brand-Primary) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-Primary) 35%, transparent);
 }
 
 @media (max-width: 720px) {

@@ -35,9 +35,7 @@ export const normaliseSourceUrl = (raw: string): string | null => {
 const toResult = (recipe: ImportedRecipe | null): ImportResult =>
   recipe ? { ok: true, recipe } : { ok: false, reason: "no-recipe" };
 
-export const readRecipe = async (
-  source: ImportSource,
-): Promise<ImportResult> => {
+export const readRecipe = async (source: ImportSource): Promise<ImportResult> => {
   const page = await fetchRecipePage(source.url);
   if (!page.ok) {
     return page;

@@ -122,9 +122,7 @@ const findRecipeNode = (blocks: string[]): JsonObject | null => {
     if (hasType(node, "Recipe")) {
       return node;
     }
-    return (
-      visit(node["@graph"], depth + 1) ?? visit(node.mainEntity, depth + 1)
-    );
+    return visit(node["@graph"], depth + 1) ?? visit(node.mainEntity, depth + 1);
   };
 
   for (const block of blocks) {
