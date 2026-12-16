@@ -7,13 +7,7 @@
   justify-content: center;
   font-size: 78px;
   line-height: 1;
-  /* Sits on the cover's bottom edge, like Notion. */
-  margin-top: -40px;
   position: relative;
-}
-
-.emojiNoCover {
-  margin-top: 0;
 }
 
 .emojiBtn {
@@ -85,11 +79,6 @@
     width: 64px;
     height: 64px;
     font-size: 56px;
-    margin-top: -32px;
-  }
-
-  .emojiNoCover {
-    margin-top: 0;
   }
 
   .picker {

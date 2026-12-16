@@ -140,6 +140,21 @@ describe("RecipeCoverUpload", () => {
     ).toBeInTheDocument();
   });
 
+  it("reports the photo as gone when it fails to load", () => {
+    const onPhotoShownChange = jest.fn();
+    render(
+      <RecipeCoverUpload
+        recipeId={RECIPE_ID}
+        imageURL="https://example.com/gone.jpg"
+        onPhotoShownChange={onPhotoShownChange}
+      />,
+      { wrapper: makeWrapper() },
+    );
+    expect(onPhotoShownChange).toHaveBeenLastCalledWith(true);
+    fireEvent.error(screen.getByAltText("Recipe cover photo"));
+    expect(onPhotoShownChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("shows no overlay controls when no image", () => {
     render(<RecipeCoverUpload recipeId={RECIPE_ID} imageURL="" />, {
       wrapper: makeWrapper(),

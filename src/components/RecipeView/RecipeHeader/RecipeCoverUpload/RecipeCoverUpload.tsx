@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { CameraIcon, TrashIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
@@ -17,7 +17,7 @@ import { useCoverUpload } from "./useCoverUpload";
 export const RecipeCoverUpload = forwardRef<
   HTMLInputElement,
   RecipeCoverUploadProps
->(({ recipeId, imageURL }, externalRef) => {
+>(({ recipeId, imageURL, onPhotoShownChange }, externalRef) => {
   const {
     uploadState,
     isUploading,
@@ -29,6 +29,11 @@ export const RecipeCoverUpload = forwardRef<
     internalRef,
   } = useCoverUpload({ recipeId, imageURL, externalRef });
   const [brokenUrl, setBrokenUrl] = useState<string>();
+  const photoShown = hasImage && displayUrl !== brokenUrl;
+
+  useEffect(() => {
+    onPhotoShownChange?.(photoShown);
+  }, [photoShown, onPhotoShownChange]);
 
   return (
     <div className={clsx(styles.root, hasImage && styles.hasCover)}>
@@ -49,7 +54,7 @@ export const RecipeCoverUpload = forwardRef<
       />
 
       {hasImage &&
-        (displayUrl === brokenUrl ? (
+        (!photoShown ? (
           // Keeps the header's shape so the photo can still be changed.
           <div className={styles.cover} />
         ) : (

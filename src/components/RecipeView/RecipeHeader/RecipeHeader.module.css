@@ -12,11 +12,6 @@
   padding: var(--space-8) var(--recipe-x-padding) 0;
 }
 
-/* The emoji overlaps the cover's bottom edge, so no top padding. */
-.mainHasCover {
-  padding-top: 0;
-}
-
 .title {
   margin: var(--space-3) 0 var(--space-4);
   font-family: var(--font-sans);

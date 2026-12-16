@@ -89,7 +89,6 @@ const FOOD_EMOJIS = [
 
 export const RecipeEmoji = ({
   emoji,
-  hasCover,
   onEmojiChange,
 }: RecipeEmojiProps) => {
   const [open, setOpen] = useState(false);
@@ -111,11 +110,9 @@ export const RecipeEmoji = ({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const emojiClass = clsx(styles.emoji, !hasCover && styles.emojiNoCover);
-
   if (!onEmojiChange) {
     return (
-      <div className={emojiClass} aria-hidden="true">
+      <div className={styles.emoji} aria-hidden="true">
         {emoji}
       </div>
     );
@@ -124,7 +121,7 @@ export const RecipeEmoji = ({
   return (
     <div ref={containerRef} className={styles.pickerRoot}>
       <button
-        className={clsx(emojiClass, styles.emojiBtn)}
+        className={clsx(styles.emoji, styles.emojiBtn)}
         onClick={() => setOpen((o) => !o)}
         aria-label="Change emoji"
         type="button"
