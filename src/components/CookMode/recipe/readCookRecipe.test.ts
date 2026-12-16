@@ -167,6 +167,10 @@ describe("scaleLine", () => {
     ["3 eggs", 0.5, "1½ eggs"],
     ["2-3 cloves garlic", 2, "4–6 cloves garlic"],
     ["Salt to taste", 2, "Salt to taste"],
+    ["500g 00 flour", 2, "1kg 00 flour"],
+    ["~2.5g instant yeast", 2, "~5g instant yeast"],
+    ["about 2 cups stock", 0.5, "about 1 cup stock"],
+    ["10g (2 tsp) fine sea salt", 2, "20g (2 tsp) fine sea salt"],
   ])("scales %s by %d", (line, factor, scaled) => {
     expect(scaleLine(line, factor)).toBe(scaled);
   });
@@ -178,11 +182,17 @@ describe("scaleLine", () => {
 
 describe("splitAmount", () => {
   it.each([
-    ["200g pancetta, diced", "200g", "pancetta, diced"],
-    ["1½ cups of flour", "1½ cups", "flour"],
-    ["2 carrots", "2", "carrots"],
-    ["Salt to taste", "", "Salt to taste"],
-  ])("splits %s", (line, amount, rest) => {
-    expect(splitAmount(line)).toEqual({ amount, rest });
+    ["200g pancetta, diced", "200g", "", "pancetta, diced"],
+    ["1½ cups of flour", "1½ cups", "", "flour"],
+    ["2 carrots", "2", "", "carrots"],
+    ["Salt to taste", "", "", "Salt to taste"],
+    ["500g 00 flour", "500g", "", "00 flour"],
+    ["310ml warm water", "310ml", "", "warm water"],
+    ["~2.5g instant yeast", "~2.5g", "", "instant yeast"],
+    ["about 1 tsp cumin", "~1 tsp", "", "cumin"],
+    ["10g (2 tsp) fine sea salt", "10g", "2 tsp", "fine sea salt"],
+    ["2 onions (diced)", "2", "", "onions (diced)"],
+  ])("splits %s", (line, amount, alt, rest) => {
+    expect(splitAmount(line)).toEqual({ amount, alt, rest });
   });
 });

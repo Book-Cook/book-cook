@@ -21,7 +21,7 @@ export const IngredientRow = ({
   onToggle,
   note,
 }: IngredientRowProps) => {
-  const { amount, rest } = splitAmount(scaleLine(ingredient.text, scale));
+  const { amount, alt, rest } = splitAmount(scaleLine(ingredient.text, scale));
   return (
     <li>
       <button
@@ -34,7 +34,12 @@ export const IngredientRow = ({
         <span className={styles.check} aria-hidden="true">
           {checked && <CheckIcon size={14} weight="bold" />}
         </span>
-        <span className={styles.amount}>{amount}</span>
+        <span className={styles.amount}>
+          {amount}
+          {alt && (
+            <span className={styles.amountAlt}>{scaleLine(alt, scale)}</span>
+          )}
+        </span>
         <span className={styles.ingredientText}>
           <span className={styles.ingredientName}>{rest}</span>
           {note && <span className={styles.ingredientNote}>{note}</span>}
