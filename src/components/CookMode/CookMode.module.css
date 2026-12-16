@@ -278,9 +278,19 @@
 }
 
 .amount {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   overflow-wrap: anywhere;
   font-weight: var(--type-weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+/* A second measure the recipe gives in brackets: "10g (2 tsp)". */
+.amountAlt {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-regular);
+  color: var(--ui-TextCaption);
 }
 
 .ingredientText {

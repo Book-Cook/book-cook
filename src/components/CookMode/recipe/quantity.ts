@@ -11,11 +11,16 @@ export type Quantity = {
   unit?: string;
 };
 
+/** "~", "about" and the like before an amount: "~2.5g yeast". */
+const APPROXIMATE =
+  /^\s*(?:[~≈]|(?:about|around|roughly|approx\.?|approximately)\s)\s*/i;
+
 /** Read leading amounts only; a number later in the line ("a 400g can") is not how much to use. */
 export const readQuantity = (line: string): Quantity | null => {
-  const tokens = tokenize(line);
+  const from = APPROXIMATE.exec(line)?.[0].length ?? 0;
+  const tokens = tokenize(line).filter(({ start }) => start >= from);
   const first = tokens[0];
-  if (first?.type !== "number" || !touching(line, 0, first.start)) {
+  if (first?.type !== "number" || !touching(line, from, first.start)) {
     return null;
   }
   let last = first;
@@ -226,11 +231,15 @@ const MEASURES = new Set([
   "pt",
 ]);
 
-/** Splits a line into its amount ("200g", "1½ cups") and the rest, for an aligned list. */
+/**
+ * Splits a line into its amount ("200g", "1½ cups") and the rest, for an
+ * aligned list. A bracketed second measure straight after the amount
+ * ("10g (2 tsp) salt") is kept apart as `alt`.
+ */
 export const splitAmount = (line: string) => {
   const quantity = readQuantity(line);
   if (!quantity) {
-    return { amount: "", rest: line };
+    return { amount: "", alt: "", rest: line };
   }
   const unit = tokenize(line).find(
     (token) => token.type === "word" && token.start >= quantity.end,
@@ -239,8 +248,11 @@ export const splitAmount = (line: string) => {
     unit && quantity.unit && MEASURES.has(quantity.unit)
       ? unit.end
       : quantity.end;
+  const rest = line.slice(end).replace(/^[\s.]*(?:of\s+)?/i, "");
+  const aside = /^\(([^()]*\d[^()]*)\)\s*/.exec(rest);
   return {
-    amount: line.slice(0, end).trim(),
-    rest: line.slice(end).replace(/^[\s.]*(?:of\s+)?/i, ""),
+    amount: line.slice(0, end).trim().replace(APPROXIMATE, "~"),
+    alt: aside ? aside[1].trim() : "",
+    rest: aside ? rest.slice(aside[0].length) : rest,
   };
 };

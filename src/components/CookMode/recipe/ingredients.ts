@@ -44,8 +44,9 @@ const DESCRIBES_FOOD = new Set(
 /** The name an ingredient line describes, as one or more word sequences. */
 const namesOf = (line: string): string[][] => {
   const afterAmount = line.slice(readQuantity(line)?.end ?? 0);
-  // A comma or bracket starts preparation notes: "fillets, thinly sliced".
-  const name = afterAmount.split(/[,(;]/)[0];
+  // Brackets hold asides ("10g (2 tsp) salt"); a comma or semicolon starts
+  // preparation notes ("fillets, thinly sliced").
+  const name = afterAmount.replace(/\([^()]*\)/g, " ").split(/[,;]/)[0];
   const names: string[][] = [[]];
   for (const { word } of words(name)) {
     if (ENDS_NAME.has(word)) {
