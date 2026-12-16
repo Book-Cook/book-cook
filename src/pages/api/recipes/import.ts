@@ -7,6 +7,7 @@ import { authOptions } from "../auth/[...nextauth]";
 import {
   normaliseSourceUrl,
   readRecipe,
+  rehostImage,
   toRecipeMarkdown,
 } from "../../../server/recipeImport";
 import type { ImportFailure } from "../../../server/recipeImport";
@@ -85,6 +86,10 @@ export default async function handler(
     }
 
     const { recipe } = result;
+    const imageURL = recipe.imageURL
+      ? ((await rehostImage(recipe.imageURL, { owner, pageUrl: sourceUrl })) ??
+        recipe.imageURL)
+      : "";
     const inserted = await recipes.insertOne({
       owner,
       isPublic: false,
@@ -93,7 +98,7 @@ export default async function handler(
       tags: recipe.tags,
       createdAt: new Date(),
       emoji: "🍲",
-      imageURL: recipe.imageURL ?? "",
+      imageURL,
       sourceUrl,
     });
 

@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import { CameraIcon, TrashIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
@@ -28,6 +28,7 @@ export const RecipeCoverUpload = forwardRef<
     handleRemoveCover,
     internalRef,
   } = useCoverUpload({ recipeId, imageURL, externalRef });
+  const [brokenUrl, setBrokenUrl] = useState<string>();
 
   return (
     <div className={clsx(styles.root, hasImage && styles.hasCover)}>
@@ -47,14 +48,22 @@ export const RecipeCoverUpload = forwardRef<
         }}
       />
 
-      {hasImage && (
-        <div
-          className={styles.cover}
-          style={{ backgroundImage: `url(${displayUrl})` }}
-          role="img"
-          aria-label="Recipe cover photo"
-        />
-      )}
+      {hasImage &&
+        (displayUrl === brokenUrl ? (
+          // Keeps the header's shape so the photo can still be changed.
+          <div className={styles.cover} />
+        ) : (
+          // A plain img, not next/image: the cover can be any host, a blob
+          // preview mid-upload, or a URL with characters CSS url() can't hold.
+          <img
+            className={styles.cover}
+            src={displayUrl}
+            alt="Recipe cover photo"
+            referrerPolicy="no-referrer"
+            decoding="async"
+            onError={() => setBrokenUrl(displayUrl)}
+          />
+        ))}
 
       {uploadState.status === "uploading" && (
         <div className={styles.progressBar}>
