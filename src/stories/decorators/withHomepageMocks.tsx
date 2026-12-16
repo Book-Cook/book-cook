@@ -1,6 +1,5 @@
 import { withApiMocks } from "../mockApi";
 
-import { generateMealPlanResponse } from "../../mocks/data/mealPlans";
 import {
   chocolateChipCookies,
   thaiGreenCurry,
@@ -17,9 +16,6 @@ export const homepageVariants = {
       "/api/user/recentlyViewed": {
         response: [caesarSalad, chocolateChipCookies],
       },
-      "/api/meal-plans": {
-        response: generateMealPlanResponse(),
-      },
     }),
 
   empty: () =>
@@ -29,9 +25,6 @@ export const homepageVariants = {
       },
       "/api/user/recentlyViewed": {
         response: [],
-      },
-      "/api/meal-plans": {
-        response: { mealPlans: [], totalCount: 0 },
       },
     }),
 
@@ -43,10 +36,6 @@ export const homepageVariants = {
       },
       "/api/user/recentlyViewed": {
         response: [caesarSalad, chocolateChipCookies],
-        delay: 999999,
-      },
-      "/api/meal-plans": {
-        response: generateMealPlanResponse(),
         delay: 999999,
       },
     }),
@@ -61,10 +50,6 @@ export const homepageVariants = {
         response: { error: "Server error" },
         status: 500,
       },
-      "/api/meal-plans": {
-        response: { error: "Server error" },
-        status: 500,
-      },
     }),
 
   onlyRecentlyViewed: () =>
@@ -75,9 +60,6 @@ export const homepageVariants = {
       "/api/user/recentlyViewed": {
         response: [thaiGreenCurry, caesarSalad],
       },
-      "/api/meal-plans": {
-        response: generateMealPlanResponse(),
-      },
     }),
 
   onlyCollections: () =>
@@ -87,9 +69,6 @@ export const homepageVariants = {
       },
       "/api/user/recentlyViewed": {
         response: [],
-      },
-      "/api/meal-plans": {
-        response: generateMealPlanResponse(),
       },
     }),
 } as const;

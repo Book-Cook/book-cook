@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarBlankIcon,
+  CalendarPlusIcon,
   ChartBarIcon,
   CookingPotIcon,
   LinkIcon,
@@ -37,6 +38,7 @@ export const RecipeHeader = ({
   onEmojiChange,
   onTagsChange,
   onCook,
+  onPlan,
 }: RecipeHeaderProps) => {
   const [emoji, setEmoji] = useState(recipe.emoji || "🍲");
   const [tags, setTags] = useState(recipe.tags ?? []);
@@ -133,15 +135,29 @@ export const RecipeHeader = ({
               />
             </RecipePropertyRow>
           )}
-          {onCook && (
-            <Button
-              variant="secondary"
-              className={styles.cook}
-              startIcon={<CookingPotIcon size={18} />}
-              onClick={onCook}
-            >
-              Start cooking
-            </Button>
+          {(onCook ?? onPlan) && (
+            <div className={styles.actions}>
+              {onCook && (
+                <Button
+                  variant="secondary"
+                  className={styles.action}
+                  startIcon={<CookingPotIcon size={18} />}
+                  onClick={onCook}
+                >
+                  Start cooking
+                </Button>
+              )}
+              {onPlan && (
+                <Button
+                  variant="secondary"
+                  className={styles.action}
+                  startIcon={<CalendarPlusIcon size={18} />}
+                  onClick={onPlan}
+                >
+                  Add to plan
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>

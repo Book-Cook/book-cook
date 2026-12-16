@@ -94,27 +94,3 @@ export const IngredientList = ({
     </div>
   );
 };
-
-const SCALES = [0.5, 1, 2, 3];
-
-export const ScaleControl = ({
-  scale,
-  onChange,
-}: {
-  scale: number;
-  onChange: (scale: number) => void;
-}) => (
-  <div className={styles.scale} role="group" aria-label="Recipe size">
-    {SCALES.map((value) => (
-      <button
-        key={value}
-        type="button"
-        className={styles.scaleOption}
-        aria-pressed={value === scale}
-        onClick={() => onChange(value)}
-      >
-        {value === 0.5 ? "½" : value}×
-      </button>
-    ))}
-  </div>
-);

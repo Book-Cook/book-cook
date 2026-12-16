@@ -41,15 +41,21 @@
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--ui-Divider);
 }
-.cook {
-  align-self: flex-start;
+.actions {
+  display: flex;
+  gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
-/* On a phone this is how cooking starts, so it gets the full thumb width. */
+/* On a phone this is how cooking starts, so it gets the thumb width. */
 @media (max-width: 720px) {
-  .cook {
-    align-self: stretch;
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .action {
+    justify-content: center;
     height: 44px;
   }
 }

@@ -8,7 +8,7 @@ import {
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./CookMode.module.css";
-import { IngredientList, IngredientRow, ScaleControl } from "./IngredientList";
+import { IngredientList, IngredientRow } from "./IngredientList";
 import { readCookRecipe } from "./recipe/readCookRecipe";
 import type { CookRecipe, CookStep, StepPart } from "./recipe/readCookRecipe";
 import { primeAlerts, useTimerAlerts } from "./timerAlerts";
@@ -24,6 +24,7 @@ import {
 import { signatureOf, useCookSession } from "./useCookSession";
 import type { CookTimer } from "./useCookSession";
 import { useWakeLock } from "./useWakeLock";
+import { formatScale, ScaleControl } from "../ScaleControl/ScaleControl";
 
 export type CookModeProps = {
   /** Keys the saved progress; a recipe's progress is kept per recipe. */
@@ -31,6 +32,8 @@ export type CookModeProps = {
   title: string;
   emoji: string;
   markdown: string;
+  /** The size to start at, such as the one a meal was planned at. */
+  initialScale?: number;
   onClose: () => void;
 };
 
@@ -152,6 +155,7 @@ export const CookMode = ({
   title,
   emoji,
   markdown,
+  initialScale = 1,
   onClose,
 }: CookModeProps) => {
   const recipe = useMemo(() => readCookRecipe(markdown), [markdown]);
@@ -166,6 +170,7 @@ export const CookMode = ({
   const { session, update, clear, resumed } = useCookSession(
     recipeId,
     signature,
+    initialScale,
   );
   useWakeLock();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -418,7 +423,7 @@ export const CookMode = ({
                           For this step
                           {session.scale !== 1 && (
                             <span className={styles.scaled}>
-                              {session.scale === 0.5 ? "½" : session.scale}×
+                              {formatScale(session.scale)}
                               amounts
                             </span>
                           )}
