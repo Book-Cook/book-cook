@@ -5,7 +5,6 @@ import {
   LinkIcon,
   TagIcon,
 } from "@phosphor-icons/react";
-import { clsx } from "clsx";
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 import { RecipeEmoji } from "./RecipeEmoji";
@@ -38,6 +37,8 @@ export const RecipeHeader = ({
 }: RecipeHeaderProps) => {
   const [emoji, setEmoji] = useState(recipe.emoji || "🍲");
   const [tags, setTags] = useState(recipe.tags ?? []);
+  // The emoji is the fallback for a missing or unloadable photo.
+  const [photoShown, setPhotoShown] = useState(Boolean(recipe.imageURL));
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sourceHost = hostnameOf(recipe.sourceUrl);
   const hasStats = (recipe.viewCount ?? 0) > 0 || (recipe.savedCount ?? 0) > 0;
@@ -59,19 +60,22 @@ export const RecipeHeader = ({
   return (
     <header className={styles.header}>
       {recipeId && (
-        <RecipeCoverUpload recipeId={recipeId} imageURL={recipe.imageURL} />
-      )}
-      <div
-        className={clsx(styles.main, recipe.imageURL && styles.mainHasCover)}
-      >
-        <RecipeEmoji
-          emoji={emoji}
-          hasCover={Boolean(recipe.imageURL)}
-          onEmojiChange={(next) => {
-            setEmoji(next);
-            onEmojiChange(next);
-          }}
+        <RecipeCoverUpload
+          recipeId={recipeId}
+          imageURL={recipe.imageURL}
+          onPhotoShownChange={setPhotoShown}
         />
+      )}
+      <div className={styles.main}>
+        {!(recipeId && photoShown) && (
+          <RecipeEmoji
+            emoji={emoji}
+            onEmojiChange={(next) => {
+              setEmoji(next);
+              onEmojiChange(next);
+            }}
+          />
+        )}
         <h1
           ref={titleRef}
           className={styles.title}
