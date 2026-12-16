@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LexicalEditor } from "lexical";
 import { useRouter } from "next/router";
@@ -18,6 +18,9 @@ import {
   fetchRecipe,
   updateRecipe,
 } from "../../clientToServer";
+import { useIdleImport } from "../../hooks/useIdleImport";
+
+const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
 
 /**
  * Route id for a recipe that has not been saved yet. "New recipe" opens this
@@ -113,6 +116,34 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
   const autosave = useRecipeAutosave({ read, save });
   const { schedule, setBaseline, hasEdits } = autosave;
 
+  // Cook mode lives in the URL (?cook), so the phone's back gesture leaves
+  // it and a reload comes straight back to it.
+  const [CookMode, preloadCookMode] = useIdleImport(loadCookMode);
+  const cooking = router.query.cook !== undefined;
+  const pushedCook = useRef(false);
+  const cookMarkdown = useMemo(
+    () => (cooking ? read().data : ""),
+    [cooking, read],
+  );
+  const startCooking = () => {
+    preloadCookMode();
+    pushedCook.current = true;
+    void router.push(`/recipes/${savedId}?cook`, undefined, { shallow: true });
+  };
+  const stopCooking = () => {
+    if (pushedCook.current) {
+      pushedCook.current = false;
+      router.back();
+    } else {
+      void router.replace(`/recipes/${savedId}`, undefined, { shallow: true });
+    }
+  };
+  useEffect(() => {
+    if (cooking) {
+      preloadCookMode();
+    }
+  }, [cooking, preloadCookMode]);
+
   // The editor has loaded the recipe by now, so this is what it would save
   // untouched; a save is only sent once something differs from it. An
   // untouched draft is therefore never created.
@@ -167,6 +198,7 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
         emoji={emoji}
         status={autosave.status}
         onRetry={() => void autosave.flush()}
+        onCook={savedId ? startCooking : undefined}
         onDelete={savedId ? () => setIsDeleteDialogOpen(true) : undefined}
         deleteFailed={deleteFailed}
       />
@@ -179,6 +211,15 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
       />
+      {cooking && savedId && CookMode && (
+        <CookMode
+          recipeId={savedId}
+          title={title}
+          emoji={emoji}
+          markdown={cookMarkdown}
+          onClose={stopCooking}
+        />
+      )}
       <ConfirmDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
