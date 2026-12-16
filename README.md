@@ -49,6 +49,13 @@ Run `yarn test --runInBand` for unit tests, `yarn lint` for linting, and
 the same development server on 3200 when needed, and retain traces on failure.
 Local environment files (`.env.local`, `.env.*.local`) and logs are ignored.
 
+Cook timers ring a locked phone through Web Push scheduled by Upstash QStash.
+They need `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` and
+`QSTASH_NEXT_SIGNING_KEY` (set by the Upstash Vercel integration), plus
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from
+`npx web-push generate-vapid-keys`. Without them timers still ring while the
+app is open. On iPhone, alerts need Book Cook added to the Home Screen.
+
 ## 🎨 Design Tokens
 
 All colours, radii, shadows, spacing and control heights live as CSS custom

@@ -103,7 +103,9 @@ describe("readCookRecipe", () => {
   });
 
   it("reads a document without headings as numbered steps after bullets", () => {
-    const recipe = readCookRecipe("- 2 eggs\n- 1 cup milk\n\n1. Whisk the eggs\n2. Add milk");
+    const recipe = readCookRecipe(
+      "- 2 eggs\n- 1 cup milk\n\n1. Whisk the eggs\n2. Add milk",
+    );
 
     expect(recipe.ingredients.map(({ text }) => text)).toEqual([
       "2 eggs",
@@ -116,7 +118,9 @@ describe("readCookRecipe", () => {
   });
 
   it("marks times inside a step's text", () => {
-    const [step] = readCookRecipe("# Steps\n1. Simmer for 2-3 hours, stirring").steps;
+    const [step] = readCookRecipe(
+      "# Steps\n1. Simmer for 2-3 hours, stirring",
+    ).steps;
 
     expect(step.parts).toEqual([
       { kind: "text", text: "Simmer for " },
@@ -153,6 +157,9 @@ describe("findDurations", () => {
 describe("scaleLine", () => {
   it.each([
     ["1½ cups flour", 2, "3 cups flour"],
+    ["500g beef mince", 2, "1kg beef mince"],
+    ["750 ml stock", 3, "2.3 L stock"],
+    ["600g potatoes", 0.5, "300g potatoes"],
     ["1 cup milk", 2, "2 cups milk"],
     ["2 cups stock", 0.5, "1 cup stock"],
     ["1/2 tsp salt", 0.5, "¼ tsp salt"],

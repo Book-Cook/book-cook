@@ -8,13 +8,10 @@ import {
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./CookMode.module.css";
-import {
-  IngredientList,
-  IngredientRow,
-  ScaleControl,
-} from "./IngredientList";
+import { IngredientList, IngredientRow, ScaleControl } from "./IngredientList";
 import { readCookRecipe } from "./recipe/readCookRecipe";
 import type { CookRecipe, CookStep, StepPart } from "./recipe/readCookRecipe";
+import { primeAlerts, useTimerAlerts } from "./timerAlerts";
 import { TimerDock } from "./TimerDock";
 import {
   formatClock,
@@ -83,7 +80,13 @@ type StepTextProps = {
 const timerId = (step: number, at: number) => `${step}:${at}`;
 
 /** The step as written, with each time turned into a timer to tap. */
-const StepText = ({ parts, step, timers, now, onStartTimer }: StepTextProps) => {
+const StepText = ({
+  parts,
+  step,
+  timers,
+  now,
+  onStartTimer,
+}: StepTextProps) => {
   let at = 0;
   return (
     <p className={styles.stepText}>
@@ -164,7 +167,7 @@ export const CookMode = ({
     recipeId,
     signature,
   );
-  const screenOn = useWakeLock();
+  useWakeLock();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [showResumed, setShowResumed] = useState(resumed);
@@ -180,6 +183,7 @@ export const CookMode = ({
   const anyRunning = session.timers.some(({ endsAt }) => endsAt !== null);
   const now = useNow(anyRunning);
   useAlarm(session.timers.some((timer) => isRinging(timer, now)));
+  useTimerAlerts({ recipeId, title, timers: session.timers });
 
   const goTo = useCallback(
     (next: number) => {
@@ -217,6 +221,7 @@ export const CookMode = ({
     at: number,
   ) => {
     primeAlarm();
+    primeAlerts();
     const id = timerId(page, at);
     if (session.timers.some((timer) => timer.id === id)) {
       return;
@@ -237,7 +242,10 @@ export const CookMode = ({
     }));
   };
 
-  const toggleTimer = (id: string) =>
+  const toggleTimer = (id: string) => {
+    if (session.timers.some((timer) => timer.id === id && !timer.endsAt)) {
+      primeAlerts();
+    }
     update(({ timers }) => ({
       timers: timers.map((timer) => {
         if (timer.id !== id) {
@@ -249,6 +257,7 @@ export const CookMode = ({
           : { ...timer, endsAt: null, remaining: timer.endsAt - current };
       }),
     }));
+  };
 
   const removeTimer = (id: string) =>
     update(({ timers }) => ({
@@ -356,7 +365,7 @@ export const CookMode = ({
               >
                 {showResumed && page > 0 && (
                   <div className={styles.resumed}>
-                    <span>Picked up where you left off.</span>
+                    <span>Resumed</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -372,9 +381,6 @@ export const CookMode = ({
                 {page === 0 && (
                   <>
                     <div className={styles.prepHeader}>
-                      <p className={styles.prepHint}>
-                        Tick off each one as you get it out.
-                      </p>
                       <ScaleControl
                         scale={session.scale}
                         onChange={(scale) => update(() => ({ scale }))}
@@ -386,19 +392,12 @@ export const CookMode = ({
                       checked={session.checked}
                       onToggle={toggleChecked}
                     />
-                    {screenOn && (
-                      <p className={styles.caption}>
-                        Your screen stays on while you cook.
-                      </p>
-                    )}
                   </>
                 )}
 
                 {step && (
                   <>
-                    {step.group && (
-                      <p className={styles.group}>{step.group}</p>
-                    )}
+                    {step.group && <p className={styles.group}>{step.group}</p>}
                     <StepText
                       parts={step.parts}
                       step={page}

@@ -36,9 +36,10 @@ export const readQuantity = (line: string): Quantity | null => {
     value: first.value,
     max,
     fraction: first.fraction || (isRange && second.fraction),
-    unit: after?.type === "word" && touching(line, last.end, after.start)
-      ? after.text
-      : undefined,
+    unit:
+      after?.type === "word" && touching(line, last.end, after.start)
+        ? after.text
+        : undefined,
   };
 };
 
@@ -124,6 +125,12 @@ const SINGULARS = Object.fromEntries(
   Object.entries(PLURALS).map(([one, many]) => [many, one]),
 );
 
+const replaceUnit = (line: string, quantity: Quantity, replacement: string) => {
+  const unit = quantity.unit ?? "";
+  const at = line.toLowerCase().indexOf(unit, quantity.end);
+  return line.slice(0, at) + replacement + line.slice(at + unit.length);
+};
+
 const fitUnit = (line: string, quantity: Quantity, scaled: number) => {
   const unit = quantity.unit;
   if (!unit) {
@@ -135,11 +142,16 @@ const fitUnit = (line: string, quantity: Quantity, scaled: number) => {
       : scaled <= 1 && quantity.value > 1
         ? SINGULARS[unit]
         : undefined;
-  if (!replacement) {
-    return line;
-  }
-  const at = line.toLowerCase().indexOf(unit, quantity.end);
-  return line.slice(0, at) + replacement + line.slice(at + unit.length);
+  return replacement ? replaceUnit(line, quantity, replacement) : line;
+};
+
+/** A scaled-up 1000g reads as 1kg, as a cook would write it. */
+const LARGER_UNIT: Record<string, string> = {
+  g: "kg",
+  gr: "kg",
+  gram: "kg",
+  grams: "kg",
+  ml: "l",
 };
 
 /**
@@ -151,16 +163,23 @@ export const scaleLine = (line: string, factor: number): string => {
   if (!quantity) {
     return line;
   }
+  const larger = LARGER_UNIT[quantity.unit ?? ""];
+  const rollOver = larger !== undefined && quantity.value * factor >= 1000;
+  const size = rollOver ? factor / 1000 : factor;
   const asFraction =
     quantity.fraction ||
     (!METRIC.has(quantity.unit ?? "") && quantity.value < 10);
-  const low = formatAmount(quantity.value * factor, asFraction);
+  const low = formatAmount(quantity.value * size, asFraction);
   const amount =
     quantity.max === undefined
       ? low
-      : `${low}–${formatAmount(quantity.max * factor, asFraction)}`;
-  const resized = fitUnit(line, quantity, (quantity.max ?? quantity.value) * factor);
-  return resized.slice(0, quantity.start) + amount + resized.slice(quantity.end);
+      : `${low}–${formatAmount(quantity.max * size, asFraction)}`;
+  const resized = rollOver
+    ? replaceUnit(line, quantity, larger === "l" ? "L" : larger)
+    : fitUnit(line, quantity, (quantity.max ?? quantity.value) * factor);
+  return (
+    resized.slice(0, quantity.start) + amount + resized.slice(quantity.end)
+  );
 };
 
 /** Measures, so "2 tbsp" reads as the amount and "2 onions" as a count. */
@@ -217,7 +236,9 @@ export const splitAmount = (line: string) => {
     (token) => token.type === "word" && token.start >= quantity.end,
   );
   const end =
-    unit && quantity.unit && MEASURES.has(quantity.unit) ? unit.end : quantity.end;
+    unit && quantity.unit && MEASURES.has(quantity.unit)
+      ? unit.end
+      : quantity.end;
   return {
     amount: line.slice(0, end).trim(),
     rest: line.slice(end).replace(/^[\s.]*(?:of\s+)?/i, ""),

@@ -24,6 +24,7 @@ export const RecipeView = memo(function RecipeView({
   recipeId,
   editorRef,
   onContentChange,
+  onCook,
   ...editHandlers
 }: RecipeViewProps) {
   return (
@@ -31,6 +32,7 @@ export const RecipeView = memo(function RecipeView({
       <RecipeHeader
         recipe={recipe}
         recipeId={recipeId}
+        onCook={onCook}
         onTitleSubmit={() =>
           editorRef.current?.focus(undefined, { defaultSelection: "rootStart" })
         }
