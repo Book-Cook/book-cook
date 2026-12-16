@@ -91,7 +91,7 @@ describe("POST /api/cook/alerts", () => {
   });
 
   it("refuses a subscription that isn't a push service", async () => {
-    mockSession.mockResolvedValue({ user: { id: "u1" } } as never);
+    mockSession.mockResolvedValue({ user: { id: "u1" } });
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
       body: {
@@ -106,7 +106,7 @@ describe("POST /api/cook/alerts", () => {
   });
 
   it("schedules the ring for when the timer ends", async () => {
-    mockSession.mockResolvedValue({ user: { id: "u1" } } as never);
+    mockSession.mockResolvedValue({ user: { id: "u1" } });
     mockPublish.mockResolvedValue({ messageId: "msg_1" });
     const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
       method: "POST",
