@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { CookingPotIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
 import type { AutosaveStatus } from "./useRecipeAutosave";
@@ -10,6 +10,8 @@ type RecipeTopBarProps = {
   emoji: string;
   status: AutosaveStatus;
   onRetry: () => void;
+  /** Omitted until the recipe is saved, as cook mode keeps progress per recipe. */
+  onCook?: () => void;
   /** Omitted while the recipe has never been saved, as there is nothing to delete. */
   onDelete?: () => void;
   deleteFailed?: boolean;
@@ -65,6 +67,7 @@ export const RecipeTopBar = ({
   emoji,
   status,
   onRetry,
+  onCook,
   onDelete,
   deleteFailed,
 }: RecipeTopBarProps) => {
@@ -85,6 +88,12 @@ export const RecipeTopBar = ({
           <span className={styles.error}>Couldn&apos;t delete</span>
         ) : (
           <SaveStatus status={status} onRetry={onRetry} />
+        )}
+        {onCook && (
+          <button type="button" className={styles.cook} onClick={onCook}>
+            <CookingPotIcon size={16} />
+            Cook
+          </button>
         )}
         {onDelete && (
           <Menu modal={false}>
