@@ -120,7 +120,8 @@ async function handlePost(
     await plans.bulkWrite(
       changed.map(({ date, items }) => ({
         updateOne: {
-          filter: { userId: viewer.id, date },
+          // $eq keeps a stray object from acting as a query operator.
+          filter: { userId: viewer.id, date: { $eq: date } },
           update: {
             $set: { items, updatedAt: now },
             // The old hourly planner's fields, now read into `items`.

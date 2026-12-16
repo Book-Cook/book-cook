@@ -35,7 +35,7 @@ const found = (docs: unknown[]) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSession.mockResolvedValue({ user: { id: "u1" } } as never);
+  mockSession.mockResolvedValue({ user: { id: "u1" } });
 });
 
 it("needs a signed-in cook", async () => {
@@ -69,8 +69,8 @@ it("moves an entry, rewriting both days for this cook only", async () => {
   expect(
     writes.map((w: { updateOne: { filter: unknown } }) => w.updateOne.filter),
   ).toEqual([
-    { userId: "u1", date: "2026-03-02" },
-    { userId: "u1", date: "2026-03-04" },
+    { userId: "u1", date: { $eq: "2026-03-02" } },
+    { userId: "u1", date: { $eq: "2026-03-04" } },
   ]);
 });
 
