@@ -1,0 +1,442 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--ui-Divider);
+}
+
+.header > :first-child {
+  margin: 0;
+}
+
+.weekNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.weekLabel {
+  min-width: 112px;
+  text-align: center;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-TextPrimary);
+}
+
+.iconButton,
+.todayButton,
+.addButton,
+.cookLink,
+.entryMain,
+.pickRow,
+.quickNote,
+.dayChip {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iconButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ui-TextLabel);
+}
+
+.todayButton {
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
+  background: var(--ui-Canvas);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+}
+
+@media (hover: hover) {
+  .iconButton:hover,
+  .addButton:hover,
+  .pickRow:hover,
+  .quickNote:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
+
+  .todayButton:hover {
+    border-color: var(--ui-ControlBorderHover);
+  }
+
+  .entryMain:hover .entryTitle {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cookLink:hover {
+    background: var(--brand-SubtleHover);
+  }
+}
+
+.iconButton:focus-visible,
+.todayButton:focus-visible,
+.addButton:focus-visible,
+.cookLink:focus-visible,
+.entryMain:focus-visible,
+.pickRow:focus-visible,
+.quickNote:focus-visible,
+.dayChip:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+}
+
+.days[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--ui-Divider);
+}
+
+.day:first-child {
+  padding-top: 0;
+}
+
+.dayHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+}
+
+.day[data-past] .dayHeader {
+  color: var(--ui-TextLabel);
+}
+
+.dayDate {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-regular);
+  color: var(--ui-TextLabel);
+}
+
+.todayBadge {
+  align-self: center;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--brand-Subtle);
+  color: var(--brand-Text);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-semibold);
+}
+
+.entries {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 56px;
+}
+
+.entryMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-1) 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+
+.entryTitle {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-tight);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.entryTitle[data-muted] {
+  color: var(--ui-TextSecondary);
+  font-weight: var(--type-weight-regular);
+}
+
+.day[data-past] .entryTitle {
+  color: var(--ui-TextSecondary);
+}
+
+.scaleBadge {
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ui-Surface);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cookLink {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-Subtle);
+  color: var(--brand-Text);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  text-decoration: none;
+}
+
+.addButton {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+}
+
+.addButton:disabled {
+  cursor: default;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+}
+
+/* Thumbnails */
+
+.thumb {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--ui-Surface);
+  color: var(--ui-TextLabel);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Sheets */
+
+.label {
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-semibold);
+  color: var(--ui-TextLabel);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sheetActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.sheetAction {
+  justify-content: center;
+  height: 44px;
+}
+
+.remove {
+  align-self: flex-start;
+  height: 44px;
+  margin-left: calc(-1 * var(--space-2));
+  color: var(--danger-Text);
+}
+
+.pickList {
+  display: flex;
+  flex-direction: column;
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  text-align: left;
+}
+
+.pickTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickEmpty {
+  margin: var(--space-2) 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+}
+
+.quickNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.quickNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ui-Divider);
+  border-radius: 999px;
+  background: var(--ui-Canvas);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+}
+
+.dayPicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.dayPickerWeek {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dayPickerDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.dayChip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 52px;
+  border: 1px solid var(--ui-Divider);
+  border-radius: var(--radius-md);
+  background: var(--ui-Canvas);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayChipName {
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-semibold);
+  color: var(--ui-TextLabel);
+  text-transform: uppercase;
+}
+
+.dayChipDate {
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+}
+
+.dayChip[data-today] .dayChipDate {
+  color: var(--brand-Text);
+}
+
+.dayChip[aria-pressed="true"] {
+  border-color: var(--brand-Primary);
+  background: var(--brand-Subtle);
+}
+
+.dayChip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .dayChip:not(:disabled):hover {
+    border-color: var(--ui-ControlBorderHover);
+  }
+}

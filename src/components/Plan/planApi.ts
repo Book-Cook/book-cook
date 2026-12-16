@@ -1,0 +1,48 @@
+import { fetchJson } from "src/utils";
+import type { PlanOp } from "src/utils/mealPlanOps";
+
+export type PlannedRecipe = {
+  title: string;
+  emoji?: string;
+  imageURL?: string;
+};
+
+export type PlanRecipeItem = {
+  id: string;
+  recipeId: string;
+  scale: number;
+  /** Null when the recipe was deleted or is no longer shared. */
+  recipe?: PlannedRecipe | null;
+};
+
+export type PlanNoteItem = { id: string; note: string };
+
+export type PlanItem = PlanRecipeItem | PlanNoteItem;
+
+export type PlanDay = { date: string; items: PlanItem[] };
+
+export const isRecipeItem = (item: PlanItem): item is PlanRecipeItem =>
+  "recipeId" in item;
+
+export const newItemId = (): string =>
+  `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+export const fetchPlan = (start: string, end: string) =>
+  fetchJson<{ days: PlanDay[] }>(
+    `/api/meal-plans?start=${start}&end=${end}`,
+  ).then(({ days }) => days);
+
+/** The entry as stored, without the recipe details shown alongside it. */
+const stored = (item: PlanItem) =>
+  isRecipeItem(item)
+    ? { id: item.id, recipeId: item.recipeId, scale: item.scale }
+    : { id: item.id, note: item.note };
+
+export const postPlanOp = (op: PlanOp<PlanItem>) =>
+  fetchJson<{ days: PlanDay[] }>("/api/meal-plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(
+      op.type === "add" ? { ...op, item: stored(op.item) } : op,
+    ),
+  });

@@ -26,7 +26,12 @@ export type CookSession = {
 
 type Stored = CookSession & { signature: string; savedAt: number };
 
-const FRESH: CookSession = { page: 0, checked: [], scale: 1, timers: [] };
+const fresh = (scale: number): CookSession => ({
+  page: 0,
+  checked: [],
+  scale,
+  timers: [],
+});
 
 /** Progress older than this is a different cooking session. */
 const STALE_AFTER = 12 * 60 * 60 * 1000;
@@ -68,9 +73,15 @@ export const signatureOf = (lines: string[]): string => {
  * Where the cook is in a recipe, saved as it changes, so leaving the page or
  * locking the phone picks up at the same step with the same timers.
  */
-export const useCookSession = (recipeId: string, signature: string) => {
+export const useCookSession = (
+  recipeId: string,
+  signature: string,
+  initialScale = 1,
+) => {
   const [initial] = useState(() => load(recipeId, signature));
-  const [session, setSession] = useState<CookSession>(initial ?? FRESH);
+  const [session, setSession] = useState<CookSession>(
+    () => initial ?? fresh(initialScale),
+  );
 
   useEffect(() => {
     try {
@@ -88,8 +99,8 @@ export const useCookSession = (recipeId: string, signature: string) => {
   );
 
   const clear = useCallback(() => {
-    setSession(FRESH);
-  }, []);
+    setSession(fresh(initialScale));
+  }, [initialScale]);
 
   return {
     session,

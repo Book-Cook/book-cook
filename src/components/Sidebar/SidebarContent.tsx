@@ -1,5 +1,9 @@
 import * as React from "react";
-import { CookingPotIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  CalendarBlankIcon,
+  CookingPotIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
 import { LazyMenuRow } from "./LazyMenuRow";
@@ -21,6 +25,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/recipes", label: "Recipes", icon: <CookingPotIcon size={18} /> },
+  { href: "/plan", label: "Plan", icon: <CalendarBlankIcon size={18} /> },
 ];
 
 const loadNewRecipeMenu = () =>

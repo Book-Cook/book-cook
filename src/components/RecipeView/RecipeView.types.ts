@@ -34,4 +34,6 @@ export type RecipeViewProps = RecipeEditHandlers & {
   onContentChange: () => void;
   /** Opens cook mode; omitted until the recipe is saved. */
   onCook?: () => void;
+  /** Adds the recipe to the meal plan; omitted until the recipe is saved. */
+  onPlan?: () => void;
 };

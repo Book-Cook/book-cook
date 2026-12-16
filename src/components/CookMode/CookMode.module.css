@@ -355,33 +355,6 @@
   gap: var(--space-3);
 }
 
-.scale {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--ui-Divider);
-  border-radius: var(--radius-md);
-  background: var(--ui-Surface);
-}
-
-.scaleOption {
-  min-width: 44px;
-  height: 36px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ui-TextLabel);
-  font-family: inherit;
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-semibold);
-  cursor: pointer;
-}
-
-.scaleOption[aria-pressed="true"] {
-  background: var(--ui-Canvas);
-  color: var(--ui-TextPrimary);
-  box-shadow: var(--shadow-sm);
-}
-
 .resumed {
   display: flex;
   align-items: center;
@@ -604,7 +577,6 @@
 .primary:focus-visible,
 .timeChip:focus-visible,
 .ingredient:focus-visible,
-.scaleOption:focus-visible,
 .timer button:focus-visible,
 .sheetClose:focus-visible {
   outline: 2px solid var(--focus-Ring);

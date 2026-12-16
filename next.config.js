@@ -139,6 +139,9 @@ const nextConfig = {
       { protocol: "https", hostname: "pub-*.r2.dev" },
     ],
   },
+  redirects: async () => [
+    { source: "/meal-plan", destination: "/plan", permanent: true },
+  ],
 
   webpack: (config, options) => {
     const { dev, isServer } = options;

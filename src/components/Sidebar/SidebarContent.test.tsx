@@ -26,7 +26,7 @@ describe("SidebarContent", () => {
     push.mockClear();
   });
 
-  it("renders New recipe and Recipes only", () => {
+  it("renders New recipe, Recipes and Plan", () => {
     renderContent("/recipes");
 
     expect(
@@ -36,7 +36,8 @@ describe("SidebarContent", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(3);
   });
 
   it("navigates from the nav items", () => {

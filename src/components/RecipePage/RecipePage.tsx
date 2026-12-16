@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../ConfirmDialog";
 import { LoadingScreen, ErrorScreen } from "../FallbackScreens";
 import { RecipeView } from "../RecipeView";
 import type { Recipe } from "../RecipeView";
+import { SCALES } from "../ScaleControl/ScaleControl";
 import { exportRecipeMarkdown } from "../TextEditor/textEditorConfig";
 
 import {
@@ -21,6 +22,8 @@ import {
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
+const loadAddToPlan = () =>
+  import("../Plan/AddToPlanSheet").then((m) => m.AddToPlanSheet);
 
 /**
  * Route id for a recipe that has not been saved yet. "New recipe" opens this
@@ -123,6 +126,9 @@ function RecipeDocument({
   // it and a reload comes straight back to it.
   const [CookMode, preloadCookMode] = useIdleImport(loadCookMode);
   const cooking = router.query.cook !== undefined;
+  // A planned meal opens cook mode at the size it was planned for.
+  const cookScale = Number(router.query.cook);
+  const initialScale = SCALES.includes(cookScale) ? cookScale : 1;
   // The router object changes with every route change; a stable handler keeps
   // the memoised editor from re-rendering.
   const routerRef = useRef(router);
@@ -147,6 +153,13 @@ function RecipeDocument({
       void router.replace(`/recipes/${savedId}`, undefined, { shallow: true });
     }
   };
+  const [AddToPlan, preloadAddToPlan] = useIdleImport(loadAddToPlan);
+  const [planning, setPlanning] = useState(false);
+  const startPlanning = useCallback(() => {
+    preloadAddToPlan();
+    setPlanning(true);
+  }, [preloadAddToPlan]);
+
   useEffect(() => {
     if (cooking) {
       preloadCookMode();
@@ -217,6 +230,7 @@ function RecipeDocument({
         editorRef={editorRef}
         onContentChange={schedule}
         onCook={savedId ? startCooking : undefined}
+        onPlan={savedId ? startPlanning : undefined}
         onTitleChange={onTitleChange}
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
@@ -227,7 +241,15 @@ function RecipeDocument({
           title={title}
           emoji={emoji}
           markdown={cookMarkdown}
+          initialScale={initialScale}
           onClose={stopCooking}
+        />
+      )}
+      {planning && savedId && AddToPlan && (
+        <AddToPlan
+          recipeId={savedId}
+          recipe={{ title, emoji, imageURL: initial.imageURL }}
+          onClose={() => setPlanning(false)}
         />
       )}
       <ConfirmDialog
