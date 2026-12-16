@@ -39,12 +39,14 @@ jest.mock("next/image", () => ({
     delete filteredProps.loading;
     delete filteredProps.sizes;
     delete filteredProps.draggable;
+    delete filteredProps.unoptimized;
     return (
       <img
         alt={alt}
         src={src}
         width={width}
         height={height}
+        onError={props.onError as React.ReactEventHandler<HTMLImageElement>}
         {...(fill ? {} : filteredProps)}
       />
     );
@@ -185,6 +187,21 @@ describe("RecipeCard", () => {
 
     expect(
       screen.getByRole("img", { name: "Test Recipe" }),
+    ).toBeInTheDocument();
+  });
+
+  it("falls back to the emoji when the photo won't load", () => {
+    render(
+      <RecipeWrapper>
+        <RecipeCard
+          recipe={{ ...mockRecipe, imageURL: "https://example.com/gone.jpg" }}
+        />
+      </RecipeWrapper>,
+    );
+
+    fireEvent.error(screen.getByRole("img", { name: "Test Recipe" }));
+    expect(
+      screen.getByRole("img", { name: "Test Recipe placeholder emoji" }),
     ).toBeInTheDocument();
   });
 

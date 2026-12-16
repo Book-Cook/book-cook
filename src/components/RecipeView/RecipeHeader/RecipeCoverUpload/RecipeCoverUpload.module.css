@@ -11,10 +11,12 @@
 }
 
 .cover {
+  display: block;
   width: 100%;
   height: clamp(280px, 38vh, 440px);
-  background-size: cover;
-  background-position: center;
+  object-fit: cover;
+  object-position: center;
+  background: var(--ui-ControlHover);
 }
 
 .hiddenInput {

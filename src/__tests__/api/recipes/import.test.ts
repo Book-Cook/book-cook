@@ -6,10 +6,14 @@ jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("src/server/recipeImport/fetchRecipePage", () => ({
   fetchRecipePage: jest.fn(),
 }));
+jest.mock("src/server/recipeImport/rehostImage", () => ({
+  rehostImage: jest.fn(),
+}));
 
 import { getServerSession } from "next-auth";
 
 import { fetchRecipePage } from "src/server/recipeImport/fetchRecipePage";
+import { rehostImage } from "src/server/recipeImport/rehostImage";
 import { getDb } from "src/utils/db";
 
 import handler from "../../../pages/api/recipes/import";
@@ -98,6 +102,33 @@ describe("POST /api/recipes/import", () => {
     expect(res.json).toHaveBeenCalledWith({ recipeId: "old-id", existing: true });
     expect(recipes.insertOne).not.toHaveBeenCalled();
     expect(fetchRecipePage).not.toHaveBeenCalled();
+  });
+
+  it("stores a copy of the photo, keeping the original link if copying fails", async () => {
+    const photo = JSON.stringify({
+      "@type": "Recipe",
+      name: "Chow Mein",
+      image: "https://cdn.x.com/chow.jpg",
+      recipeIngredient: ["noodles"],
+      recipeInstructions: ["Fry."],
+    });
+    const recipes = mockRecipes();
+    servePage(photo);
+    (rehostImage as jest.Mock).mockResolvedValueOnce("https://pub-1.r2.dev/a.jpg");
+    await handler(post({ url: "https://x.com/r" }), mockRes());
+    expect(rehostImage).toHaveBeenCalledWith("https://cdn.x.com/chow.jpg", {
+      owner: "u1",
+      pageUrl: "https://x.com/r",
+    });
+    expect(recipes.insertOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageURL: "https://pub-1.r2.dev/a.jpg" }),
+    );
+
+    (rehostImage as jest.Mock).mockResolvedValueOnce(undefined);
+    await handler(post({ url: "https://x.com/r" }), mockRes());
+    expect(recipes.insertOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ imageURL: "https://cdn.x.com/chow.jpg" }),
+    );
   });
 
   it("explains when a page has no recipe", async () => {

@@ -130,11 +130,9 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "www.tasteofhome.com" },
-      { protocol: "https", hostname: "beyondfrosting.com" },
-      { protocol: "https", hostname: "therecipecritic.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
-      // Cloudflare R2 public bucket (recipe cover photos)
+      // Cloudflare R2 public bucket (recipe photos). Photos on other hosts
+      // render unoptimised, see src/utils/isOwnImage.ts.
       { protocol: "https", hostname: "pub-*.r2.dev" },
     ],
   },

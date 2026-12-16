@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -10,6 +10,7 @@ import { BodyText, MetaLabel } from "../Typography";
 
 import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
 import { formatDate } from "../../utils/formatDate";
+import { isOwnImage } from "../../utils/isOwnImage";
 
 const MAX_VISIBLE_TAGS = 3;
 const NEW_RECIPE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
@@ -38,6 +39,8 @@ export const RecipeCard = ({
   // Read from context directly so the card still renders without a provider
   // (stories, isolated tests); prefetching is only an optimisation.
   const queryClient = useContext(QueryClientContext);
+  // Keyed by URL so a new photo gets a fresh attempt.
+  const [brokenImage, setBrokenImage] = useState<string>();
 
   if (isLoading) {
     return (
@@ -60,7 +63,7 @@ export const RecipeCard = ({
   const allTags = recipe.tags ?? [];
   const visibleTags = allTags.slice(0, MAX_VISIBLE_TAGS);
   const hiddenTagCount = allTags.length - visibleTags.length;
-  const hasImage = Boolean(recipe.imageURL);
+  const hasImage = Boolean(recipe.imageURL) && brokenImage !== recipe.imageURL;
   const isNew =
     Boolean(recipe.createdAt) &&
     Date.now() - new Date(recipe.createdAt).getTime() < NEW_RECIPE_THRESHOLD_MS;
@@ -102,6 +105,9 @@ export const RecipeCard = ({
             sizes="(max-width: 720px) 100vw, 240px"
             className={styles.mediaImage}
             priority={priority}
+            unoptimized={!isOwnImage(recipe.imageURL)}
+            referrerPolicy="no-referrer"
+            onError={() => setBrokenImage(recipe.imageURL)}
           />
         ) : (
           <span className={styles.emoji} aria-hidden="true">
