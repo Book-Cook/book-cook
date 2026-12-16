@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CalendarBlankIcon,
   ChartBarIcon,
+  CookingPotIcon,
   LinkIcon,
   TagIcon,
 } from "@phosphor-icons/react";
@@ -15,6 +16,7 @@ import { RecipeStats } from "./RecipeStats";
 import { RecipeTags } from "./RecipeTags";
 
 import { formatDate } from "../../../utils/formatDate";
+import { Button } from "../../Button";
 
 const hostnameOf = (url?: string) => {
   if (!url) {
@@ -34,6 +36,7 @@ export const RecipeHeader = ({
   onTitleSubmit,
   onEmojiChange,
   onTagsChange,
+  onCook,
 }: RecipeHeaderProps) => {
   const [emoji, setEmoji] = useState(recipe.emoji || "🍲");
   const [tags, setTags] = useState(recipe.tags ?? []);
@@ -83,7 +86,9 @@ export const RecipeHeader = ({
           suppressContentEditableWarning
           spellCheck
           aria-label="Recipe title"
-          onInput={(event) => onTitleChange(event.currentTarget.textContent ?? "")}
+          onInput={(event) =>
+            onTitleChange(event.currentTarget.textContent ?? "")
+          }
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -127,6 +132,16 @@ export const RecipeHeader = ({
                 savedCount={recipe.savedCount}
               />
             </RecipePropertyRow>
+          )}
+          {onCook && (
+            <Button
+              variant="secondary"
+              className={styles.cook}
+              startIcon={<CookingPotIcon size={18} />}
+              onClick={onCook}
+            >
+              Start cooking
+            </Button>
           )}
         </div>
       </div>

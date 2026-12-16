@@ -32,4 +32,6 @@ export type RecipeViewProps = RecipeEditHandlers & {
   recipeId: string | null;
   editorRef: MutableRefObject<LexicalEditor | null>;
   onContentChange: () => void;
+  /** Opens cook mode; omitted until the recipe is saved. */
+  onCook?: () => void;
 };

@@ -6,4 +6,5 @@ export type RecipeHeaderProps = RecipeEditHandlers & {
   recipeId: string | null;
   /** Enter in the title moves on to the recipe body, as in Notion. */
   onTitleSubmit: () => void;
+  onCook?: () => void;
 };

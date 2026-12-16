@@ -41,6 +41,19 @@
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--ui-Divider);
 }
+.cook {
+  align-self: flex-start;
+  margin-top: var(--space-3);
+}
+
+/* On a phone this is how cooking starts, so it gets the full thumb width. */
+@media (max-width: 720px) {
+  .cook {
+    align-self: stretch;
+    height: 44px;
+  }
+}
+
 .sourceLink {
   color: inherit;
   text-decoration: underline;

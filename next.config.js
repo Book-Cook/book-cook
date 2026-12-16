@@ -21,6 +21,9 @@ const withPWA = enablePWA
       // Caches each page the user visits through client-side navigation, so
       // the installed app can reopen any of them offline.
       cacheOnFrontEndNav: true,
+      // Push handling for cook timer alerts. next-pwa only looks in
+      // <root>/worker by default.
+      customWorkerSrc: "src/worker",
       // Workbox settings only take effect under workboxOptions. They used to
       // sit at the top level, where next-pwa silently ignored them.
       workboxOptions: {

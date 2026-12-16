@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 /**
  * Keeps the screen on while mounted. The browser drops the lock whenever the
  * page is hidden, so it is asked for again each time the page comes back.
- * Returns whether the screen is being kept on.
  */
-export const useWakeLock = (): boolean => {
-  const [held, setHeld] = useState(false);
-
+export const useWakeLock = () => {
   useEffect(() => {
     if (typeof navigator === "undefined" || !("wakeLock" in navigator)) {
       return;
@@ -26,14 +23,11 @@ export const useWakeLock = (): boolean => {
           return;
         }
         sentinel = lock;
-        setHeld(true);
         lock.addEventListener("release", () => {
           sentinel = null;
-          setHeld(false);
         });
       } catch {
         // Refused, for example in low-power mode; cooking still works.
-        setHeld(false);
       }
     };
 
@@ -45,6 +39,4 @@ export const useWakeLock = (): boolean => {
       void sentinel?.release();
     };
   }, []);
-
-  return held;
 };

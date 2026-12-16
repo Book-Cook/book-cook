@@ -61,7 +61,11 @@ type RecipeDocumentProps = {
 };
 
 /** One open recipe: edits autosave in the background and never remount it. */
-function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) {
+function RecipeDocument({
+  recipe,
+  onOutdated,
+  onCreated,
+}: RecipeDocumentProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [initial] = useState(() => recipe ?? createDraft());
@@ -93,8 +97,7 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
     if (existingId) {
       await updateRecipe(existingId, content, { keepalive });
     }
-    const recipeId =
-      existingId ?? (await createRecipe(content, { keepalive }));
+    const recipeId = existingId ?? (await createRecipe(content, { keepalive }));
     // Seeded before a new recipe moves onto its URL, so that route renders
     // from cache instead of loading.
     queryClient.setQueryData<Recipe>(["recipe", recipeId], (old) => ({
@@ -120,16 +123,22 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
   // it and a reload comes straight back to it.
   const [CookMode, preloadCookMode] = useIdleImport(loadCookMode);
   const cooking = router.query.cook !== undefined;
+  // The router object changes with every route change; a stable handler keeps
+  // the memoised editor from re-rendering.
+  const routerRef = useRef(router);
+  routerRef.current = router;
   const pushedCook = useRef(false);
   const cookMarkdown = useMemo(
     () => (cooking ? read().data : ""),
     [cooking, read],
   );
-  const startCooking = () => {
+  const startCooking = useCallback(() => {
     preloadCookMode();
     pushedCook.current = true;
-    void router.push(`/recipes/${savedId}?cook`, undefined, { shallow: true });
-  };
+    void routerRef.current.push(`/recipes/${savedId}?cook`, undefined, {
+      shallow: true,
+    });
+  }, [preloadCookMode, savedId]);
   const stopCooking = () => {
     if (pushedCook.current) {
       pushedCook.current = false;
@@ -207,6 +216,7 @@ function RecipeDocument({ recipe, onOutdated, onCreated }: RecipeDocumentProps) 
         recipeId={savedId}
         editorRef={editorRef}
         onContentChange={schedule}
+        onCook={savedId ? startCooking : undefined}
         onTitleChange={onTitleChange}
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
@@ -268,7 +278,6 @@ export const RecipePage = () => {
     () => setDoc((current) => ({ ...current, key: current.key + 1 })),
     [],
   );
-
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["recipe", routeId],

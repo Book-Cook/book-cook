@@ -222,10 +222,12 @@
   text-transform: none;
 }
 
-/* Rows share one grid, so every amount lines up in a single column. */
+/* A fixed amount column, so amounts line up across every list and group.
+   Each row is a padded subgrid, and a subgrid's padding is taken from the
+   edge tracks, so the check column is widened by that padding. */
 .ingredients {
   display: grid;
-  grid-template-columns: 22px fit-content(9rem) minmax(0, 1fr);
+  grid-template-columns: calc(22px + var(--space-2)) 4.75rem minmax(0, 1fr);
   column-gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -276,6 +278,7 @@
 }
 
 .amount {
+  overflow-wrap: anywhere;
   font-weight: var(--type-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -306,10 +309,13 @@
   text-decoration: line-through;
 }
 
+/* Rows are padded for their tap target; pulling the list out by that padding
+   keeps the check circles on the page's content edge. */
 .groups {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  margin-inline: calc(-1 * var(--space-2));
 }
 
 .next {
@@ -339,12 +345,6 @@
   gap: var(--space-3);
 }
 
-.prepHint {
-  margin: 0;
-  font-size: var(--type-size-sm);
-  color: var(--ui-TextLabel);
-}
-
 .scale {
   display: inline-flex;
   padding: 2px;
@@ -370,13 +370,6 @@
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
   box-shadow: var(--shadow-sm);
-}
-
-.caption {
-  margin: 0;
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextCaption);
-  text-align: center;
 }
 
 .resumed {

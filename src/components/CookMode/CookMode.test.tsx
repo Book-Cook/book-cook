@@ -18,7 +18,7 @@ const renderCookMode = (text = markdown) =>
     <CookMode
       recipeId="r1"
       title="Bread"
-      emoji="🍞"
+      emoji="ðŸž"
       markdown={text}
       onClose={jest.fn()}
     />,
@@ -66,7 +66,7 @@ describe("CookMode", () => {
     renderCookMode();
     await act(async () => {});
     expect(screen.getByText("Step 2 of 2")).toBeTruthy();
-    expect(screen.getByText(/Picked up where you left off/)).toBeTruthy();
+    expect(screen.getByText(/Resumed/)).toBeTruthy();
   });
 
   it("explains when a recipe has no steps", () => {

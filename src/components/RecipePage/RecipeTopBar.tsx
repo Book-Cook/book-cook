@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { CookingPotIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  CookingPotIcon,
+  DotsThreeIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
 import type { AutosaveStatus } from "./useRecipeAutosave";
@@ -89,7 +93,8 @@ export const RecipeTopBar = ({
         ) : (
           <SaveStatus status={status} onRetry={onRetry} />
         )}
-        {onCook && (
+        {/* The header's Start cooking button stands in until it scrolls away. */}
+        {onCook && scrolledAway && (
           <button type="button" className={styles.cook} onClick={onCook}>
             <CookingPotIcon size={16} />
             Cook
