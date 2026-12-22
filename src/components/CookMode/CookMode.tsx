@@ -9,8 +9,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./CookMode.module.css";
 import { IngredientList, IngredientRow } from "./IngredientList";
-import { hasMeasure } from "./recipe/quantity";
-import { readCookRecipe } from "./recipe/readCookRecipe";
+import { partAt, readCookRecipe } from "./recipe/readCookRecipe";
 import type { CookRecipe, CookStep, StepPart } from "./recipe/readCookRecipe";
 import { primeAlerts, useTimerAlerts } from "./timerAlerts";
 import { TimerDock } from "./TimerDock";
@@ -80,6 +79,7 @@ type StepTextProps = {
   step: number;
   /** Where this text starts within the step, so each time has its own timer. */
   start?: number;
+  scale: number;
   timers: CookTimer[];
   now: number;
   onStartTimer: (part: Extract<StepPart, { kind: "time" }>, at: number) => void;
@@ -87,11 +87,12 @@ type StepTextProps = {
 
 const timerId = (step: number, at: number) => `${step}:${at}`;
 
-/** Text as written, with each time turned into a timer to tap. */
+/** A step at the size being made, with each time turned into a timer to tap. */
 const StepText = ({
   parts,
   step,
   start = 0,
+  scale,
   timers,
   now,
   onStartTimer,
@@ -100,17 +101,18 @@ const StepText = ({
   return (
     <>
       {parts.map((part, index) => {
+        // Offsets name timers, so they follow the text as written.
         const offset = at;
         at += part.text.length;
         if (part.kind === "ingredient") {
           return (
             <span key={index} className={styles.mention}>
-              {part.text}
+              {partAt(part, scale)}
             </span>
           );
         }
-        if (part.kind === "text") {
-          return <span key={index}>{part.text}</span>;
+        if (part.kind !== "time") {
+          return <span key={index}>{partAt(part, scale)}</span>;
         }
         const timer = timers.find(({ id }) => id === timerId(step, offset));
         return (
@@ -146,6 +148,20 @@ const detailStarts = ({ text, details }: CookStep): number[] => {
     return start;
   });
 };
+
+/** Amounts that stay the same at any size, such as "40g" balls. */
+const fixedAmountsIn = ({ parts, detailParts }: CookStep): string[] => [
+  ...new Set(
+    [parts, ...detailParts]
+      .flat()
+      .flatMap((part) =>
+        (part.kind === "amount" && part.fixed) ||
+        (part.kind === "ingredient" && part.counted === false)
+          ? [part.text]
+          : [],
+      ),
+  ),
+];
 
 const stepsUsing = (recipe: CookRecipe) => {
   const uses = new Map<number, number[]>();
@@ -307,6 +323,7 @@ export const CookMode = ({
   const nextLabel =
     page === 0 ? "Start cooking" : page >= stepCount ? "Finish" : "Next step";
   const nextStep = recipe.steps[page];
+  const fixedAmounts = step ? fixedAmountsIn(step) : [];
 
   return (
     <DialogPrimitive.Root
@@ -426,6 +443,7 @@ export const CookMode = ({
                       <StepText
                         parts={step.parts}
                         step={page}
+                        scale={session.scale}
                         timers={session.timers}
                         now={now}
                         onStartTimer={startTimer}
@@ -439,6 +457,7 @@ export const CookMode = ({
                               parts={parts}
                               step={page}
                               start={detailStarts(step)[index]}
+                              scale={session.scale}
                               timers={session.timers}
                               now={now}
                               onStartTimer={startTimer}
@@ -447,13 +466,11 @@ export const CookMode = ({
                         ))}
                       </ul>
                     )}
-                    {session.scale !== 1 &&
-                      [step.text, ...step.details].some(hasMeasure) && (
-                        <p className={styles.unscaled}>
-                          Amounts in the text above are for 1×. You are making{" "}
-                          {formatScale(session.scale)}.
-                        </p>
-                      )}
+                    {session.scale !== 1 && fixedAmounts.length > 0 && (
+                      <p className={styles.unscaled}>
+                        Left as written: {fixedAmounts.join(", ")}
+                      </p>
+                    )}
                     {step.ingredients.length > 0 && (
                       <section className={styles.stepIngredients}>
                         <h2 className={styles.sectionLabel}>
@@ -482,7 +499,10 @@ export const CookMode = ({
                       <span className={styles.sectionLabel}>Next</span>
                       <p className={styles.nextText}>
                         {nextStep
-                          ? (nextStep.title ?? nextStep.text)
+                          ? (nextStep.title ??
+                            nextStep.parts
+                              .map((part) => partAt(part, session.scale))
+                              .join(""))
                           : "That's the last step."}
                       </p>
                     </div>

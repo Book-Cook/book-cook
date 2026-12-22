@@ -65,7 +65,9 @@ const METRIC = new Set([
 ]);
 
 const GLYPHS: [number, string][] = [
+  [1 / 16, "1/16"],
   [1 / 8, "⅛"],
+  [1 / 6, "⅙"],
   [1 / 4, "¼"],
   [1 / 3, "⅓"],
   [3 / 8, "⅜"],
@@ -76,8 +78,11 @@ const GLYPHS: [number, string][] = [
   [7 / 8, "⅞"],
 ];
 
-const trimDecimal = (value: number) =>
-  String(value >= 100 ? Math.round(value) : Math.round(value * 10) / 10);
+/** Under 1 the second decimal matters: half of 0.5g agar is 0.25g. */
+const trimDecimal = (value: number) => {
+  const places = value >= 100 ? 1 : value >= 1 ? 10 : 100;
+  return String(Math.round(value * places) / places);
+};
 
 /** Kitchen fractions for cups and spoons; plain numbers for grams and anything large. */
 export const formatAmount = (value: number, asFraction: boolean): string => {
@@ -89,13 +94,13 @@ export const formatAmount = (value: number, asFraction: boolean): string => {
   const [glyphValue, glyph] = GLYPHS.reduce((best, entry) =>
     Math.abs(entry[0] - rest) < Math.abs(best[0] - rest) ? entry : best,
   );
-  if (rest < 1 / 16) {
+  if (whole > 0 && rest < 1 / 12) {
     return String(whole);
   }
   if (rest > 15 / 16) {
     return String(whole + 1);
   }
-  if (Math.abs(glyphValue - rest) > 0.05) {
+  if (Math.abs(glyphValue - rest) > (whole > 0 ? 0.05 : rest * 0.05)) {
     return trimDecimal(value);
   }
   return whole > 0 ? `${whole}${glyph}` : glyph;
@@ -103,6 +108,9 @@ export const formatAmount = (value: number, asFraction: boolean): string => {
 
 // Units that read wrongly once an amount crosses one: "2 cup", "½ cups".
 const PLURALS: Record<string, string> = {
+  gram: "grams",
+  litre: "litres",
+  liter: "liters",
   cup: "cups",
   tablespoon: "tablespoons",
   teaspoon: "teaspoons",
@@ -121,6 +129,8 @@ const PLURALS: Record<string, string> = {
   handful: "handfuls",
   pound: "pounds",
   ounce: "ounces",
+  quart: "quarts",
+  pint: "pints",
   package: "packages",
   packet: "packets",
   head: "heads",
@@ -252,7 +262,11 @@ const MEASURES = new Set([
   "packet",
   "packets",
   "qt",
+  "quart",
+  "quarts",
   "pt",
+  "pint",
+  "pints",
 ]);
 
 /**
@@ -322,26 +336,50 @@ const CONTAINERS = new Set(
   ),
 );
 
-const MEASURED = new RegExp(
-  `(?:\\d[\\d,.]*(?:\\s*/\\s*\\d+)?\\s*[½⅓⅔¼¾⅛⅜⅝⅞]?|[½⅓⅔¼¾⅛⅜⅝⅞])(?:(?:\\s*[a-z]{1,2})?\\s*[-–—]\\s*\\d[\\d,.]*)?\\s*(?:${[
-    ...MEASURES,
-  ]
-    .filter((unit) => !CONTAINERS.has(unit))
-    .sort((a, b) => b.length - a.length)
-    .join("|")})(?![\\p{L}])`,
-  "giu",
-);
+export type Span = { start: number; end: number };
 
-/** Text states an amount, such as the "550g" in "simmer in 550g milk". */
-export const hasMeasure = (text: string): boolean =>
-  text.search(MEASURED) !== -1;
+/**
+ * Every amount with a measure in a text: "550g", "2-3 tbsp", "1 1/2 cups".
+ * Sizes joined to their noun ("a 1-cup scoop") and temperatures are not.
+ */
+export const measuresIn = (text: string): Span[] => {
+  const tokens = tokenize(text);
+  const found: Span[] = [];
+  let at = 0;
+  while (at < tokens.length) {
+    const first = tokens[at];
+    if (first.type !== "number") {
+      at += 1;
+      continue;
+    }
+    const quantity = readQuantity(text.slice(first.start));
+    const end = first.start + (quantity?.end ?? 0);
+    const unit = tokens.find(({ start }) => start >= end);
+    const name = quantity?.unit ?? "";
+    const isMeasure =
+      (MEASURES.has(name) || name === "fl") &&
+      !CONTAINERS.has(name) &&
+      // "200 C" is an oven, "2 c" is cups.
+      !(name === "c" && first.value >= 20);
+    if (unit && isMeasure) {
+      found.push({ start: first.start, end: unit.end });
+    }
+    at = tokens.findIndex(({ start }) => start >= end);
+    if (at === -1) {
+      break;
+    }
+  }
+  return found;
+};
 
-/** "380g–480g" carries its unit twice, so each end is scaled on its own. */
-const scaleRange = (measure: string, factor: number): string => {
-  const ends = /^([\d,.]+\s*[a-z]+)(\s*[-–—]\s*)(.+)$/i.exec(measure);
-  return ends
-    ? scaleLine(ends[1], factor) + ends[2] + scaleLine(ends[3], factor)
-    : scaleLine(measure, factor);
+const scaleMeasures = (text: string, factor: number): string => {
+  let at = 0;
+  let scaled = "";
+  for (const { start, end } of measuresIn(text)) {
+    scaled += text.slice(at, start) + scaleLine(text.slice(start, end), factor);
+    at = end;
+  }
+  return scaled + text.slice(at);
 };
 
 /** The parts of an ingredient line at a size, bracketed amounts included. */
@@ -360,9 +398,7 @@ export const ingredientAt = (line: string, factor: number) => {
     amount,
     alt: scaleLine(alt, factor),
     rest: rest.replace(/\([^()]*\)/g, (aside) =>
-      /\b(?:each|per)\b/i.test(aside)
-        ? aside
-        : aside.replace(MEASURED, (measure) => scaleRange(measure, factor)),
+      /\b(?:each|per)\b/i.test(aside) ? aside : scaleMeasures(aside, factor),
     ),
   };
 };

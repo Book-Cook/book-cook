@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getEarlyFetchStore } from "./earlyFetch";
 import { recipesPageQueryOptions } from "../clientToServer/fetch/fetchAllRecipes";
+import { fetchRecipe } from "../clientToServer/fetch/fetchRecipe";
 import { allTagsQueryOptions } from "../clientToServer/fetch/useFetchAllTags";
 import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
 
@@ -12,7 +13,16 @@ import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortPro
  * it restores, so the cards waited on a disk read they did not need.
  */
 export const seedEarlyQueries = (queryClient: QueryClient): void => {
-  const pageSize = getEarlyFetchStore()?.recipesPageSize;
+  const store = getEarlyFetchStore();
+  const recipeId = store?.recipeId;
+  if (recipeId) {
+    void queryClient.prefetchQuery({
+      queryKey: ["recipe", recipeId],
+      queryFn: () => fetchRecipe(recipeId),
+    });
+    return;
+  }
+  const pageSize = store?.recipesPageSize;
   if (!pageSize) {
     return;
   }

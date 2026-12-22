@@ -1,6 +1,6 @@
 import { findDurations } from "./durations";
 import { scaleLine, splitAmount } from "./quantity";
-import { readCookRecipe } from "./readCookRecipe";
+import { partAt, readCookRecipe } from "./readCookRecipe";
 
 import { beefBolognese } from "../../../mocks/data/recipes/beefBolognese";
 
@@ -184,6 +184,38 @@ describe("readCookRecipe", () => {
       expect.objectContaining({ kind: "time", text: "2-3 hours" }),
       { kind: "text", text: ", stirring" },
     ]);
+  });
+});
+
+describe("partAt", () => {
+  const doubled = (step: string) => {
+    const [{ parts }] = readCookRecipe(
+      `## Ingredients\n\n- 4 eggs\n- 500g flour\n- 200ml milk\n\n## Steps\n\n1. ${step}`,
+    ).steps;
+    return parts.map((part) => partAt(part, 2)).join("");
+  };
+
+  it.each([
+    ["Whisk 1 egg into 200g flour", "Whisk 2 eggs into 400g flour"],
+    ["Add 1 and 1/2 cups milk", "Add 3 cups milk"],
+    ["Pour in 500 to 600g flour", "Pour in 1–1.2kg flour"],
+    ["Prepare 2 x 120g loins", "Prepare 4 x 120g loins"],
+    [
+      "Fry in 2 tbsp oil for 3 min on each side",
+      "Fry in 4 tbsp oil for 3 min on each side",
+    ],
+  ])("scales %s", (step, expected) => {
+    expect(doubled(step)).toBe(expected);
+  });
+
+  it.each([
+    "Bake at 200 C for 20 minutes in a 20 cm tin",
+    "Divide the dough into 40g balls",
+    "Pour ¼ cup batter per pancake",
+    "Add the milk 2 tbsp at a time",
+    "Open a 400g tin of tomatoes",
+  ])("leaves %s as written", (step) => {
+    expect(doubled(step)).toBe(step);
   });
 });
 
