@@ -1,31 +1,24 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
-export const useMediaQuery = (query: string) => {
-  const getMatches = () => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-    return window.matchMedia(query).matches;
-  };
+const matchesOnServer = (): boolean => false;
 
-  const [matches, setMatches] = useState(getMatches);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return undefined;
-    }
-
-    const mediaQueryList = window.matchMedia(query);
-    const setMatchesIfNeeded = (next: boolean) => {
-      setMatches((prev) => (prev === next ? prev : next));
-    };
-    const handleChange = () => setMatchesIfNeeded(mediaQueryList.matches);
-
-    setMatchesIfNeeded(mediaQueryList.matches);
-
-    mediaQueryList.addEventListener("change", handleChange);
-    return () => mediaQueryList.removeEventListener("change", handleChange);
-  }, [query]);
-
-  return matches;
+/**
+ * Whether a media query matches. The first render of a server-rendered page
+ * reports `false`, as the server did, and corrects itself before paint; reading
+ * the real width straight away makes React discard the server's HTML.
+ */
+export const useMediaQuery = (query: string): boolean => {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    matchesOnServer,
+  );
 };
