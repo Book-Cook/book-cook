@@ -107,7 +107,7 @@ export default async function handler(
 
     // Check if user is part of sharedWithUsers in the owner's profile
     let isSharedViaUser = false;
-    if (session?.user?.email && recipe.owner) {
+    if (!isPublic && !isOwner && session?.user?.email && recipe.owner) {
       // Find if the owner has shared with this user
       const ownerUser = await db.collection("users").findOne({
         _id: new ObjectId(recipe.owner),
@@ -136,26 +136,35 @@ export default async function handler(
 
       if (session?.user?.email) {
         // Update the recently viewed recipes for the user
-        // First, remove the recipe id if it exists.
-        await db.collection("users").updateOne(
-          { email: session.user.email },
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          { $pull: { recentlyViewedRecipes: new ObjectId(id) as any } },
-        );
-
-        // Then, push the recipe id, keeping only the last 10 items.
-        await db.collection("users").updateOne(
-          { email: session.user.email },
+        // Both writes go in one round trip because the response waits for them.
+        const filter = { email: session.user.email };
+        await db.collection("users").bulkWrite([
           {
-            $push: {
-              recentlyViewedRecipes: {
-                $each: [new ObjectId(id)],
-                $slice: -10, // Keeps only the last 10 items
+            updateOne: {
+              filter,
+              // First, remove the recipe id if it exists.
+              update: {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                $pull: { recentlyViewedRecipes: new ObjectId(id) } as any,
               },
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            } as any,
+            },
           },
-        );
+          {
+            updateOne: {
+              filter,
+              update: {
+                // Then, push the recipe id, keeping only the last 10 items.
+                $push: {
+                  recentlyViewedRecipes: {
+                    $each: [new ObjectId(id)],
+                    $slice: -10,
+                  },
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                } as any,
+              },
+            },
+          },
+        ]);
       }
 
       res.status(200).json(recipe as unknown as Recipe);

@@ -16,6 +16,8 @@ type EarlyFetchStore = {
   responses: Record<string, Promise<Response> | undefined>;
   /** First-page size the script measured, when it requested the recipes list. */
   recipesPageSize?: number;
+  /** Set when the script requested a single recipe instead. */
+  recipeId?: string;
 };
 
 export const getEarlyFetchStore = (): EarlyFetchStore | undefined =>

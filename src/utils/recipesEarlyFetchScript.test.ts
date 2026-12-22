@@ -3,6 +3,7 @@ import { fetchJson } from "./fetchJson";
 import { recipesEarlyFetchScript } from "./recipesEarlyFetchScript";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
+import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
 import {
   getFullRowPageSize,
   getRecipeGridColumnCount,
@@ -68,10 +69,22 @@ describe("recipesEarlyFetchScript", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it("does nothing for signed-out visitors", () => {
-    localStorage.clear();
+  it("requests the open recipe on a recipe page", () => {
+    const id = "6b283439fc3981e32af5fc63";
+    window.history.pushState({}, "", `/recipes/${id}`);
     runScript(1100);
 
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls).toEqual([[buildRecipeUrl(id)]]);
   });
+
+  it.each(["/recipes", "/recipes/6b283439fc3981e32af5fc63"])(
+    "does nothing for signed-out visitors on %s",
+    (path) => {
+      localStorage.clear();
+      window.history.pushState({}, "", path);
+      runScript(1100);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 });
