@@ -61,6 +61,25 @@ const namesOf = (line: string): string[][] => {
   return names.filter((parts) => parts.length > 0);
 };
 
+/** "4kg water + 48g salt" is two ingredients; "1 cup + 2 tbsp flour" is one. */
+export const splitCombined = (line: string): string[] => {
+  for (const join of line.matchAll(/\s+(?:\+|plus)\s+/gi)) {
+    const before = line.slice(0, join.index);
+    const after = line.slice(join.index + join[0].length);
+    const inBrackets = before.split("(").length > before.split(")").length;
+    if (
+      !inBrackets &&
+      readQuantity(before) &&
+      readQuantity(after) &&
+      namesOf(before).length > 0 &&
+      namesOf(after).length > 0
+    ) {
+      return [before, ...splitCombined(after)];
+    }
+  }
+  return [line];
+};
+
 export type Mention = { start: number; end: number; ingredient: number };
 
 type Candidate = { ingredient: number; parts: string[] };
@@ -76,9 +95,7 @@ const sequenceAt = (found: Word[], at: number, parts: string[]) =>
 export const createIngredientMatcher = (ingredients: string[]) => {
   const names = ingredients.map(namesOf);
   const phrases: Candidate[] = names
-    .flatMap((list, ingredient) =>
-      list.map((parts) => ({ ingredient, parts })),
-    )
+    .flatMap((list, ingredient) => list.map((parts) => ({ ingredient, parts })))
     .sort((a, b) => b.parts.length - a.parts.length);
 
   // The last word of a name is what a step usually calls it: "the beef".
@@ -132,9 +149,7 @@ export const createIngredientMatcher = (ingredients: string[]) => {
         return;
       }
       const heads = byHead.get(word);
-      const ingredient = heads
-        ? only(heads)
-        : only(byWord.get(word));
+      const ingredient = heads ? only(heads) : only(byWord.get(word));
       if (ingredient !== undefined) {
         take(at, 1, ingredient);
       }

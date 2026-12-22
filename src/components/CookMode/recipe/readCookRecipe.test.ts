@@ -64,6 +64,63 @@ describe("readCookRecipe", () => {
     expect(stepIngredients(markdown, 0)).toEqual([]);
   });
 
+  it("reads a recipe pasted without headings or lists", () => {
+    const recipe = readCookRecipe(
+      [
+        "2,200g Yukon Gold potatoes",
+        "4,000g water + 48g kosher salt",
+        "550g whole milk",
+        "",
+        "Simmer: Cold-start potatoes in salted water 25–35 min.",
+        "Peel & Steep: Drain, peel, then simmer skins in 550g milk.",
+      ].join("\n"),
+    );
+
+    expect(recipe.ingredients.map(({ text }) => text)).toEqual([
+      "2,200g Yukon Gold potatoes",
+      "4,000g water",
+      "48g kosher salt",
+      "550g whole milk",
+    ]);
+    expect(recipe.steps.map(({ title }) => title)).toEqual([
+      "Simmer",
+      "Peel & Steep",
+    ]);
+  });
+
+  it("reads bold headings, amounts written last and glued step labels", () => {
+    const recipe = readCookRecipe(
+      [
+        "### Formula & Ingredients",
+        "**Yield: 2 servings**",
+        "",
+        "**Spruce Tip Sorbet:**",
+        "- Water: 250g",
+        "- Dark chocolate: 200g (70% cocoa)",
+        "- Salt: Pinch",
+        "",
+        "**Method**",
+        "",
+        "**a. Prepare Dry Ingredients:**",
+        "",
+        "**Step 1**In a bowl, whisk together:",
+        "- 250g water",
+        "",
+        "**Step 2**Freeze until firm.",
+      ].join("\n"),
+    );
+
+    expect(recipe.ingredients).toEqual([
+      { text: "250g Water", group: "Spruce Tip Sorbet" },
+      { text: "200g Dark chocolate (70% cocoa)", group: "Spruce Tip Sorbet" },
+      { text: "Salt: Pinch", group: "Spruce Tip Sorbet" },
+    ]);
+    expect(recipe.steps.map(({ text, details }) => [text, details])).toEqual([
+      ["In a bowl, whisk together", ["250g water"]],
+      ["Freeze until firm.", []],
+    ]);
+  });
+
   it("keeps the groups of an imported recipe", () => {
     const recipe = readCookRecipe(
       [
@@ -158,7 +215,7 @@ describe("scaleLine", () => {
   it.each([
     ["1½ cups flour", 2, "3 cups flour"],
     ["500g beef mince", 2, "1kg beef mince"],
-    ["750 ml stock", 3, "2.3 L stock"],
+    ["750 ml stock", 3, "2.25 L stock"],
     ["600g potatoes", 0.5, "300g potatoes"],
     ["1 cup milk", 2, "2 cups milk"],
     ["2 cups stock", 0.5, "1 cup stock"],

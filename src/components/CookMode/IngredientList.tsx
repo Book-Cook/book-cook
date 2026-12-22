@@ -1,7 +1,7 @@
 import { CheckIcon } from "@phosphor-icons/react";
 
 import styles from "./CookMode.module.css";
-import { scaleLine, splitAmount } from "./recipe/quantity";
+import { ingredientAt } from "./recipe/quantity";
 import type { CookIngredient } from "./recipe/readCookRecipe";
 
 type IngredientRowProps = {
@@ -21,7 +21,7 @@ export const IngredientRow = ({
   onToggle,
   note,
 }: IngredientRowProps) => {
-  const { amount, alt, rest } = splitAmount(scaleLine(ingredient.text, scale));
+  const { amount, alt, rest } = ingredientAt(ingredient.text, scale);
   return (
     <li>
       <button
@@ -36,9 +36,7 @@ export const IngredientRow = ({
         </span>
         <span className={styles.amount}>
           {amount}
-          {alt && (
-            <span className={styles.amountAlt}>{scaleLine(alt, scale)}</span>
-          )}
+          {alt && <span className={styles.amountAlt}>{alt}</span>}
         </span>
         <span className={styles.ingredientText}>
           <span className={styles.ingredientName}>{rest}</span>

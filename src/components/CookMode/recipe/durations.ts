@@ -19,11 +19,15 @@ const UNIT_SECONDS: Record<string, number> = {
   mins: 60,
   minute: 60,
   minutes: 60,
+  h: 3600,
   hr: 3600,
   hrs: 3600,
   hour: 3600,
   hours: 3600,
 };
+
+export const isTimeUnit = (word: string | undefined): boolean =>
+  word !== undefined && word in UNIT_SECONDS;
 
 const NUMBER_WORDS: Record<string, number> = {
   a: 1,
@@ -75,7 +79,11 @@ const amountAt = (tokens: Token[], i: number): Amount | null => {
 type Term = { min: number; max: number; unit: number; next: number };
 
 /** "8", "8-10" or "8 to 10", then a unit: "8–10 minutes", "a 10-minute rest". */
-const termAt = (tokens: Token[], i: number): Term | null => {
+const termAt = (
+  tokens: Token[],
+  i: number,
+  afterHours = false,
+): Term | null => {
   const low = amountAt(tokens, i);
   if (!low) {
     return null;
@@ -93,8 +101,9 @@ const termAt = (tokens: Token[], i: number): Term | null => {
     j += 1;
   }
   const unitToken = tokens[j];
-  const unit =
-    unitToken?.type === "word" ? UNIT_SECONDS[unitToken.text] : undefined;
+  const name = unitToken?.type === "word" ? unitToken.text : "";
+  // "m" is only minutes in "1h 30m"; elsewhere it may be metres.
+  const unit = afterHours && name === "m" ? 60 : UNIT_SECONDS[name];
   if (!unit) {
     return null;
   }
@@ -125,7 +134,7 @@ export const findDurations = (text: string): Duration[] => {
       const joined = tokens[next];
       const from =
         joined?.type === "word" && joined.text === "and" ? next + 1 : next;
-      const following = termAt(tokens, from);
+      const following = termAt(tokens, from, term.unit === 3600);
       if (
         !following ||
         following.unit >= term.unit ||

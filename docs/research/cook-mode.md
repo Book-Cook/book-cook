@@ -26,6 +26,8 @@ Neither `recipe-scrapers` nor the NYT ingredient tagger links ingredients to ste
 ## What Book Cook does
 
 - Ingredients page first (check off and scale ½×–3×), then one step per page with big Back / Next buttons; swipe is optional.
+- Headings, real or typed in bold, decide what is an ingredient and what is a step. Where they are missing, each line is sorted by what it says: an amount is an ingredient, an instruction is a step.
+- Amounts inside a step's own text are not scaled; a notice says so when cooking at another size.
 - Each step lists only the ingredients it mentions, with scaled amounts. When an ingredient is used in several steps, the amount is labelled as the recipe total, as the split is never guessed.
 - Times in a step are buttons that start timers. Timers store deadlines, keep running across steps, and ring with sound and vibration where available.
 - A next-step preview, the screen kept on, and progress resumed per recipe for 12 hours.

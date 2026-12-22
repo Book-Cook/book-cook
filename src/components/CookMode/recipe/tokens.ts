@@ -33,10 +33,12 @@ const VULGAR: Record<string, number> = {
 };
 
 const TOKEN =
-  /(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)|([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])|([\p{L}']+)|([-–—])/gu;
+  /(\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)|([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])|([\p{L}']+)|([-–—])/gu;
 
 const readNumber = (text: string) => {
-  const [whole, over] = text.split("/").map((part) => Number(part.trim()));
+  const [whole, over] = text
+    .split("/")
+    .map((part) => Number(part.replace(/,/g, "").trim()));
   return over === undefined
     ? { value: whole, fraction: false }
     : { value: over > 0 ? whole / over : 0, fraction: true };

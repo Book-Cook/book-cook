@@ -1,0 +1,160 @@
+import { $isListItemNode, $isListNode, type ListNode } from "@lexical/list";
+import { $isHeadingNode } from "@lexical/rich-text";
+import { $isTableNode, type TableNode } from "@lexical/table";
+import {
+  $getRoot,
+  $isElementNode,
+  $isTextNode,
+  createEditor,
+  type LexicalNode,
+} from "lexical";
+
+import { readQuantity } from "./quantity";
+
+import {
+  importRecipeMarkdown,
+  recipeEditorNodes,
+} from "../../TextEditor/textEditorConfig";
+
+export type Block =
+  | { type: "heading"; level: number; text: string }
+  | {
+      type: "item";
+      ordered: boolean;
+      depth: number;
+      text: string;
+      bold: boolean;
+      /** Stands alone even if it follows a numbered item. */
+      own?: boolean;
+    }
+  | { type: "paragraph"; text: string; bold: boolean };
+
+/** Also drops the citation marks AI chats leave behind: "Salt[2][3]". */
+const clean = (text: string): string =>
+  text
+    .replace(/\[\d{1,2}\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const isAllBold = (nodes: LexicalNode[]): boolean => {
+  const texts = nodes
+    .flatMap((node) => ($isElementNode(node) ? node.getAllTextNodes() : [node]))
+    .filter((node) => clean(node.getTextContent()));
+  return (
+    texts.length > 0 &&
+    texts.every((node) => $isTextNode(node) && node.hasFormat("bold"))
+  );
+};
+
+const listBlocks = (list: ListNode, depth: number, out: Block[]): void => {
+  for (const item of list.getChildren()) {
+    if (!$isListItemNode(item)) {
+      continue;
+    }
+    const content = item.getChildren().filter((child) => !$isListNode(child));
+    const own = clean(content.map((child) => child.getTextContent()).join(""));
+    if (own) {
+      out.push({
+        type: "item",
+        ordered: list.getListType() === "number",
+        depth,
+        text: own,
+        bold: isAllBold(content),
+      });
+    }
+    for (const child of item.getChildren()) {
+      if ($isListNode(child)) {
+        listBlocks(child, depth + 1, out);
+      }
+    }
+  }
+};
+
+/** One line per row, amount first whichever column it is in. */
+const tableBlocks = (table: TableNode): Block[] => {
+  const rows = table
+    .getChildren()
+    .filter($isElementNode)
+    .map((row) =>
+      row
+        .getChildren()
+        .map((cell) => clean(cell.getTextContent()))
+        .filter(Boolean),
+    )
+    .filter((cells) => cells.length > 0);
+  const hasAmount = (cells: string[]) =>
+    cells.some((cell) => readQuantity(cell) !== null);
+  const body = rows.length > 1 && !hasAmount(rows[0]) ? rows.slice(1) : rows;
+  return body.map((cells) => {
+    const amount = cells.findIndex((cell) => readQuantity(cell) !== null);
+    const ordered =
+      amount > 0
+        ? [cells[amount], ...cells.filter((_, at) => at !== amount)]
+        : cells;
+    return {
+      type: "item",
+      ordered: false,
+      depth: 0,
+      text: ordered.join(" "),
+      bold: false,
+    };
+  });
+};
+
+const TYPED_BULLET = /^(?:[•◦▪‣·*–—-]|\[[ x]?\]|[☐□])\s+/i;
+const TYPED_NUMBER = /^\d{1,2}[.)]\s+(?=\D|\d)/;
+
+/** Text pasted from elsewhere often has typed bullets instead of a list. */
+const paragraphBlock = (text: string, bold: boolean): Block => {
+  const bullet = TYPED_BULLET.exec(text);
+  const number = TYPED_NUMBER.exec(text);
+  // "**1. Dough**" is a title that happens to be numbered.
+  const marker = bullet ?? (bold ? null : number);
+  return marker
+    ? {
+        type: "item",
+        ordered: !bullet,
+        depth: 0,
+        text: text.slice(marker[0].length),
+        bold,
+      }
+    : { type: "paragraph", text, bold };
+};
+
+const toBlocks = (nodes: LexicalNode[]): Block[] => {
+  const out: Block[] = [];
+  for (const node of nodes) {
+    if ($isHeadingNode(node)) {
+      out.push({
+        type: "heading",
+        level: Number(node.getTag().slice(1)),
+        text: clean(node.getTextContent()),
+      });
+    } else if ($isListNode(node)) {
+      listBlocks(node, 0, out);
+    } else if ($isTableNode(node)) {
+      out.push(...tableBlocks(node));
+    } else if ($isElementNode(node) && !node.isInline()) {
+      const bold = isAllBold(node.getChildren());
+      for (const line of node.getTextContent().split("\n")) {
+        if (clean(line)) {
+          out.push(paragraphBlock(clean(line), bold));
+        }
+      }
+    }
+  }
+  return out;
+};
+
+/** Reads the markdown exactly as the editor does, so cook mode sees the same document. */
+export const readBlocks = (markdown: string): Block[] => {
+  const editor = createEditor({
+    namespace: "CookMode",
+    nodes: recipeEditorNodes,
+    onError: (error: Error) => {
+      throw error;
+    },
+  });
+  editor.update(() => importRecipeMarkdown(markdown), { discrete: true });
+  return editor.read(() => toBlocks($getRoot().getChildren()));
+};
