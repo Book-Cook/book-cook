@@ -276,7 +276,8 @@ const toSteps = (lines: Line[]): RawStep[] => {
       numbered = block.type === "item" && block.ordered;
       depth = block.type === "item" ? block.depth : 0;
       // "Step 1: Mix" typed on its own line; the page already says which step.
-      const text = NUMBERED_STEP.exec(block.text)?.[1] || block.text;
+      const unlabelled = NUMBERED_STEP.exec(block.text)?.[1] ?? "";
+      const text = unlabelled.length > 0 ? unlabelled : block.text;
       steps.push({ text: text.replace(/:$/, ""), group, details: [] });
     }
   }
