@@ -33,11 +33,11 @@ const VULGAR: Record<string, number> = {
 };
 
 const TOKEN =
-  /(\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)|([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])|([\p{L}']+)|([-–—])/gu;
+  /(\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|(?:\d+(?:\.\d+)?|(?<!\d)\.\d+)(?:\s*[/⁄]\s*\d+)?)|([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])|([\p{L}']+)|([-–—])/gu;
 
 const readNumber = (text: string) => {
   const [whole, over] = text
-    .split("/")
+    .split(/[/⁄]/)
     .map((part) => Number(part.replace(/,/g, "").trim()));
   return over === undefined
     ? { value: whole, fraction: false }
@@ -49,25 +49,28 @@ export const tokenize = (text: string): Token[] => {
   for (const match of text.matchAll(TOKEN)) {
     const start = match.index;
     const end = start + match[0].length;
-    const previous = tokens[tokens.length - 1];
+    const last = tokens[tokens.length - 1];
+    const isAnd = last?.type === "word" && last.text === "and";
+    const previous = isAnd ? tokens[tokens.length - 2] : last;
     if (match[1] || match[2]) {
       const { value, fraction } = match[1]
         ? readNumber(match[1])
         : { value: VULGAR[match[2]], fraction: true };
-      // "1 1/2" and "1½" are one amount.
+      // "1 1/2", "1½" and "1 and 1/2" are one amount.
       if (
         fraction &&
         value < 1 &&
         previous?.type === "number" &&
         !previous.fraction &&
-        /^\s*$/.test(text.slice(previous.end, start))
+        /^\s*(?:and\s+)?$/i.test(text.slice(previous.end, start))
       ) {
-        tokens[tokens.length - 1] = {
+        tokens.length -= isAnd ? 2 : 1;
+        tokens.push({
           ...previous,
           value: previous.value + value,
           fraction: true,
           end,
-        };
+        });
         continue;
       }
       tokens.push({ type: "number", value, fraction, start, end });

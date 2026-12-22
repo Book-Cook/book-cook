@@ -14,15 +14,17 @@ import {
   wordsIn,
   type Line,
 } from "./lines";
-import { amountFirst } from "./quantity";
+import { amountFirst, scaleLine } from "./quantity";
+import { findStepAmounts, type StepAmount } from "./stepAmounts";
 import { words } from "./words";
 
 export type CookIngredient = { text: string; group?: string };
 
-/** A piece of a step's text: plain, an ingredient it uses, or a time. */
+/** A piece of a step's text: plain, an ingredient it uses, an amount or a time. */
 export type StepPart =
   | { kind: "text"; text: string }
-  | { kind: "ingredient"; text: string; ingredient: number }
+  | { kind: "ingredient"; text: string; ingredient: number; counted?: boolean }
+  | { kind: "amount"; text: string; fixed: boolean }
   | { kind: "time"; text: string; duration: Duration };
 
 export type CookStep = {
@@ -222,33 +224,66 @@ const splitStep = (
   text: string,
   mentions: Mention[],
   durations: Duration[],
+  amounts: StepAmount[],
 ): StepPart[] => {
-  const marks = [
-    ...durations.map((duration) => ({ ...duration, duration })),
-    ...mentions,
-  ].sort((a, b) => a.start - b.start);
+  const marks: { start: number; end: number; part: StepPart }[] = [];
+  const mark = (start: number, end: number, part: StepPart) =>
+    marks.push({ start, end, part });
+  for (const duration of durations) {
+    const { start, end } = duration;
+    mark(start, end, { kind: "time", text: text.slice(start, end), duration });
+  }
+  const counted = new Set<Mention>();
+  for (const { start, end, fixed } of amounts) {
+    // "2 eggs" runs into the ingredient, so the two are one piece.
+    const mention = mentions.find((m) => m.start < end && m.end > start);
+    if (mention) {
+      counted.add(mention);
+      mark(start, Math.max(end, mention.end), {
+        kind: "ingredient",
+        text: text.slice(start, Math.max(end, mention.end)),
+        ingredient: mention.ingredient,
+        counted: !fixed,
+      });
+    } else {
+      mark(start, end, { kind: "amount", text: text.slice(start, end), fixed });
+    }
+  }
+  for (const mention of mentions) {
+    if (!counted.has(mention)) {
+      const { start, end, ingredient } = mention;
+      mark(start, end, {
+        kind: "ingredient",
+        text: text.slice(start, end),
+        ingredient,
+      });
+    }
+  }
+  marks.sort((a, b) => a.start - b.start);
   const parts: StepPart[] = [];
   let at = 0;
-  for (const mark of marks) {
-    if (mark.start < at) {
+  for (const { start, end, part } of marks) {
+    if (start < at) {
       continue;
     }
-    if (mark.start > at) {
-      parts.push({ kind: "text", text: text.slice(at, mark.start) });
+    if (start > at) {
+      parts.push({ kind: "text", text: text.slice(at, start) });
     }
-    const slice = text.slice(mark.start, mark.end);
-    parts.push(
-      "duration" in mark
-        ? { kind: "time", text: slice, duration: mark.duration }
-        : { kind: "ingredient", text: slice, ingredient: mark.ingredient },
-    );
-    at = mark.end;
+    parts.push(part);
+    at = end;
   }
   if (at < text.length) {
     parts.push({ kind: "text", text: text.slice(at) });
   }
   return parts;
 };
+
+/** A piece of a step at another size. */
+export const partAt = (part: StepPart, scale: number): string =>
+  (part.kind === "amount" && !part.fixed) ||
+  (part.kind === "ingredient" && part.counted)
+    ? scaleLine(part.text, scale)
+    : part.text;
 
 type Section = { level: number; kind: Kind; group?: string };
 
@@ -475,7 +510,13 @@ export const readCookRecipe = (markdown: string): CookRecipe => {
   const match = createIngredientMatcher(ingredients.map(({ text }) => text));
   const read = (text: string) => {
     const mentions = match(text);
-    return { mentions, parts: splitStep(text, mentions, findDurations(text)) };
+    const parts = splitStep(
+      text,
+      mentions,
+      findDurations(text),
+      findStepAmounts(text, mentions),
+    );
+    return { mentions, parts };
   };
   const steps = sections.steps.map((raw): CookStep => {
     const { title, text } = splitTitle(raw.text);
