@@ -9,6 +9,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./CookMode.module.css";
 import { IngredientList, IngredientRow } from "./IngredientList";
+import { hasMeasure } from "./recipe/quantity";
 import { readCookRecipe } from "./recipe/readCookRecipe";
 import type { CookRecipe, CookStep, StepPart } from "./recipe/readCookRecipe";
 import { primeAlerts, useTimerAlerts } from "./timerAlerts";
@@ -70,11 +71,15 @@ const useSwipe = (onSwipe: (direction: 1 | -1) => void) => {
 const minutesLabel = (seconds: number) =>
   seconds >= 3600
     ? `${Math.round((seconds / 3600) * 10) / 10} hr`
-    : `${Math.max(1, Math.round(seconds / 60))} min`;
+    : seconds < 60
+      ? `${seconds} sec`
+      : `${Math.round(seconds / 60)} min`;
 
 type StepTextProps = {
   parts: StepPart[];
   step: number;
+  /** Where this text starts within the step, so each time has its own timer. */
+  start?: number;
   timers: CookTimer[];
   now: number;
   onStartTimer: (part: Extract<StepPart, { kind: "time" }>, at: number) => void;
@@ -82,17 +87,18 @@ type StepTextProps = {
 
 const timerId = (step: number, at: number) => `${step}:${at}`;
 
-/** The step as written, with each time turned into a timer to tap. */
+/** Text as written, with each time turned into a timer to tap. */
 const StepText = ({
   parts,
   step,
+  start = 0,
   timers,
   now,
   onStartTimer,
 }: StepTextProps) => {
-  let at = 0;
+  let at = start;
   return (
-    <p className={styles.stepText}>
+    <>
       {parts.map((part, index) => {
         const offset = at;
         at += part.text.length;
@@ -127,8 +133,18 @@ const StepText = ({
           </button>
         );
       })}
-    </p>
+    </>
   );
+};
+
+/** Offsets of a step's sub-points, counted on from the end of its own text. */
+const detailStarts = ({ text, details }: CookStep): number[] => {
+  let at = text.length;
+  return details.map((detail) => {
+    const start = at;
+    at += detail.length;
+    return start;
+  });
 };
 
 const stepsUsing = (recipe: CookRecipe) => {
@@ -163,7 +179,7 @@ export const CookMode = ({
     () =>
       signatureOf([
         ...recipe.ingredients.map(({ text }) => text),
-        ...recipe.steps.map(({ text }) => text),
+        ...recipe.steps.flatMap(({ text, details }) => [text, ...details]),
       ]),
     [recipe],
   );
@@ -403,28 +419,48 @@ export const CookMode = ({
                 {step && (
                   <>
                     {step.group && <p className={styles.group}>{step.group}</p>}
-                    <StepText
-                      parts={step.parts}
-                      step={page}
-                      timers={session.timers}
-                      now={now}
-                      onStartTimer={startTimer}
-                    />
+                    {step.title && (
+                      <h2 className={styles.stepTitle}>{step.title}</h2>
+                    )}
+                    <p className={styles.stepText}>
+                      <StepText
+                        parts={step.parts}
+                        step={page}
+                        timers={session.timers}
+                        now={now}
+                        onStartTimer={startTimer}
+                      />
+                    </p>
                     {step.details.length > 0 && (
                       <ul className={styles.details}>
-                        {step.details.map((detail, index) => (
-                          <li key={index}>{detail}</li>
+                        {step.detailParts.map((parts, index) => (
+                          <li key={index}>
+                            <StepText
+                              parts={parts}
+                              step={page}
+                              start={detailStarts(step)[index]}
+                              timers={session.timers}
+                              now={now}
+                              onStartTimer={startTimer}
+                            />
+                          </li>
                         ))}
                       </ul>
                     )}
+                    {session.scale !== 1 &&
+                      [step.text, ...step.details].some(hasMeasure) && (
+                        <p className={styles.unscaled}>
+                          Amounts in the text above are for 1×. You are making{" "}
+                          {formatScale(session.scale)}.
+                        </p>
+                      )}
                     {step.ingredients.length > 0 && (
                       <section className={styles.stepIngredients}>
                         <h2 className={styles.sectionLabel}>
                           For this step
                           {session.scale !== 1 && (
                             <span className={styles.scaled}>
-                              {formatScale(session.scale)}
-                              amounts
+                              {`${formatScale(session.scale)} amounts`}
                             </span>
                           )}
                         </h2>
@@ -445,7 +481,9 @@ export const CookMode = ({
                     <div className={styles.next}>
                       <span className={styles.sectionLabel}>Next</span>
                       <p className={styles.nextText}>
-                        {nextStep ? nextStep.text : "That's the last step."}
+                        {nextStep
+                          ? (nextStep.title ?? nextStep.text)
+                          : "That's the last step."}
                       </p>
                     </div>
                   </>

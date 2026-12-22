@@ -77,7 +77,7 @@ const GLYPHS: [number, string][] = [
 ];
 
 const trimDecimal = (value: number) =>
-  value >= 10 ? String(Math.round(value)) : String(Math.round(value * 10) / 10);
+  String(value >= 100 ? Math.round(value) : Math.round(value * 10) / 10);
 
 /** Kitchen fractions for cups and spoons; plain numbers for grams and anything large. */
 export const formatAmount = (value: number, asFraction: boolean): string => {
@@ -150,6 +150,8 @@ const fitUnit = (line: string, quantity: Quantity, scaled: number) => {
   return replacement ? replaceUnit(line, quantity, replacement) : line;
 };
 
+const LARGE = new Set(["kg", "l", "litre", "litres", "liter", "liters"]);
+
 /** A scaled-up 1000g reads as 1kg, as a cook would write it. */
 const LARGER_UNIT: Record<string, string> = {
   g: "kg",
@@ -159,11 +161,14 @@ const LARGER_UNIT: Record<string, string> = {
   ml: "l",
 };
 
+/** Kilos and litres keep the grams a rounded "1.4kg" would lose. */
+const formatLarge = (value: number) => String(Math.round(value * 100) / 100);
+
 /**
  * The line with its leading amount multiplied. Lines without one ("salt to
  * taste") and an unscaled recipe come back exactly as written.
  */
-export const scaleLine = (line: string, factor: number): string => {
+const scaleFirst = (line: string, factor: number): string => {
   const quantity = factor === 1 ? null : readQuantity(line);
   if (!quantity) {
     return line;
@@ -174,16 +179,35 @@ export const scaleLine = (line: string, factor: number): string => {
   const asFraction =
     quantity.fraction ||
     (!METRIC.has(quantity.unit ?? "") && quantity.value < 10);
-  const low = formatAmount(quantity.value * size, asFraction);
+  const format = (value: number) =>
+    rollOver || LARGE.has(quantity.unit ?? "")
+      ? formatLarge(value * size)
+      : formatAmount(value * size, asFraction);
+  const low = format(quantity.value);
   const amount =
-    quantity.max === undefined
-      ? low
-      : `${low}–${formatAmount(quantity.max * size, asFraction)}`;
+    quantity.max === undefined ? low : `${low}–${format(quantity.max)}`;
   const resized = rollOver
     ? replaceUnit(line, quantity, larger === "l" ? "L" : larger)
     : fitUnit(line, quantity, (quantity.max ?? quantity.value) * factor);
   return (
     resized.slice(0, quantity.start) + amount + resized.slice(quantity.end)
+  );
+};
+
+/** "1 cup plus 2 tbsp flour": the second amount of one ingredient. */
+const SECOND_AMOUNT = /^\s*[\p{L}.]+\s+(?:\+|plus|and)\s+(?=[\d½⅓⅔¼¾⅛])/iu;
+
+/** The line at another size; "1 cup plus 2 tbsp" scales both amounts. */
+export const scaleLine = (line: string, factor: number): string => {
+  const quantity = factor === 1 ? null : readQuantity(line);
+  const joined =
+    quantity && SECOND_AMOUNT.exec(line.slice(quantity.end))?.[0].length;
+  if (!quantity || !joined) {
+    return scaleFirst(line, factor);
+  }
+  const at = quantity.end + joined;
+  return (
+    scaleFirst(line.slice(0, at), factor) + scaleFirst(line.slice(at), factor)
   );
 };
 
@@ -254,5 +278,91 @@ export const splitAmount = (line: string) => {
     amount: line.slice(0, end).trim().replace(APPROXIMATE, "~"),
     alt: aside ? aside[1].trim() : "",
     rest: aside ? rest.slice(aside[0].length) : rest,
+  };
+};
+
+const TRAILING =
+  /^(\D[^:]{0,80}?)(?:\s*[:—]|\s+[–-])\s*(?=[~≈\d½⅓⅔¼¾⅛]|about\s|approx)(.+)$/iu;
+
+/** Numbers that are settings, not amounts: "175°F", "2:30", "35%". */
+const SETTING = /^\s*(?:[°%:]|[CF]\b|deg)/;
+
+/**
+ * "Water: 300g" and "Elderflower — 0.4 g" rewritten amount first, so every
+ * ingredient reads and scales the same way. Other lines come back unchanged.
+ */
+export const amountFirst = (line: string): string => {
+  const found = readQuantity(line) ? null : TRAILING.exec(line);
+  const quantity = found && readQuantity(found[2]);
+  if (!found || !quantity || SETTING.test(found[2].slice(quantity.end))) {
+    return line;
+  }
+  const name = found[1].trim();
+  const { amount, alt, rest } = splitAmount(found[2]);
+  const altQuantity = alt ? readQuantity(alt) : null;
+  // "(8 oz)" is the amount again; "(70% cocoa)" describes the ingredient.
+  const isAmount =
+    alt && altQuantity && !SETTING.test(alt.slice(altQuantity.end));
+  const lead = isAmount ? `${amount} (${alt})` : amount;
+  const aside = `${alt && !isAmount ? `(${alt}) ` : ""}${rest.trim()}`.trim();
+  // "Eggplant: 2 large (600g)" is 2 large eggplant.
+  const size = /^(\p{L}+)\s*(\(.*)?$/u.exec(aside);
+  if (size) {
+    return [lead, size[1], name, size[2]].filter(Boolean).join(" ");
+  }
+  const extra = aside.replace(/^[\s,;]+/, "");
+  const joint = extra === "" ? "" : extra.startsWith("(") ? " " : ", ";
+  return `${lead} ${name}${joint}${extra}`;
+};
+
+/** Bought whole, so "2 (400g) cans" doubles to 4 cans that are still 400g. */
+const CONTAINERS = new Set(
+  "can cans tin tins jar jars package packages packet packets stick sticks".split(
+    " ",
+  ),
+);
+
+const MEASURED = new RegExp(
+  `(?:\\d[\\d,.]*(?:\\s*/\\s*\\d+)?\\s*[½⅓⅔¼¾⅛⅜⅝⅞]?|[½⅓⅔¼¾⅛⅜⅝⅞])(?:(?:\\s*[a-z]{1,2})?\\s*[-–—]\\s*\\d[\\d,.]*)?\\s*(?:${[
+    ...MEASURES,
+  ]
+    .filter((unit) => !CONTAINERS.has(unit))
+    .sort((a, b) => b.length - a.length)
+    .join("|")})(?![\\p{L}])`,
+  "giu",
+);
+
+/** Text states an amount, such as the "550g" in "simmer in 550g milk". */
+export const hasMeasure = (text: string): boolean =>
+  text.search(MEASURED) !== -1;
+
+/** "380g–480g" carries its unit twice, so each end is scaled on its own. */
+const scaleRange = (measure: string, factor: number): string => {
+  const ends = /^([\d,.]+\s*[a-z]+)(\s*[-–—]\s*)(.+)$/i.exec(measure);
+  return ends
+    ? scaleLine(ends[1], factor) + ends[2] + scaleLine(ends[3], factor)
+    : scaleLine(measure, factor);
+};
+
+/** The parts of an ingredient line at a size, bracketed amounts included. */
+export const ingredientAt = (line: string, factor: number) => {
+  const { amount, alt, rest } = splitAmount(scaleLine(line, factor));
+  const unit = readQuantity(line)?.unit;
+  if (
+    factor === 1 ||
+    unit === undefined ||
+    !MEASURES.has(unit) ||
+    CONTAINERS.has(unit)
+  ) {
+    return { amount, alt, rest };
+  }
+  return {
+    amount,
+    alt: scaleLine(alt, factor),
+    rest: rest.replace(/\([^()]*\)/g, (aside) =>
+      /\b(?:each|per)\b/i.test(aside)
+        ? aside
+        : aside.replace(MEASURED, (measure) => scaleRange(measure, factor)),
+    ),
   };
 };

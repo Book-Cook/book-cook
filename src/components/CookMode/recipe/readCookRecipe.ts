@@ -1,15 +1,21 @@
-import { $isListItemNode, $isListNode, type ListNode } from "@lexical/list";
-import { $isHeadingNode } from "@lexical/rich-text";
-import { $getRoot, $isElementNode, createEditor, type LexicalNode } from "lexical";
-
+import { readBlocks, type Block } from "./blocks";
 import { findDurations, type Duration } from "./durations";
-import { createIngredientMatcher, type Mention } from "./ingredients";
-import { words } from "./words";
-
 import {
-  importRecipeMarkdown,
-  recipeEditorNodes,
-} from "../../TextEditor/textEditorConfig";
+  createIngredientMatcher,
+  splitCombined,
+  type Mention,
+} from "./ingredients";
+import {
+  isFact,
+  sortLines,
+  splitTitle,
+  startsWithAmount,
+  startsWithVerb,
+  wordsIn,
+  type Line,
+} from "./lines";
+import { amountFirst } from "./quantity";
+import { words } from "./words";
 
 export type CookIngredient = { text: string; group?: string };
 
@@ -20,10 +26,13 @@ export type StepPart =
   | { kind: "time"; text: string; duration: Duration };
 
 export type CookStep = {
+  /** The name a step is written with, "Simmer: …". */
+  title?: string;
   text: string;
   group?: string;
   /** Sub-points written under the step. */
   details: string[];
+  detailParts: StepPart[][];
   parts: StepPart[];
   /** Indexes into the recipe's ingredients, in the order the step uses them. */
   ingredients: number[];
@@ -37,74 +46,7 @@ export type CookRecipe = {
   notes: CookNote[];
 };
 
-type Block =
-  | { type: "heading"; level: number; text: string }
-  | { type: "item"; ordered: boolean; depth: number; text: string }
-  | { type: "paragraph"; text: string };
-
-const clean = (text: string) => text.replace(/\s+/g, " ").trim();
-
-const listBlocks = (list: ListNode, depth: number, out: Block[]) => {
-  for (const item of list.getChildren()) {
-    if (!$isListItemNode(item)) {
-      continue;
-    }
-    const own = item
-      .getChildren()
-      .filter((child) => !$isListNode(child))
-      .map((child) => child.getTextContent())
-      .join("");
-    if (clean(own)) {
-      out.push({
-        type: "item",
-        ordered: list.getListType() === "number",
-        depth,
-        text: clean(own),
-      });
-    }
-    for (const child of item.getChildren()) {
-      if ($isListNode(child)) {
-        listBlocks(child, depth + 1, out);
-      }
-    }
-  }
-};
-
-const toBlocks = (nodes: LexicalNode[]): Block[] => {
-  const out: Block[] = [];
-  for (const node of nodes) {
-    if ($isHeadingNode(node)) {
-      out.push({
-        type: "heading",
-        level: Number(node.getTag().slice(1)),
-        text: clean(node.getTextContent()),
-      });
-    } else if ($isListNode(node)) {
-      listBlocks(node, 0, out);
-    } else if ($isElementNode(node) && !node.isInline()) {
-      const text = clean(node.getTextContent());
-      if (text) {
-        out.push({ type: "paragraph", text });
-      }
-    }
-  }
-  return out;
-};
-
-/** Reads the markdown exactly as the editor does, so cook mode sees the same document. */
-const readBlocks = (markdown: string): Block[] => {
-  const editor = createEditor({
-    namespace: "CookMode",
-    nodes: recipeEditorNodes,
-    onError: (error: Error) => {
-      throw error;
-    },
-  });
-  editor.update(() => importRecipeMarkdown(markdown), { discrete: true });
-  return editor.read(() => toBlocks($getRoot().getChildren()));
-};
-
-type Kind = "ingredients" | "steps" | "other";
+type Kind = "ingredients" | "steps" | "aside" | "other";
 
 const INGREDIENT_HEADINGS = new Set(["ingredient", "need", "shopping"]);
 const STEP_HEADINGS = new Set([
@@ -114,35 +56,167 @@ const STEP_HEADINGS = new Set([
   "method",
   "preparation",
   "procedure",
+  "process",
+  "technique",
   "how",
 ]);
+/** About the recipe even when they name a part of it: "Ingredient notes". */
+const REMARK_HEADINGS = new Set([
+  "note",
+  "variation",
+  "substitution",
+  "equipment",
+  "hardware",
+]);
+/** "Tips" and "Chef's tip", but not "Spruce tip sorbet". */
+const TIPS =
+  /\btips\b(?!\s+(?!for\b|and\b|on\b|to\b)\p{L})|^(?:(?:pro|chef['’]?s?|cook['’]?s?)\s+)?tips?\b/iu;
+
 /** Never a group of steps, even under a steps heading. */
 const ASIDE_HEADINGS = new Set([
-  "note",
-  "tip",
-  "variation",
   "storage",
   "store",
+  "storing",
+  "reheat",
+  "reheating",
+  "ahead",
   "serving",
-  "equipment",
   "nutrition",
-  "substitution",
 ]);
 
-const kindOf = (heading: string): Kind | "aside" => {
-  const found = words(heading).map(({ word }) => word);
-  if (found.some((word) => INGREDIENT_HEADINGS.has(word))) {
-    return "ingredients";
+const withoutAsides = (text: string) => text.replace(/\([^()]*\)/g, " ").trim();
+
+/** "Instructions & notes" is instructions first. */
+const kindOf = (heading: string): Kind =>
+  withoutAsides(heading)
+    .split(/&|\band\b/i)
+    .map(kindOfSubject)
+    .find((kind) => kind !== "other") ?? "other";
+
+const kindOfSubject = (subject: string): Kind => {
+  const found = words(subject);
+  const has = (set: Set<string>) => found.some(({ word }) => set.has(word));
+  if (has(REMARK_HEADINGS) || TIPS.test(subject.trim())) {
+    return "aside";
   }
-  if (found.some((word) => STEP_HEADINGS.has(word))) {
-    return "steps";
+  if (has(INGREDIENT_HEADINGS)) {
+    // "b. Prepare dry ingredients" is something to do.
+    return startsWithVerb(subject.replace(/^\s*[\da-z][.)]\s*/i, ""))
+      ? "other"
+      : "ingredients";
   }
-  return found.some((word) => ASIDE_HEADINGS.has(word)) ? "aside" : "other";
+  if (has(ASIDE_HEADINGS) || /\btime\s*$/i.test(subject)) {
+    return "aside";
+  }
+  return has(STEP_HEADINGS) ? "steps" : "other";
 };
 
-/** "For the sauce:" on its own line names a group, as a heading would. */
-const asGroupLabel = (text: string) =>
-  text.endsWith(":") && text.length <= 60 ? text.slice(0, -1).trim() : null;
+const NUMBERED = /^\d+[.):]/;
+
+/** "Step 2" or "Step 2: Bake". */
+const NUMBERED_STEP = /^step\s*\d+\s*[:.)–—-]*\s*(.*)$/i;
+
+/**
+ * How many sub-points an item has. Bullets straight after a numbered item
+ * count however they were indented.
+ */
+const pointsUnder = (blocks: Block[], at: number): number => {
+  const item = blocks[at];
+  if (item.type !== "item") {
+    return 0;
+  }
+  let next = at + 1;
+  for (; next < blocks.length; next++) {
+    const point = blocks[next];
+    if (
+      point.type !== "item" ||
+      !(point.depth > item.depth || (item.ordered && !point.ordered))
+    ) {
+      break;
+    }
+  }
+  return next - at - 1;
+};
+
+/** "1. Make the dough" over several sub-points titles them. */
+const isListTitle = (blocks: Block[], at: number): boolean => {
+  const { text } = blocks[at];
+  const points = pointsUnder(blocks, at);
+  return (
+    points > 0 &&
+    !startsWithAmount(text) &&
+    !/[.!?]$/.test(text) &&
+    (/:$/.test(text) || (points > 1 && wordsIn(text).length <= 6))
+  );
+};
+
+type Heading = { text: string; level: number };
+
+// Typed headings sit below any real one; one that names a section ("Method:")
+// outranks one that names a group ("For the sauce:").
+const TYPED_SECTION = 7;
+const TYPED_GROUP = 8;
+
+/**
+ * The heading a block acts as. Many recipes type theirs as plain or bold
+ * text: "Ingredients", "**Method**", "For the sauce:".
+ */
+const headingAt = (blocks: Block[], at: number): Heading | null => {
+  const block = blocks[at];
+  if (block.type === "heading") {
+    return { text: block.text.replace(/\s*:$/, ""), level: block.level };
+  }
+  const next = blocks[at + 1];
+  if (
+    block.text.length > 60 ||
+    startsWithAmount(block.text) ||
+    isFact(block.text)
+  ) {
+    return null;
+  }
+  const text = block.text.replace(/\s*:$/, "");
+  const hasColon = text !== block.text;
+  const isKnown = kindOf(text) !== "other" || NUMBERED_STEP.test(text);
+  if (block.type === "item") {
+    // "- **Shrimp & cure**" above plain amounts names them.
+    const isLabel =
+      block.bold &&
+      !block.ordered &&
+      next?.type === "item" &&
+      !next.bold &&
+      startsWithAmount(next.text);
+    if ((!hasColon && !isLabel) || pointsUnder(blocks, at) > 0) {
+      return null;
+    }
+  } else {
+    const isBoldTitle =
+      block.bold &&
+      !/[.!?]$/.test(text) &&
+      next !== undefined &&
+      (!(next.type === "paragraph" && next.bold) ||
+        (NUMBERED.test(text) && !NUMBERED.test(next.text)));
+    const isLoneName = isKnown && !withoutAsides(text).includes(" ");
+    if (!hasColon && !isBoldTitle && !isLoneName) {
+      return null;
+    }
+  }
+  return { text, level: isKnown ? TYPED_SECTION : TYPED_GROUP };
+};
+
+/** What an unexplained heading beside the ingredients or steps holds. */
+const kindOfContent = (blocks: Block[], from: number): Kind => {
+  const lines: Block[] = [];
+  for (let at = from; at < blocks.length && !headingAt(blocks, at); at++) {
+    lines.push(blocks[at]);
+  }
+  const amounts = lines.filter(({ text }) => startsWithAmount(text)).length;
+  if (amounts > 0 && amounts * 2 >= lines.length) {
+    return "ingredients";
+  }
+  return lines.some((line) => line.type === "item" && line.ordered)
+    ? "steps"
+    : "other";
+};
 
 const splitStep = (
   text: string,
@@ -176,102 +250,247 @@ const splitStep = (
   return parts;
 };
 
+type Section = { level: number; kind: Kind; group?: string };
+
+/** Both, once each, in document order. */
+const merge = (a: Line[], b: Line[]): Line[] =>
+  [...new Set([...a, ...b])].sort((x, y) => x.at - y.at);
+
+type RawStep = { text: string; group?: string; details: string[] };
+
+const toSteps = (lines: Line[]): RawStep[] => {
+  const steps: RawStep[] = [];
+  let numbered = false;
+  let depth = 0;
+  for (const { block, group } of lines) {
+    const last = steps[steps.length - 1];
+    // Bullets between numbered steps belong to the step above, however they
+    // were indented.
+    const isDetail =
+      block.type === "item" &&
+      (block.depth > depth ||
+        (!block.ordered && !block.own && numbered && last?.group === group));
+    if (isDetail && last) {
+      last.details.push(block.text);
+    } else {
+      numbered = block.type === "item" && block.ordered;
+      depth = block.type === "item" ? block.depth : 0;
+      // "Step 1: Mix" typed on its own line; the page already says which step.
+      const unlabelled = NUMBERED_STEP.exec(block.text)?.[1] ?? "";
+      const text = unlabelled.length > 0 ? unlabelled : block.text;
+      steps.push({ text: text.replace(/:$/, ""), group, details: [] });
+    }
+  }
+  return steps;
+};
+
 /**
- * Turns a recipe document into what cook mode walks through. Headings decide
- * what each list is; a document without them still works, with numbered
- * lists read as steps and the bullets before them as ingredients.
+ * Sorts the document's lines into sections. Headings decide what each line
+ * is; where they are missing, what the line says does.
  */
-export const readCookRecipe = (markdown: string): CookRecipe => {
-  const blocks = readBlocks(markdown);
-  const ingredients: CookIngredient[] = [];
-  const rawSteps: { text: string; group?: string; details: string[] }[] = [];
-  const notes: CookNote[] = [];
-  const loose: Block[] = [];
+const readSections = (blocks: Block[]) => {
+  let ingredients: Line[] = [];
+  let steps: Line[] = [];
+  const loose: Line[] = [];
+  const asides: Line[] = [];
+  // Above every heading.
+  const opening: Line[] = [];
+  const notes: { heading: string; lines: Line[] }[] = [];
 
   // Each heading opens a section; a deeper heading inside ingredients or
   // steps ("## Sauce") names a group within it instead.
-  const stack: { level: number; kind: Kind; group?: string }[] = [];
-  let group: string | undefined;
-  for (const block of blocks) {
-    if (block.type === "heading") {
-      while (stack.length > 0 && stack[stack.length - 1].level >= block.level) {
-        stack.pop();
-      }
-      const found = kindOf(block.text);
-      const own = found === "aside" ? "other" : found;
-      const parent = stack[stack.length - 1];
-      const inherits =
-        found === "other" && parent !== undefined && parent.kind !== "other";
-      stack.push({
-        level: block.level,
-        kind: inherits ? parent.kind : own,
-        group: inherits ? block.text : undefined,
-      });
-      group = stack[stack.length - 1].group;
-      if (!inherits && own === "other") {
-        notes.push({ heading: block.text, lines: [] });
-      }
-      continue;
-    }
+  const stack: Section[] = [];
+  let looseGroup: string | undefined;
+  // A list item titling the sub-points under it, until they end.
+  let title: { text: string; until: number } | undefined;
 
+  // In the run of amounts a step lists.
+  let isAmountOfStep = false;
+
+  const openSection = ({ text, level }: Heading, at: number) => {
+    let sibling: Section | undefined;
+    while (stack.length > 0 && stack[stack.length - 1].level >= level) {
+      sibling = stack.pop();
+    }
+    const numbered = NUMBERED_STEP.exec(text);
+    if (numbered) {
+      stack.push({ level, kind: "steps", group: numbered[1] || undefined });
+      return;
+    }
+    const parent = stack[stack.length - 1]?.kind ?? "other";
+    let kind = kindOf(text);
+    // "Sauce ingredients" beside other ingredients is a group of them.
+    let isGroup =
+      kind === (sibling?.kind ?? parent) && wordsIn(text).length > 1;
+    if (
+      (kind === "other" && (parent === "ingredients" || parent === "steps")) ||
+      (kind === "aside" && parent === "ingredients" && /^for\b/i.test(text))
+    ) {
+      kind = parent;
+      isGroup = true;
+    } else if (
+      kind === "other" &&
+      sibling?.level === level &&
+      (sibling.kind === "ingredients" || sibling.kind === "steps")
+    ) {
+      kind =
+        sibling.kind === "steps" && NUMBERED.test(text)
+          ? "steps"
+          : kindOfContent(blocks, at + 1);
+      isGroup = kind !== "other";
+    }
+    stack.push({ level, kind, group: isGroup ? text : undefined });
+    if (kind === "aside" || kind === "other") {
+      notes.push({ heading: text, lines: [] });
+    }
+  };
+
+  blocks.forEach((block, at) => {
     const section = stack[stack.length - 1];
-    const label = asGroupLabel(block.text);
-    if (!section || section.kind === "other") {
-      // Kept in case the document has no headings that say what it holds.
-      loose.push(block);
+    const next = blocks[at + 1];
+    // "Whisk together:" over a list of amounts is one step, not a title.
+    const listsAmounts =
+      section?.kind === "steps" &&
+      block.type !== "heading" &&
+      next?.type === "item" &&
+      startsWithAmount(next.text) &&
+      /:$/.test(block.text) &&
+      wordsIn(block.text).length > 1 &&
+      kindOf(NUMBERED_STEP.exec(block.text)?.[1] ?? block.text) === "other" &&
+      !/^for\b/i.test(block.text);
+    const heading = listsAmounts ? null : headingAt(blocks, at);
+    if (heading) {
+      const isLooseGroup =
+        heading.level === TYPED_GROUP &&
+        (!section || section.kind === "aside" || section.kind === "other");
+      if (!isLooseGroup) {
+        openSection(heading, at);
+        looseGroup = undefined;
+        return;
+      }
+      if (section?.kind !== "aside") {
+        looseGroup = heading.text;
+        return;
+      }
     }
-    if (!section) {
-      continue;
+    if (block.type === "heading") {
+      return;
     }
-    if (section.kind === "other") {
-      notes[notes.length - 1]?.lines.push(block.text);
-    } else if (label) {
-      group = label;
-    } else if (section.kind === "ingredients") {
-      ingredients.push({ text: block.text, group });
-    } else if (block.type === "item" && block.depth > 0 && rawSteps.length > 0) {
-      rawSteps[rawSteps.length - 1].details.push(block.text);
+    if (!listsAmounts && isListTitle(blocks, at)) {
+      title = {
+        text: block.text.replace(/\s*:$/, ""),
+        until: at + pointsUnder(blocks, at),
+      };
+      if (section?.kind !== "aside") {
+        return;
+      }
+    }
+    const isPoint = title !== undefined && at <= title.until;
+    let own = block;
+    if (isPoint && own.type === "item") {
+      // The title has become the group, so its points are lines of their own.
+      own = { ...own, depth: Math.max(0, own.depth - 1), own: true };
+    }
+    isAmountOfStep =
+      listsAmounts || (isAmountOfStep && startsWithAmount(block.text));
+    if (isAmountOfStep && !listsAmounts && own.type === "item") {
+      own = { ...own, depth: Math.max(own.depth, 1) };
+    }
+    const line: Line = {
+      block: own,
+      at,
+      group:
+        (isPoint ? title?.text : undefined) ?? section?.group ?? looseGroup,
+    };
+    if (section?.kind === "ingredients") {
+      if (!isFact(block.text)) {
+        ingredients.push(line);
+      }
+    } else if (section?.kind === "steps") {
+      steps.push(line);
     } else {
-      rawSteps.push({ text: block.text, group, details: [] });
+      if (section) {
+        notes[notes.length - 1]?.lines.push(line);
+      }
+      (section?.kind === "aside" ? asides : loose).push(line);
+      if (!section) {
+        opening.push(line);
+      }
+    }
+  });
+
+  if (steps.length === 0) {
+    const lines = [...ingredients, ...loose];
+    const sorted = sortLines(
+      (lines.length > 0 ? lines : asides).sort((a, b) => a.at - b.at),
+    );
+    steps = sorted.steps;
+    ingredients =
+      ingredients.length > 0
+        ? ingredients.filter((line) => !steps.includes(line))
+        : sorted.ingredients;
+  } else if (ingredients.length === 0) {
+    const firstStep = steps[0].at;
+    ingredients = sortLines(loose).ingredients.filter(
+      ({ at, block }) => at < firstStep || startsWithAmount(block.text),
+    );
+  }
+
+  if (ingredients.some((line) => !opening.includes(line))) {
+    // A first component written without headings, before the ones that have them.
+    const first = sortLines(opening);
+    const amounts = first.ingredients.filter(({ block }) =>
+      startsWithAmount(block.text),
+    );
+    if (amounts.length > 1) {
+      ingredients = merge(first.ingredients, ingredients);
+      steps = merge(first.steps, steps);
     }
   }
 
-  if (rawSteps.length === 0) {
-    rawSteps.push(
-      ...loose
-        .filter((block) => block.type === "item" && block.ordered)
-        .map((block) => ({ text: block.text, details: [] })),
-    );
-  }
-  if (ingredients.length === 0) {
-    ingredients.push(
-      ...loose
-        .filter((block) => block.type === "item" && !block.ordered)
-        .map((block) => ({ text: block.text })),
-    );
-  }
   // Lines borrowed as steps or ingredients are not notes as well.
-  const borrowed = new Set([
-    ...rawSteps.map(({ text }) => text),
-    ...ingredients.map(({ text }) => text),
-  ]);
-  for (const note of notes) {
-    note.lines = note.lines.filter((line) => !borrowed.has(line));
-  }
+  const borrowed = new Set([...ingredients, ...steps]);
+  return {
+    ingredients,
+    steps: toSteps(steps),
+    notes: notes
+      .map(({ heading, lines }) => ({
+        heading,
+        lines: lines
+          .filter((line) => !borrowed.has(line))
+          .map(({ block }) => block.text),
+      }))
+      .filter(({ lines }) => lines.length > 0),
+  };
+};
 
+/** Turns a recipe document into what cook mode walks through. */
+export const readCookRecipe = (markdown: string): CookRecipe => {
+  const sections = readSections(readBlocks(markdown));
+  const ingredients = sections.ingredients.flatMap(({ block, group }) =>
+    splitCombined(amountFirst(block.text)).map(
+      (text): CookIngredient => ({ text, group }),
+    ),
+  );
   const match = createIngredientMatcher(ingredients.map(({ text }) => text));
-  const steps = rawSteps.map((step): CookStep => {
-    const mentions = match(step.text);
+  const read = (text: string) => {
+    const mentions = match(text);
+    return { mentions, parts: splitStep(text, mentions, findDurations(text)) };
+  };
+  const steps = sections.steps.map((raw): CookStep => {
+    const { title, text } = splitTitle(raw.text);
+    const own = read(text);
+    const details = raw.details.map(read);
+    const mentions = [own, ...details].flatMap((part) => part.mentions);
     return {
-      ...step,
-      parts: splitStep(step.text, mentions, findDurations(step.text)),
+      title,
+      text,
+      group: raw.group,
+      details: raw.details,
+      parts: own.parts,
+      detailParts: details.map(({ parts }) => parts),
       ingredients: [...new Set(mentions.map(({ ingredient }) => ingredient))],
     };
   });
-
-  return {
-    ingredients,
-    steps,
-    notes: notes.filter((note) => note.lines.length > 0),
-  };
+  return { ingredients, steps, notes: sections.notes };
 };
