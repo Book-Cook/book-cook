@@ -10,12 +10,14 @@ type LinkProps = {
   "data-n-p"?: string;
 };
 
+// The folder is spelled out because Next ships every file this path could match
+// with the server functions; all of `.next` is over Vercel's size limit.
 const readCss = (href: string): string =>
   readFileSync(
     path.join(
       process.cwd(),
-      ".next",
-      href.split("?")[0].replace("/_next/", ""),
+      ".next/static/css",
+      path.basename(href.split("?")[0]),
     ),
     "utf8",
   );
