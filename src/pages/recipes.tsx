@@ -4,6 +4,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 import { recipesPageQueryOptions } from "src/clientToServer/fetch/fetchAllRecipes";
+import {
+  recipesPageOnDevice,
+  recipeTextsQueryOptions,
+} from "src/clientToServer/fetch/recipeTexts";
 import { useFetchAllTags } from "src/clientToServer/fetch/useFetchAllTags";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
@@ -58,7 +62,12 @@ export default function Recipes() {
     setCurrentPage(1);
   }, [debouncedSearch, sortOption, selectedTags]);
 
-  const { data, isLoading, error } = useQuery({
+  const {
+    data: answer,
+    isLoading,
+    isPlaceholderData,
+    error,
+  } = useQuery({
     ...recipesPageQueryOptions({
       search: debouncedSearch,
       sort: sortOption,
@@ -74,6 +83,27 @@ export default function Recipes() {
     gcTime: 30 * 60 * 1000,
     refetchOnMount: true,
   });
+
+  // Read only; warmApp downloads it.
+  const { data: downloaded } = useQuery({
+    ...recipeTextsQueryOptions,
+    enabled: false,
+  });
+  // The device answers every keystroke, filter and page at once; the server's
+  // reply replaces it.
+  const isTyping = searchBoxValue !== debouncedSearch;
+  const onDevice =
+    isTyping || !answer || isPlaceholderData
+      ? recipesPageOnDevice(downloaded, {
+          search: searchBoxValue,
+          sort: sortOption,
+          tags: selectedTags,
+          page: isTyping ? 1 : currentPage,
+          pageSize,
+        })
+      : undefined;
+  const data = onDevice ?? answer;
+  const shownSearch = onDevice ? searchBoxValue : debouncedSearch;
 
   const recipes = data?.recipes ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -97,9 +127,7 @@ export default function Recipes() {
   const countLabel = !data
     ? "Loading your collection"
     : `${totalCount} recipe${totalCount !== 1 ? "s" : ""}${
-        debouncedSearch
-          ? ` matching "${debouncedSearch}"`
-          : " in your collection"
+        shownSearch ? ` matching "${shownSearch}"` : " in your collection"
       }${selectedTags.length > 0 ? ` with tags: ${selectedTags.join(", ")}` : ""}`;
 
   return (
@@ -135,10 +163,10 @@ export default function Recipes() {
         <VirtualizedRecipeList
           recipes={recipes}
           totalCount={totalCount}
-          currentPage={currentPage}
+          currentPage={onDevice && isTyping ? 1 : currentPage}
           pageSize={pageSize}
           isLoading={isListLoading}
-          error={error}
+          error={data ? null : error}
           onPageChange={setCurrentPage}
           onPageSizeChange={() => undefined}
         />

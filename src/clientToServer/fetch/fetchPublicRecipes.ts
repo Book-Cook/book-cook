@@ -7,7 +7,7 @@ export interface PublicRecipe {
   imageURL: string;
   savedCount: number;
   viewCount: number;
-  creatorName: string;
+  creatorName?: string;
   owner: string;
   data: string;
   isPublic: boolean;

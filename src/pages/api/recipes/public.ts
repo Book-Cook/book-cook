@@ -16,10 +16,6 @@ interface PublicRecipeDocument {
   publishedAt?: Date;
 }
 
-interface PublicRecipeWithCreator extends PublicRecipeDocument {
-  creatorName: string;
-}
-
 const ALLOWED_METHODS = ["GET"];
 const VALID_SORT_PROPERTIES = ["createdAt", "savedCount", "viewCount", "title"];
 const VALID_SORT_DIRECTIONS = ["asc", "desc"];
@@ -63,7 +59,9 @@ const handleGetRequest = async (
 
     // Add search functionality
     if (search && typeof search === "string" && search.trim()) {
-      const searchRegex = { $regex: search.trim(), $options: "i" };
+      // Match the text literally; a stray "(" would otherwise make it throw
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchRegex = { $regex: escaped, $options: "i" };
       query = {
         $and: [query, { $or: [{ title: searchRegex }, { tags: searchRegex }] }],
       };
@@ -81,58 +79,31 @@ const handleGetRequest = async (
 
     const direction: SortDirection = sortDirection === "asc" ? 1 : -1;
 
-    // Aggregate to get creator information
-    const pipeline = [
-      { $match: query },
-      {
-        $lookup: {
-          from: "users",
-          localField: "owner",
-          foreignField: "_id",
-          as: "creatorInfo",
-        },
-      },
-      {
-        $addFields: {
-          creatorName: {
-            $ifNull: [
-              { $arrayElemAt: ["$creatorInfo.name", 0] },
-              { $arrayElemAt: ["$creatorInfo.email", 0] },
-            ],
+    const collection = db.collection<PublicRecipeDocument>("recipes");
+    const [recipes, totalCount] = await Promise.all([
+      collection
+        .aggregate<PublicRecipeDocument>([
+          { $match: query },
+          {
+            $project: {
+              owner: 1,
+              title: 1,
+              tags: 1,
+              createdAt: 1,
+              emoji: 1,
+              imageURL: 1,
+              publishedAt: 1,
+              savedCount: { $ifNull: ["$savedCount", 0] },
+              viewCount: { $ifNull: ["$viewCount", 0] },
+            },
           },
-          savedCount: { $ifNull: ["$savedCount", 0] },
-          viewCount: { $ifNull: ["$viewCount", 0] },
-        },
-      },
-      {
-        $project: {
-          _id: 1,
-          owner: 1,
-          title: 1,
-          tags: 1,
-          createdAt: 1,
-          emoji: 1,
-          imageURL: 1,
-          savedCount: 1,
-          viewCount: 1,
-          publishedAt: 1,
-          creatorName: 1,
-        },
-      },
-      { $sort: { [sortProperty]: direction } },
-      { $skip: offsetNum },
-      { $limit: limitNum },
-    ];
-
-    const recipes = await db
-      .collection<PublicRecipeDocument>("recipes")
-      .aggregate<PublicRecipeWithCreator>(pipeline)
-      .toArray();
-
-    // Get total count for pagination
-    const totalCount = await db
-      .collection<PublicRecipeDocument>("recipes")
-      .countDocuments(query);
+          { $sort: { [sortProperty]: direction } },
+          { $skip: offsetNum },
+          { $limit: limitNum },
+        ])
+        .toArray(),
+      collection.countDocuments(query),
+    ]);
 
     // Add caching headers for better performance
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");

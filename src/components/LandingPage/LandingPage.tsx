@@ -1,5 +1,6 @@
 import * as React from "react";
 import { BookOpen } from "@phosphor-icons/react";
+import Head from "next/head";
 import { signIn } from "next-auth/react";
 
 import styles from "./LandingPage.module.css";
@@ -14,6 +15,9 @@ const LandingPage = () => {
   // even when the app (or the OS) is in dark mode.
   return (
     <div className={styles.page} data-theme="light">
+      <Head>
+        <link rel="preconnect" href="https://accounts.google.com" />
+      </Head>
       <div className={styles.card}>
         <div className={styles.logo}>
           <BookOpen weight="fill" size={22} color="#fff" />

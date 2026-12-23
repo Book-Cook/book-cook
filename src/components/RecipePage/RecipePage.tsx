@@ -12,7 +12,11 @@ import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
-import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
+import {
+  recipeQueryOptions,
+  removeRecipeText,
+  storeRecipeText,
+} from "../../clientToServer/fetch/recipeTexts";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
@@ -101,11 +105,13 @@ function RecipeDocument({
     const recipeId = existingId ?? (await createRecipe(content, { keepalive }));
     // Seeded before a new recipe moves onto its URL, so that route renders
     // from cache instead of loading.
-    queryClient.setQueryData<Recipe>(["recipe", recipeId], (old) => ({
-      ...(old ?? initial),
+    const saved: Recipe = {
+      ...(queryClient.getQueryData<Recipe>(["recipe", recipeId]) ?? initial),
       ...content,
       _id: recipeId,
-    }));
+    };
+    queryClient.setQueryData<Recipe>(["recipe", recipeId], saved);
+    storeRecipeText(queryClient, saved);
     if (!existingId) {
       savedIdRef.current = recipeId;
       setSavedId(recipeId);
@@ -216,7 +222,8 @@ function RecipeDocument({
   const { mutate: removeRecipe, isError: deleteFailed } = useMutation({
     mutationFn: (recipeId: string) => deleteRecipe(recipeId),
     onMutate: autosave.stop,
-    onSuccess: () => {
+    onSuccess: (_result, recipeId) => {
+      removeRecipeText(queryClient, recipeId);
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       void queryClient.invalidateQueries({ queryKey: ["allTags"] });
       void router.replace("/recipes");
