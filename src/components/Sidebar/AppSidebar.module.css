@@ -34,7 +34,3 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-.menuItem {
-  min-width: 180px;
-}

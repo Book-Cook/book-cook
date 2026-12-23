@@ -65,7 +65,7 @@ export const RecipeTags = ({
               e.stopPropagation();
               removeTag(tag);
             }}
-            aria-label={`Remove tag ${tag}`}
+            aria-label={`Delete tag ${tag}`}
           >
             <XIcon size={10} weight="bold" />
           </button>

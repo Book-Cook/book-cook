@@ -297,9 +297,8 @@ function RecipeDocument({
           open={isDeleteDialogOpen}
           onOpenChange={setIsDeleteDialogOpen}
           title="Delete this recipe?"
-          description="This permanently removes the recipe. It cannot be undone."
-          confirmLabel="Delete recipe"
-          cancelLabel="Keep recipe"
+          description="This permanently deletes the recipe. It cannot be undone."
+          confirmLabel="Delete"
           onConfirm={() => {
             setIsDeleteDialogOpen(false);
             if (savedId) {

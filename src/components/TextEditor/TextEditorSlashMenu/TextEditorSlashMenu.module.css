@@ -1,46 +1,17 @@
 .positioner {
-  z-index: 50;
+  composes: positioner from "../../Menu/popup.module.css";
 }
 
 .menu {
+  composes: popup from "../../Menu/popup.module.css";
   width: 220px;
   max-height: min(320px, var(--available-height));
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--ui-Canvas);
-  border: 1px solid var(--ui-Divider);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  outline: none;
 }
 
 .item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
-  color: var(--ui-TextPrimary);
-  user-select: none;
-}
-
-.selected {
-  background: var(--ui-ControlHover);
+  composes: item from "../../Menu/popup.module.css";
 }
 
 .icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--ui-TextSecondary);
-}
-
-@media (pointer: coarse) {
-  .item {
-    min-height: 44px;
-  }
+  composes: icon from "../../Menu/popup.module.css";
 }

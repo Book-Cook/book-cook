@@ -43,7 +43,11 @@ jest.mock("src/components/Menu", () => ({
       {children}
     </button>
   ),
-  MenuSeparator: () => <hr />,
+  MenuDeleteItem: ({ onSelect }: { onSelect?: () => void }) => (
+    <button role="menuitem" onClick={onSelect}>
+      Delete
+    </button>
+  ),
 }));
 
 // Polyfill Blob.prototype.arrayBuffer for jsdom — returns JPEG magic bytes.
@@ -269,7 +273,7 @@ describe("RecipeCoverUpload", () => {
     );
   });
 
-  it("removes cover by calling PUT /api/recipes/:id with empty imageURL", async () => {
+  it("deletes cover by calling PUT /api/recipes/:id with empty imageURL", async () => {
     const removeSpy = jest.fn();
 
     server.use(
@@ -294,8 +298,8 @@ describe("RecipeCoverUpload", () => {
     });
     fireEvent.click(optionsBtn);
 
-    // Click Remove cover in the open menu
-    const removeItem = await screen.findByText(/remove cover/i);
+    // Click Delete in the open menu
+    const removeItem = await screen.findByText(/^delete$/i);
     fireEvent.click(removeItem);
 
     await waitFor(() => {

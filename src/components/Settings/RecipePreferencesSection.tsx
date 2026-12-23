@@ -11,11 +11,11 @@ export function RecipePreferencesSection(): React.ReactElement {
   return (
     <Section
       value="recipe-preferences"
-      title="Recipe Preferences"
+      title="Recipe preferences"
       icon={<ForkKnifeIcon size={18} />}
     >
       <SettingItem
-        label="Default Measurement System"
+        label="Default measurement system"
         description="Choose your preferred measurement system for recipes."
       >
         <select
@@ -29,7 +29,7 @@ export function RecipePreferencesSection(): React.ReactElement {
         </select>
       </SettingItem>
       <SettingItem
-        label="Default Servings"
+        label="Default servings"
         description="Default number of servings for new recipes."
       >
         <div className={styles.sliderRow}>

@@ -1,18 +1,22 @@
-import { Menu as BaseMenu } from "@base-ui/react/menu";
 import {
   CalendarBlankIcon,
   CookingPotIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
+  ResizeIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
-import styles from "./Plan.module.css";
 import { isRecipeItem, type PlanItem } from "./planApi";
 import { usePlanChange } from "./usePlan";
-import { Menu, MenuContent, MenuItem } from "../Menu";
+import {
+  Menu,
+  MenuContent,
+  MenuDeleteItem,
+  MenuItem,
+  MenuOptions,
+} from "../Menu";
 import { formatScale, SCALES } from "../ScaleControl/ScaleControl";
+
+const SIZES = SCALES.map((value) => ({ value, label: formatScale(value) }));
 
 type PlanEntryMenuProps = {
   open: boolean;
@@ -20,10 +24,7 @@ type PlanEntryMenuProps = {
   anchor: HTMLElement;
   date: string;
   item: PlanItem;
-  onEdit: () => void;
   onMove: () => void;
-  /** Adds something else to the same day. */
-  onAdd: () => void;
   onClose: () => void;
 };
 
@@ -33,9 +34,7 @@ export const PlanEntryMenu = ({
   anchor,
   date,
   item,
-  onEdit,
   onMove,
-  onAdd,
   onClose,
 }: PlanEntryMenuProps) => {
   const change = usePlanChange();
@@ -46,7 +45,6 @@ export const PlanEntryMenu = ({
       <MenuContent
         anchor={anchor}
         align="end"
-        sideOffset={0}
         aria-label="Options"
         finalFocus={() => anchor}
       >
@@ -62,43 +60,23 @@ export const PlanEntryMenu = ({
             Cook
           </MenuItem>
         )}
-        {!recipe && (
-          <MenuItem startIcon={<PencilSimpleIcon />} onSelect={onEdit}>
-            Edit
-          </MenuItem>
-        )}
         <MenuItem startIcon={<CalendarBlankIcon />} onSelect={onMove}>
-          Move to…
-        </MenuItem>
-        <MenuItem startIcon={<PlusIcon />} onSelect={onAdd}>
-          Add another
-        </MenuItem>
-        <MenuItem
-          startIcon={<TrashIcon />}
-          onSelect={() => change({ type: "remove", date, id: item.id })}
-        >
-          Remove
+          Move
         </MenuItem>
         {recipe && (
-          <BaseMenu.RadioGroup
-            className={styles.sizes}
-            aria-label="Recipe size"
+          <MenuOptions
+            label="Size"
+            startIcon={<ResizeIcon />}
+            options={SIZES}
             value={recipe.scale}
-            onValueChange={(scale: number) =>
+            onValueChange={(scale) =>
               change({ type: "update", date, id: item.id, scale })
             }
-          >
-            {SCALES.map((scale) => (
-              <BaseMenu.RadioItem
-                key={scale}
-                value={scale}
-                className={styles.size}
-              >
-                {formatScale(scale)}
-              </BaseMenu.RadioItem>
-            ))}
-          </BaseMenu.RadioGroup>
+          />
         )}
+        <MenuDeleteItem
+          onSelect={() => change({ type: "remove", date, id: item.id })}
+        />
       </MenuContent>
     </Menu>
   );

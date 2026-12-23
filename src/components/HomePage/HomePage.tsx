@@ -48,14 +48,14 @@ const HomePage = () => {
       <div className={styles.subContainer}>
         <div className={styles.sectionContainer}>
           <RecipeCardCarousel
-            title="Recently Viewed Recipes"
+            title="Recently viewed recipes"
             recipes={recentlyViewed ?? []}
             isLoading={isRecentlyViewedLoading}
             emptyMessage={EMPTY_MESSAGE}
             onRecipeClick={(recipe) => router.push(`/recipes/${recipe._id}`)}
           />
           <RecipeCardCarousel
-            title="Favorite Recipes"
+            title="Favorite recipes"
             recipes={favoriteRecipes ?? []}
             isLoading={isFavoriteLoading}
             emptyMessage={EMPTY_MESSAGE}
