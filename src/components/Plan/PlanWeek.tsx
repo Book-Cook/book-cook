@@ -214,6 +214,8 @@ export const PlanWeek = () => {
               className={clsx(styles.days, styles.slot)}
               {...{ [PLAN_SLOT_ATTRIBUTE]: slotClasses }}
               suppressHydrationWarning
+              // Always empty; it tells React to leave the contents alone.
+              // eslint-disable-next-line react/no-danger
               dangerouslySetInnerHTML={{ __html: "" }}
             />
           )}
