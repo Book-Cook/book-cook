@@ -75,6 +75,7 @@ export const RecipeHeader = ({
         {!(recipeId && photoShown) && (
           <RecipeEmoji
             emoji={emoji}
+            getTitle={() => titleRef.current?.textContent ?? ""}
             onEmojiChange={(next) => {
               setEmoji(next);
               onEmojiChange(next);

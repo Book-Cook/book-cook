@@ -1,4 +1,6 @@
 export type RecipeEmojiProps = {
   emoji: string;
-  onEmojiChange?: (emoji: string) => void;
+  /** Read when the picker opens, to suggest emojis that fit the recipe. */
+  getTitle: () => string;
+  onEmojiChange: (emoji: string) => void;
 };
