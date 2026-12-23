@@ -10,9 +10,9 @@ import type { RecipeViewProps } from "../RecipeView";
 import {
   createRecipe,
   deleteRecipe,
-  fetchRecipe,
   updateRecipe,
 } from "../../clientToServer";
+import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
 
 jest.mock("next/router", () => ({
   useRouter: jest.fn(),
@@ -21,8 +21,11 @@ jest.mock("next/router", () => ({
 jest.mock("../../clientToServer", () => ({
   createRecipe: jest.fn(),
   deleteRecipe: jest.fn(),
-  fetchRecipe: jest.fn(),
   updateRecipe: jest.fn(),
+}));
+
+jest.mock("../../clientToServer/fetch/fetchRecipe", () => ({
+  fetchRecipe: jest.fn(),
 }));
 
 let editorMounts = 0;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const whenIdle = (callback: () => void): (() => void) => {
+/** Runs the callback once the browser is idle; returns a cancel function. */
+export const whenIdle = (callback: () => void): (() => void) => {
   if (typeof window.requestIdleCallback === "function") {
     const handle = window.requestIdleCallback(callback, { timeout: 2000 });
     return () => window.cancelIdleCallback(handle);

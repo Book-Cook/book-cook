@@ -1,7 +1,7 @@
 import { createEditor } from "lexical";
 
+import { editorTheme } from "./editorTheme";
 import {
-  editorTheme,
   exportRecipeMarkdown,
   importRecipeMarkdown,
   recipeEditorNodes,

@@ -1,12 +1,17 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/router";
 import { SessionProvider, useSession } from "next-auth/react";
 
 import { AppShell } from "./AppShell";
 import { RecipeSortProvider } from "../context/RecipeSortProvider";
 import { SearchBoxProvider } from "../context/SearchBoxProvider";
-import { useIdleImport } from "../hooks/useIdleImport";
-import { clearSignedInState, setSignedInHint } from "../utils/appCache";
+import { useIdleImport, whenIdle } from "../hooks/useIdleImport";
+import {
+  clearSignedInState,
+  hasSignedInHint,
+  setSignedInHint,
+} from "../utils/appCache";
 
 const loadToast = () => import("./Toast/Toast").then((m) => m.Toast);
 
@@ -35,6 +40,29 @@ const SessionSync = (): null => {
   return null;
 };
 
+// Downloads the rest of the app for signed-in cooks once the open page is done.
+const WarmUp = (): null => {
+  const { status } = useSession();
+  const router = useRouter();
+  const routerRef = React.useRef(router);
+  const queryClient = useQueryClient();
+  // A returning cook does not have to wait for the session check.
+  const canWarm =
+    status === "authenticated" || (status === "loading" && hasSignedInHint());
+  React.useEffect(() => {
+    if (!canWarm) {
+      return undefined;
+    }
+    return whenIdle(() => {
+      import("../utils/warmApp")
+        .then(({ warmApp }) => warmApp(routerRef.current, queryClient))
+        // Only an optimisation: pages still load what they need themselves.
+        .catch(() => undefined);
+    });
+  }, [canWarm, queryClient]);
+  return null;
+};
+
 // AppShell is imported statically: deferring it left the server emitting an
 // empty <div id="__next">, so nothing painted until the JS had loaded.
 export const AppContainer: React.FC<{ children?: React.ReactNode }> = ({
@@ -42,6 +70,7 @@ export const AppContainer: React.FC<{ children?: React.ReactNode }> = ({
 }) => (
   <SessionProvider refetchInterval={0} refetchOnWindowFocus={false}>
     <SessionSync />
+    <WarmUp />
     <SearchBoxProvider>
       <RecipeSortProvider>
         <IdleToast />

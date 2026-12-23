@@ -8,7 +8,7 @@ import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
 import { BodyText, MetaLabel } from "../Typography";
 
-import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
+import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { formatDate } from "../../utils/formatDate";
 import { isOwnImage } from "../../utils/isOwnImage";
 
@@ -83,8 +83,7 @@ export const RecipeCard = ({
     if (href) {
       router.prefetch?.(href)?.catch(() => {});
       void queryClient?.prefetchQuery({
-        queryKey: ["recipe", recipe._id],
-        queryFn: () => fetchRecipe(recipe._id),
+        ...recipeQueryOptions(queryClient, recipe._id),
         staleTime: 60 * 1000,
       });
     }

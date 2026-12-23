@@ -55,6 +55,10 @@ export const SidebarContent = ({
           active={currentPath === item.href}
           disabled={item.disabled}
           onClick={item.disabled ? undefined : () => router.push(item.href)}
+          // Covers a tap that lands before the idle warm-up.
+          onPointerEnter={() => {
+            router.prefetch?.(item.href)?.catch(() => undefined);
+          }}
         />
       ))}
     </nav>
