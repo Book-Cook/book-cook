@@ -7,11 +7,8 @@ import { AppShell } from "./AppShell";
 import { RecipeSortProvider } from "../context/RecipeSortProvider";
 import { SearchBoxProvider } from "../context/SearchBoxProvider";
 import { useIdleImport, whenIdle } from "../hooks/useIdleImport";
-import {
-  clearSignedInState,
-  hasSignedInHint,
-  setSignedInHint,
-} from "../utils/appCache";
+import { clearSignedInState, setSignedInHint } from "../utils/appCache";
+import { hasSignedInHint } from "../utils/signedInHint";
 
 const loadToast = () => import("./Toast/Toast").then((m) => m.Toast);
 

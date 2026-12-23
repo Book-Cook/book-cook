@@ -1,5 +1,15 @@
 import { takeEarlyResponse } from "./earlyFetch";
 
+/** The server answered, but not with success. */
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function fetchJson<T>(
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -18,7 +28,10 @@ export async function fetchJson<T>(
       data && typeof data === "object" && "message" in data
         ? (data as { message?: string }).message
         : response.statusText;
-    throw new Error(message ?? "Network response was not ok");
+    throw new HttpError(
+      message ?? "Network response was not ok",
+      response.status,
+    );
   }
   return data as T;
 }

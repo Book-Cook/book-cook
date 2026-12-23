@@ -1,7 +1,7 @@
 /**
  * Draws a recipe's emoji and title before React loads, where `RecipePage` will
- * put them. A recipe with a photo waits, as its photo comes first. Runs where
- * `slot`, `el`, `drawReply` and `recipeResponse` are in scope.
+ * put them. A recipe with a photo waits, as its photo comes first. Runs after
+ * `earlySlotScript`, where `recipeResponse` is in scope.
  */
 export const recipeEarlyPaintScript = `
     if (!slot) return;

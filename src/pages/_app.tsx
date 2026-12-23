@@ -1,5 +1,5 @@
 import * as React from "react";
-import { QueryClient } from "@tanstack/react-query";
+import { type Query, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import type { AppProps } from "next/app";
 import { Inter } from "next/font/google";
@@ -22,6 +22,12 @@ const persistOptions = {
   persister: queryCachePersister,
   maxAge: 7 * 24 * 60 * 60 * 1000,
   buster: "v1",
+  dehydrateOptions: {
+    // By default a failed refresh, such as one made offline, drops the answer
+    // already saved.
+    shouldDehydrateQuery: ({ state }: Query): boolean =>
+      state.data !== undefined,
+  },
 };
 
 const queryClientOptions = {

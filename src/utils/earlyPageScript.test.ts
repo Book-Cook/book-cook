@@ -1,7 +1,7 @@
 import { EARLY_FETCH_GLOBAL, SESSION_URL } from "./earlyFetch";
+import { earlyPageScript } from "./earlyPageScript";
 import { EARLY_SLOT_ATTRIBUTE } from "./earlySlot";
 import { fetchJson } from "./fetchJson";
-import { recipesEarlyFetchScript } from "./recipesEarlyFetchScript";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
@@ -25,10 +25,10 @@ const runScript = (listWidth: number) => {
   document.body.appendChild(list);
   // Executes the inline script the same way the browser does
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
-  new Function(recipesEarlyFetchScript)();
+  new Function(earlyPageScript)();
 };
 
-describe("recipesEarlyFetchScript", () => {
+describe("earlyPageScript", () => {
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
