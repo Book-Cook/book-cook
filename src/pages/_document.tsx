@@ -50,7 +50,7 @@ export default function Document() {
           content="#111113"
         />
         <meta name="theme-color" content="#ffffff" />
-        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        {/* Leave /favicon.ico implicit so Chrome doesn't prefer its bitmaps over the SVG. */}
         <link
           rel="icon"
           type="image/png"
