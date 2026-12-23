@@ -1,5 +1,4 @@
-import { RECIPE_SORT_OPTIONS } from "./sortOptions";
-import type { RecipeSortDropdownProps } from "./sortOptions";
+import type { RecipeSortDropdownProps, SortOption } from "./sortOptions";
 import {
   Dropdown,
   DropdownCaret,
@@ -9,14 +8,16 @@ import {
   DropdownValue,
 } from "../Dropdown";
 
-type RecipeSortSelectProps = RecipeSortDropdownProps & {
-  defaultOpen?: boolean;
-  autoFocus?: boolean;
-};
+import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
+
+type RecipeSortSelectProps = DeferredMenuProps &
+  Omit<RecipeSortDropdownProps, "options"> & { options: SortOption[] };
 
 export const RecipeSortSelect = ({
   value,
   onValueChange,
+  options,
+  className,
   defaultOpen,
   autoFocus,
 }: RecipeSortSelectProps) => (
@@ -25,12 +26,16 @@ export const RecipeSortSelect = ({
     onValueChange={onValueChange}
     defaultOpen={defaultOpen}
   >
-    <DropdownTrigger autoFocus={autoFocus === true || defaultOpen === true}>
+    <DropdownTrigger
+      aria-label="Sort by"
+      className={className}
+      autoFocus={autoFocus === true || defaultOpen === true}
+    >
       <DropdownValue />
       <DropdownCaret />
     </DropdownTrigger>
     <DropdownContent>
-      {RECIPE_SORT_OPTIONS.map((option) => (
+      {options.map((option) => (
         <DropdownItem key={option.value} value={option.value}>
           {option.label}
         </DropdownItem>

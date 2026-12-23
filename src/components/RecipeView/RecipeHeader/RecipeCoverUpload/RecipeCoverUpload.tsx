@@ -1,18 +1,34 @@
 import { forwardRef, useEffect, useState } from "react";
-import { CameraIcon, TrashIcon } from "@phosphor-icons/react";
+import { CameraIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
 import { Button } from "src/components/Button";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "src/components/Menu";
+import { useDeferredMenu } from "src/hooks/useDeferredMenu";
 import styles from "./RecipeCoverUpload.module.css";
 import type { RecipeCoverUploadProps } from "./RecipeCoverUpload.types";
 import { useCoverUpload } from "./useCoverUpload";
+
+const loadMenu = () => import("./CoverMenu").then((m) => m.CoverMenu);
+
+const CoverOptions = (props: {
+  onChange: () => void;
+  onRemove: () => void;
+}): React.ReactElement => {
+  const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
+  return Menu ? (
+    <Menu {...props} {...menuProps} />
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      shape="square"
+      startIcon={<CameraIcon size={16} weight="bold" />}
+      aria-label="Cover photo options"
+      aria-haspopup="menu"
+      {...triggerProps}
+    />
+  );
+};
 
 export const RecipeCoverUpload = forwardRef<
   HTMLInputElement,
@@ -92,33 +108,10 @@ export const RecipeCoverUpload = forwardRef<
               aria-label="Uploading cover"
             />
           ) : (
-            <Menu>
-              <MenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  shape="square"
-                  startIcon={<CameraIcon size={16} weight="bold" />}
-                  aria-label="Cover photo options"
-                />
-              </MenuTrigger>
-              <MenuContent align="center">
-                <MenuItem
-                  startIcon={<CameraIcon size={14} />}
-                  onSelect={() => internalRef.current?.click()}
-                >
-                  Change cover
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  startIcon={<TrashIcon size={14} />}
-                  onSelect={() => void handleRemoveCover()}
-                  destructive
-                >
-                  Remove cover
-                </MenuItem>
-              </MenuContent>
-            </Menu>
+            <CoverOptions
+              onChange={() => internalRef.current?.click()}
+              onRemove={() => void handleRemoveCover()}
+            />
           )}
         </div>
       )}

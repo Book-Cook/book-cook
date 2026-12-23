@@ -7,8 +7,15 @@ const {
 } = require("stream/web");
 const { TextDecoder, TextEncoder } = require("util");
 
+// Taken now so fake timers can't hold messages back.
+const defer = setTimeout;
+
+// Delivers for real: React schedules renders through a MessageChannel, so a
+// silent one leaves state set after an await off the screen.
 class MessagePort {
-  postMessage() {}
+  postMessage(data) {
+    defer(() => this.other?.onmessage?.({ data }), 0);
+  }
   close() {}
   start() {}
   addEventListener() {}
@@ -19,6 +26,8 @@ class MessageChannel {
   constructor() {
     this.port1 = new MessagePort();
     this.port2 = new MessagePort();
+    this.port1.other = this.port2;
+    this.port2.other = this.port1;
   }
 }
 
@@ -41,13 +50,7 @@ global.BroadcastChannel = class BroadcastChannel {
   removeEventListener() {}
 };
 
-const {
-  fetch,
-  FormData,
-  Headers,
-  Request,
-  Response,
-} = require("undici");
+const { fetch, FormData, Headers, Request, Response } = require("undici");
 
 Object.assign(global, {
   fetch,

@@ -1,17 +1,19 @@
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRouter } from "next/router";
 
 import { RecipePage } from "./RecipePage";
 import type { RecipeViewProps } from "../RecipeView";
 
-import {
-  createRecipe,
-  deleteRecipe,
-  updateRecipe,
-} from "../../clientToServer";
+import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
 import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
 
 jest.mock("next/router", () => ({
@@ -155,11 +157,9 @@ describe("RecipePage autosave", () => {
     });
 
     expect(event.defaultPrevented).toBe(true);
-    expect(updateRecipe).toHaveBeenCalledWith(
-      "abc",
-      expect.anything(),
-      { keepalive: true },
-    );
+    expect(updateRecipe).toHaveBeenCalledWith("abc", expect.anything(), {
+      keepalive: true,
+    });
   });
 
   it("reports a failed save and retries on request", async () => {
@@ -171,7 +171,9 @@ describe("RecipePage autosave", () => {
     await user.click(await screen.findByRole("button", { name: "Edit title" }));
     // The failed save settles outside any act() scope, so wait inside one.
     await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
-    await user.click(screen.getByRole("button", { name: "Save failed · Retry" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save failed · Retry" }),
+    );
 
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(updateRecipe).toHaveBeenCalledTimes(2);
@@ -220,8 +222,10 @@ describe("RecipePage new recipe draft", () => {
 
 const openDeleteDialog = async () => {
   const trigger = await screen.findByRole("button", { name: "Recipe options" });
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete recipe" }));
+  await userEvent.click(trigger);
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Delete recipe" }),
+  );
   return screen.findByText("Delete this recipe?");
 };
 

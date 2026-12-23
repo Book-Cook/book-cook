@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { FileTextIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
 
 import styles from "./AppSidebar.module.css";
-import type { LazyMenuProps } from "./LazyMenuRow";
 import { SidebarItem } from "./SidebarItem";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
-export type NewRecipeMenuProps = LazyMenuProps & {
+import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
+
+export type NewRecipeMenuProps = DeferredMenuProps & {
   onNewRecipe: () => void;
   onImportRecipe: () => void;
   onMenuOpenChange?: (open: boolean) => void;

@@ -9,19 +9,17 @@ import { useQuery } from "@tanstack/react-query";
 import discoverStyles from "./discover.module.css";
 import { fetchPublicRecipes } from "../clientToServer/fetch/fetchPublicRecipes";
 import { Button } from "../components/Button";
-import {
-  Dropdown,
-  DropdownCaret,
-  DropdownContent,
-  DropdownItem,
-  DropdownTrigger,
-  DropdownValue,
-} from "../components/Dropdown";
 import { RecipeCard } from "../components/RecipeCard";
+import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
 import { SearchBox } from "../components/SearchBox";
 import { Text } from "../components/Text";
 import { BodyText, PageTitle } from "../components/Typography";
-import { useDiscoverFilters } from "../hooks/useDiscoverFilters";
+import { sortLabelMap, useDiscoverFilters } from "../hooks/useDiscoverFilters";
+
+const sortOptions = Object.entries(sortLabelMap).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 export default function DiscoverPage() {
   const {
@@ -33,7 +31,6 @@ export default function DiscoverPage() {
     sortDirection,
     setSortDirection,
     handleTagSelect,
-    sortLabelMap,
     availableTags,
   } = useDiscoverFilters();
 
@@ -79,24 +76,12 @@ export default function DiscoverPage() {
         </div>
 
         <div className={discoverStyles.controls}>
-          <Dropdown
+          <RecipeSortDropdown
             value={sortBy}
-            onValueChange={(val) => setSortBy(val)}
-            defaultValue="createdAt"
-          >
-            <DropdownTrigger fullWidth className={discoverStyles.sort}>
-              <DropdownValue placeholder="Sort by">
-                {sortLabelMap[sortBy]}
-              </DropdownValue>
-              <DropdownCaret />
-            </DropdownTrigger>
-            <DropdownContent>
-              <DropdownItem value="createdAt">Newest</DropdownItem>
-              <DropdownItem value="savedCount">Most Saved</DropdownItem>
-              <DropdownItem value="viewCount">Most Viewed</DropdownItem>
-              <DropdownItem value="title">Title</DropdownItem>
-            </DropdownContent>
-          </Dropdown>
+            onValueChange={setSortBy}
+            options={sortOptions}
+            className={discoverStyles.sort}
+          />
 
           <Button
             variant="secondary"
@@ -158,10 +143,7 @@ export default function DiscoverPage() {
       ) : (
         <div className={discoverStyles.grid}>
           {recipes.map((recipe) => (
-            <div
-              key={recipe._id}
-              className={discoverStyles.cardWrapper}
-            >
+            <div key={recipe._id} className={discoverStyles.cardWrapper}>
               <RecipeCard recipe={recipe} />
             </div>
           ))}

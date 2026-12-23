@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  CookingPotIcon,
-  DotsThreeIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { CookingPotIcon, DotsThreeIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
 import type { AutosaveStatus } from "./useRecipeAutosave";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
+
+import { useDeferredMenu } from "../../hooks/useDeferredMenu";
+
+const loadMenu = () =>
+  import("./RecipeOptionsMenu").then((m) => m.RecipeOptionsMenu);
 
 type RecipeTopBarProps = {
   title: string;
@@ -36,6 +36,27 @@ const SaveStatus = ({
     <span className={styles.status} role="status">
       {status === "saving" ? "Saving…" : status === "saved" ? "Saved" : ""}
     </span>
+  );
+};
+
+const RecipeOptions = ({
+  onDelete,
+}: {
+  onDelete: () => void;
+}): React.ReactElement => {
+  const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
+  return Menu ? (
+    <Menu onDelete={onDelete} {...menuProps} />
+  ) : (
+    <button
+      type="button"
+      className={styles.iconButton}
+      aria-label="Recipe options"
+      aria-haspopup="menu"
+      {...triggerProps}
+    >
+      <DotsThreeIcon size={18} weight="bold" />
+    </button>
   );
 };
 
@@ -100,28 +121,7 @@ export const RecipeTopBar = ({
             Cook
           </button>
         )}
-        {onDelete && (
-          <Menu modal={false}>
-            <MenuTrigger asChild>
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label="Recipe options"
-              >
-                <DotsThreeIcon size={18} weight="bold" />
-              </button>
-            </MenuTrigger>
-            <MenuContent align="end" sideOffset={4}>
-              <MenuItem
-                destructive
-                startIcon={<TrashIcon size={16} />}
-                onSelect={onDelete}
-              >
-                Delete recipe
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-        )}
+        {onDelete && <RecipeOptions onDelete={onDelete} />}
       </div>
     </div>
   );

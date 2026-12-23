@@ -146,6 +146,11 @@ const nextConfig = {
   webpack: (config, options) => {
     const { dev, isServer } = options;
 
+    config.module.rules.push({
+      test: /@phosphor-icons[\\/]react[\\/]dist[\\/]defs[\\/].*\.js$/,
+      use: path.resolve(__dirname, "scripts/phosphorWeightsLoader.cjs"),
+    });
+
     if (isServer) {
       // Force synchronous CJS externalization for ESM packages that otherwise become
       // async webpack modules, breaking SSR pre-rendering in Pages Router.
@@ -170,7 +175,6 @@ const nextConfig = {
         // throws "exports is not defined in ES module scope".
         "@radix-ui/react-select",
         "@radix-ui/react-accordion",
-        "cmdk",
         "embla-carousel-react",
         "@dnd-kit/core",
         "@dnd-kit/sortable",

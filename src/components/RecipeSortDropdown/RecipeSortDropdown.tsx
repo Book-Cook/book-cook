@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
@@ -6,60 +5,48 @@ import { RECIPE_SORT_OPTIONS } from "./sortOptions";
 import type { RecipeSortDropdownProps } from "./sortOptions";
 import dropdownStyles from "../Dropdown/Dropdown.module.css";
 
-import { useIdleImport } from "../../hooks/useIdleImport";
+import { useDeferredMenu } from "../../hooks/useDeferredMenu";
 
 const loadSelect = () =>
   import("./RecipeSortSelect").then((m) => m.RecipeSortSelect);
 
 /**
- * The sort control on the recipes page. Radix Select (and its popper) loads
- * when the browser is idle, or as soon as the control is hovered or focused;
- * until then a button with the trigger's markup stands in, and a click or
- * focus on it is replayed once the real select mounts.
+ * The sort control on the recipe lists. Radix Select loads after the first
+ * render; until then a button with the trigger's markup stands in.
  */
 export const RecipeSortDropdown = ({
   value,
   onValueChange,
-}: RecipeSortDropdownProps) => {
-  const [RecipeSortSelect, load] = useIdleImport(loadSelect);
-  const [openOnLoad, setOpenOnLoad] = useState(false);
-  const focusedRef = useRef(false);
+  options = RECIPE_SORT_OPTIONS,
+  className,
+}: RecipeSortDropdownProps): React.ReactElement => {
+  const { Menu, menuProps, triggerProps } = useDeferredMenu(loadSelect);
 
-  if (RecipeSortSelect) {
+  if (Menu) {
     return (
-      <RecipeSortSelect
+      <Menu
         value={value}
         onValueChange={onValueChange}
-        defaultOpen={openOnLoad}
-        autoFocus={focusedRef.current}
+        options={options}
+        className={className}
+        {...menuProps}
       />
     );
   }
 
   const label =
-    RECIPE_SORT_OPTIONS.find((option) => option.value === value)?.label ??
-    value;
+    options.find((option) => option.value === value)?.label ?? value;
 
   return (
     <button
       type="button"
       role="combobox"
+      aria-label="Sort by"
       aria-expanded={false}
       aria-autocomplete="none"
       data-state="closed"
-      className={clsx(dropdownStyles.trigger, dropdownStyles.sizeMd)}
-      onPointerEnter={load}
-      onFocus={() => {
-        focusedRef.current = true;
-        load();
-      }}
-      onBlur={() => {
-        focusedRef.current = false;
-      }}
-      onClick={() => {
-        setOpenOnLoad(true);
-        load();
-      }}
+      className={clsx(dropdownStyles.trigger, dropdownStyles.sizeMd, className)}
+      {...triggerProps}
     >
       <span className={dropdownStyles.value} style={{ pointerEvents: "none" }}>
         {label}
