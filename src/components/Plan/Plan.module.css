@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
@@ -122,6 +122,7 @@
 .days {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* An empty day is as tall as one meal, so meals arriving move nothing. */
@@ -129,26 +130,29 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .dayName {
   display: flex;
+  flex-direction: column;
   flex-shrink: 0;
   align-items: center;
-  width: 60px;
-  height: 44px;
+  justify-content: center;
+  width: 36px;
+  height: 56px;
   margin: 0;
   color: var(--ui-TextLabel);
-  font-size: var(--type-size-sm);
+  font-size: var(--type-size-xs);
   font-weight: var(--type-weight-regular);
-  line-height: 26px;
+  line-height: 16px;
 }
 
 .dayDate {
-  flex-shrink: 0;
-  width: 26px;
-  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  font-size: var(--type-size-md);
+  line-height: 28px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -177,9 +181,71 @@
 }
 
 .entry {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 56px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Dragging: rows make room as the lifted one passes, moved by planDrag. */
+.days[data-dragging] {
+  cursor: grabbing;
+}
+
+.days[data-dragging] :is(.dayName, .addButton, .entry) {
+  transition: transform 200ms var(--ease-out);
+}
+
+.days[data-dragging] .entryMain {
+  pointer-events: none;
+}
+
+.days[data-dragging] .day[data-over] .dayName {
+  color: var(--ui-TextPrimary);
+}
+
+.days[data-dragging] .day[data-over] .addButton,
+.days[data-dragging] .iconButton {
+  opacity: 0;
+}
+
+.entry::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--space-2));
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  background: var(--ui-Canvas);
+  box-shadow: var(--shadow-lg);
+  transition: opacity 150ms var(--ease-out);
+}
+
+.entry > * {
+  position: relative;
+}
+
+.days[data-dragging] .entry[data-lifted] {
+  z-index: 1;
+  will-change: transform;
+  transition: none;
+}
+
+.entry[data-lifted=""]::before {
+  opacity: 1;
+}
+
+.days[data-dragging] .entry[data-lifted="dropping"] {
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days[data-dragging] :is(.dayName, .addButton, .entry),
+  .days[data-dragging] .entry[data-lifted="dropping"] {
+    transition: none;
+  }
 }
 
 .entryMain {
@@ -188,7 +254,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  min-height: 44px;
+  min-height: 56px;
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
@@ -231,7 +297,7 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: 56px;
   margin-left: auto;
   border: none;
   border-radius: var(--radius-md);
@@ -243,6 +309,23 @@
 .day .addButton {
   width: 44px;
   margin-right: calc(-1 * var(--space-3));
+}
+
+.day .iconButton {
+  color: var(--ui-TextCaption);
+}
+
+/* With a mouse the row is quiet until it is pointed at. */
+@media (hover: hover) {
+  .entry .iconButton {
+    opacity: 0;
+  }
+
+  .entry:hover .iconButton,
+  .entry .iconButton:focus-visible,
+  .entry .iconButton[aria-expanded="true"] {
+    opacity: 1;
+  }
 }
 
 /* The whole line of an empty day adds to it. */
@@ -267,12 +350,12 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--ui-TextLabel);
-  font-size: 20px;
+  font-size: 28px;
   line-height: 1;
 }
 
@@ -284,37 +367,52 @@
 
 /* Sheets */
 
-.label {
-  font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-semibold);
-  color: var(--ui-TextLabel);
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--ui-Divider);
 }
 
-.field {
+.size {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.cook {
+  align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 44px;
+  height: var(--control-height-md);
+  border-radius: var(--radius-sm);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
 }
 
-.sheetFooter {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 calc(-1 * var(--space-2));
+.size[data-highlighted] {
+  background: var(--ui-ControlHover);
 }
 
-.sheetFooter > * {
-  height: 44px;
+.size[data-checked] {
+  color: var(--ui-TextPrimary);
+  font-weight: var(--type-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.sheetFooter .remove {
-  color: var(--danger-Text);
+@media (pointer: coarse) {
+  .size {
+    height: 44px;
+  }
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .pickList {
@@ -327,7 +425,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: 52px;
   margin: 0 calc(-1 * var(--space-2));
   padding: var(--space-1) var(--space-2);
   border: none;

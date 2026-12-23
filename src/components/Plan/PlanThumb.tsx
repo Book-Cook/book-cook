@@ -24,8 +24,11 @@ export const PlanThumb = ({
         <Image
           src={image}
           alt=""
-          width={28}
-          height={28}
+          width={40}
+          height={40}
+          draggable={false}
+          // A moved entry is drawn afresh; without this its photo blinks.
+          decoding="sync"
           className={styles.thumbImage}
           unoptimized={!isOwnImage(image)}
           referrerPolicy="no-referrer"
@@ -36,7 +39,7 @@ export const PlanThumb = ({
   }
   return (
     <span className={styles.thumb} aria-hidden="true">
-      {note ? <NoteIcon size={18} /> : emoji}
+      {note ? <NoteIcon size={20} /> : emoji}
     </span>
   );
 };

@@ -74,6 +74,19 @@ it("moves an entry, rewriting both days for this cook only", async () => {
   ]);
 });
 
+it("moves an entry within its day", async () => {
+  const items = ["1", "2", "3"].map((id) => ({ id, note: id }));
+  mockFind.mockReturnValue(found([{ date: "2026-03-02", items }]));
+  const day = "2026-03-02";
+  const { body } = await call({
+    method: "POST",
+    body: { type: "move", from: day, to: day, id: "1", index: 1 },
+  });
+  expect(body.days).toEqual([
+    { date: day, items: [items[1], items[0], items[2]] },
+  ]);
+});
+
 it("refuses to overfill a day", async () => {
   mockFind.mockReturnValue(
     found([

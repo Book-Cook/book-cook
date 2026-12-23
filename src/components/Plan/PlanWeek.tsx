@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUUpLeftIcon,
   CaretLeftIcon,
@@ -25,6 +25,7 @@ import {
 import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
 import { PlanThumb } from "./PlanThumb";
 import { prefetchAround, usePlanRange } from "./usePlan";
+import { usePlanReorder } from "./usePlanReorder";
 import { EarlySlot } from "../EarlySlot";
 import { formatScale } from "../ScaleControl/ScaleControl";
 import { PageTitle } from "../Typography";
@@ -33,6 +34,7 @@ import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadSheets = () => import("./PlanSheets");
+const loadMenu = () => import("./PlanEntryMenu").then((m) => m.PlanEntryMenu);
 
 // The inline script builds the first meals with these.
 const slotClasses = {
@@ -47,26 +49,39 @@ const slotClasses = {
 };
 
 type Open =
-  | { sheet: "add"; date: string }
-  | { sheet: "entry"; date: string; item: PlanItem }
+  | { view: "add"; date: string }
+  | { view: "menu"; date: string; id: string; anchor: HTMLElement }
+  | { view: "move" | "note"; date: string; id: string }
   | null;
+
+const titleOf = (item: PlanItem): string => {
+  if (!isRecipeItem(item)) {
+    return item.note;
+  }
+  return item.recipe
+    ? item.recipe.title || "Untitled Recipe"
+    : "Recipe unavailable";
+};
 
 const Entry = ({
   item,
+  expanded,
   onOptions,
+  onEdit,
 }: {
   item: PlanItem;
-  onOptions: () => void;
+  expanded: boolean;
+  onOptions: (button: HTMLElement) => void;
+  onEdit: () => void;
 }) => {
+  const optionsRef = useRef<HTMLButtonElement>(null);
   const recipe = isRecipeItem(item) ? item : null;
-  const title = recipe
-    ? (recipe.recipe?.title ?? "Recipe unavailable")
-    : (item as { note: string }).note;
+  const title = titleOf(item);
   const main = (
     <>
       {recipe && <PlanThumb recipe={recipe.recipe} />}
       <span className={styles.entryTitle} data-muted={!recipe || undefined}>
-        {title || "Untitled Recipe"}
+        {title}
       </span>
       {recipe && recipe.scale !== 1 && (
         <span className={styles.scaleBadge}>{formatScale(recipe.scale)}</span>
@@ -74,21 +89,38 @@ const Entry = ({
     </>
   );
   return (
-    <li className={styles.entry}>
+    <li className={styles.entry} data-id={item.id}>
       {recipe?.recipe ? (
-        <Link href={`/recipes/${recipe.recipeId}`} className={styles.entryMain}>
+        <Link
+          href={`/recipes/${recipe.recipeId}`}
+          className={styles.entryMain}
+          draggable={false}
+        >
           {main}
         </Link>
       ) : (
-        <button type="button" className={styles.entryMain} onClick={onOptions}>
+        <button
+          type="button"
+          className={styles.entryMain}
+          onClick={() =>
+            recipe
+              ? optionsRef.current && onOptions(optionsRef.current)
+              : onEdit()
+          }
+        >
           {main}
         </button>
       )}
       <button
+        ref={optionsRef}
         type="button"
         className={styles.iconButton}
         aria-label={`Options for ${title}`}
-        onClick={onOptions}
+        aria-haspopup="menu"
+        aria-expanded={expanded}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        data-no-drag
+        onClick={(event) => onOptions(event.currentTarget)}
       >
         <DotsThreeIcon size={18} />
       </button>
@@ -116,10 +148,24 @@ export const PlanWeek = () => {
   );
   const [open, setOpen] = useState<Open>(null);
   const [sheets, requestSheets] = useIdleImport(loadSheets);
+  const [EntryMenu, requestMenu] = useIdleImport(loadMenu);
   const show = (next: Open): void => {
-    requestSheets();
+    if (next?.view === "menu") {
+      requestMenu();
+    } else {
+      requestSheets();
+    }
     setOpen(next);
   };
+  const close = () => setOpen(null);
+  const reorder = usePlanReorder(days, data);
+  // Looked up afresh, so a size picked in the menu shows there too.
+  const opened =
+    open && open.view !== "add"
+      ? data
+          ?.find(({ date }) => date === open.date)
+          ?.items.find(({ id }) => id === open.id)
+      : undefined;
   // The page's HTML is made at build time, so its dates belong to that week.
   const hydrated = useHydrated();
   const [openedHere] = useState(!hydrated);
@@ -210,7 +256,13 @@ export const PlanWeek = () => {
       ) : (
         <>
           {slot && <EarlySlot className={styles.days} classes={slotClasses} />}
-          <div className={styles.days} aria-busy={isPending}>
+          <div
+            ref={reorder.ref}
+            className={styles.days}
+            aria-busy={isPending}
+            // Moves the focused entry; the entries hold the controls.
+            onKeyDown={reorder.onKeyDown}
+          >
             {days.map((date, index) => {
               const items = data?.find((day) => day.date === date)?.items ?? [];
               const isToday = hydrated && date === now;
@@ -218,6 +270,7 @@ export const PlanWeek = () => {
                 <section
                   key={index}
                   className={styles.day}
+                  data-date={date}
                   data-today={isToday || undefined}
                   data-empty={data && items.length === 0 ? true : undefined}
                   data-past={(hydrated && date < now) || undefined}
@@ -244,7 +297,15 @@ export const PlanWeek = () => {
                         <Entry
                           key={item.id}
                           item={item}
-                          onOptions={() => show({ sheet: "entry", date, item })}
+                          expanded={
+                            open?.view === "menu" && open.id === item.id
+                          }
+                          onOptions={(anchor) =>
+                            show({ view: "menu", date, id: item.id, anchor })
+                          }
+                          onEdit={() =>
+                            show({ view: "note", date, id: item.id })
+                          }
                         />
                       ))}
                     </ul>
@@ -254,9 +315,9 @@ export const PlanWeek = () => {
                       className={styles.addButton}
                       aria-label={`Add to ${formatDay(date, { weekday: "long" })}`}
                       disabled={isPending}
-                      onClick={() => show({ sheet: "add", date })}
+                      onClick={() => show({ view: "add", date })}
                     >
-                      <PlusIcon size={16} />
+                      <PlusIcon size={18} />
                     </button>
                   )}
                 </section>
@@ -266,17 +327,36 @@ export const PlanWeek = () => {
         </>
       )}
 
-      {sheets && open?.sheet === "add" && (
-        <sheets.AddToDaySheet date={open.date} onClose={() => setOpen(null)} />
+      <div className={styles.announcement} role="status">
+        {reorder.announcement}
+      </div>
+
+      {EntryMenu && open?.view === "menu" && opened && (
+        <EntryMenu
+          open
+          anchor={open.anchor}
+          date={open.date}
+          item={opened}
+          onEdit={() => show({ ...open, view: "note" })}
+          onMove={() => show({ ...open, view: "move" })}
+          onAdd={() => show({ view: "add", date: open.date })}
+          onClose={() => setOpen((now) => (now?.view === "menu" ? null : now))}
+        />
       )}
-      {sheets && open?.sheet === "entry" && (
-        <sheets.EntrySheet
-          item={open.item}
+      {sheets && open?.view === "add" && (
+        <sheets.AddToDaySheet date={open.date} onClose={close} />
+      )}
+      {sheets && open?.view === "move" && opened && (
+        <sheets.MoveSheet
+          title={titleOf(opened)}
           date={open.date}
           anchor={week}
-          onAdd={() => show({ sheet: "add", date: open.date })}
-          onClose={() => setOpen(null)}
+          onMove={(to) => reorder.move(open.id, open.date, to)}
+          onClose={close}
         />
+      )}
+      {sheets && open?.view === "note" && opened && !isRecipeItem(opened) && (
+        <sheets.NoteSheet item={opened} date={open.date} onClose={close} />
       )}
     </div>
   );
