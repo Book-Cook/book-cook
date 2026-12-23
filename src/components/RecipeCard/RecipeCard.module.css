@@ -34,6 +34,11 @@
   cursor: pointer;
 }
 
+/* Cards drawn before React loads are links. */
+.link {
+  text-decoration: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .interactive:hover {
     border-color: var(--ui-ControlBorder);
@@ -79,7 +84,6 @@
   align-items: center;
   justify-content: center;
 }
-
 
 .mediaImage {
   object-fit: cover;

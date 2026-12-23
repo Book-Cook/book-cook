@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 
+import { RecipeEarlySlot } from "./RecipeEarlySlot";
 import { RecipeTopBar } from "./RecipeTopBar";
 import type { RecipeFields } from "./useRecipeAutosave";
 import { useRecipeAutosave } from "./useRecipeAutosave";
@@ -17,6 +18,7 @@ import {
   removeRecipeText,
   storeRecipeText,
 } from "../../clientToServer/fetch/recipeTexts";
+import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
@@ -322,15 +324,24 @@ export const RecipePage = () => {
     [],
   );
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isPending, error } = useQuery({
     ...recipeQueryOptions(queryClient, routeId),
     enabled: Boolean(routeId) && !isDraft,
   });
 
+  const hydrated = useHydrated();
+  const [openedHere] = useState(!hydrated);
+
   // The route is statically optimised, so the id only arrives once the
-  // router is ready; until then there is no recipe to load.
-  if (!router.isReady || (isLoading && !isDraft)) {
-    return <LoadingScreen />;
+  // router is ready; until then there is no recipe to load. Not `isLoading`,
+  // which is false while the saved cache is restored.
+  if (!router.isReady || (isPending && !isDraft)) {
+    return (
+      <>
+        {openedHere && <RecipeEarlySlot />}
+        <LoadingScreen />
+      </>
+    );
   }
   if (!isDraft && (error || !data)) {
     return <ErrorScreen />;
