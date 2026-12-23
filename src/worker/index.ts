@@ -92,8 +92,8 @@ self.addEventListener("push", (event) => {
       body: message.body,
       tag: message.tag,
       data: { path: message.path ?? "/recipes" },
-      icon: "/icons/web-app-manifest-192x192.png",
-      badge: "/icons/web-app-manifest-192x192.png",
+      icon: "/icons/book-cook-192.png",
+      badge: "/icons/badge-96.png",
       // Stays up until the cook deals with it.
       requireInteraction: true,
       // Not in TypeScript's lib yet; ignored where unsupported.

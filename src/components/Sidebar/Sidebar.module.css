@@ -66,7 +66,7 @@
 .logoLink {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   min-width: 0;
   padding: 4px;
   margin-left: -4px;
@@ -99,32 +99,6 @@
 
 .logoIconBtn:hover {
   background: var(--ui-ControlHover);
-}
-
-.logoIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--brand-OnPrimary) 18%, transparent),
-      transparent
-    ),
-    var(--brand-Primary);
-  color: var(--brand-OnPrimary);
-  border-radius: var(--radius-sm);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--brand-Pressed) 60%, transparent),
-    var(--shadow-xs);
-  flex-shrink: 0;
-}
-
-.logoIcon svg {
-  width: 13px;
-  height: 13px;
 }
 
 .logoText {
@@ -175,7 +149,8 @@
 
 /* Before hydration the stored preference, applied to <html> by a pre-paint
    script, decides the width, so the sidebar never jumps on load. */
-:global(html[data-sidebar="collapsed"]) .sidebar[data-sidebar-hydrated="false"] {
+:global(html[data-sidebar="collapsed"])
+  .sidebar[data-sidebar-hydrated="false"] {
   width: var(--sidebar-collapsed-width, 52px);
   min-width: var(--sidebar-collapsed-width, 52px);
   max-width: var(--sidebar-collapsed-width, 52px);

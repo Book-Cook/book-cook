@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
-import { BookOpenIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 import Link from "next/link";
 
@@ -8,6 +8,7 @@ import styles from "./Sidebar.module.css";
 import type { SidebarProps } from "./Sidebar.types";
 import { SidebarContext } from "./SidebarContext";
 import { SidebarItem } from "./SidebarItem";
+import { BookCookMark } from "../BookCookMark";
 
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
@@ -89,18 +90,14 @@ export const Sidebar = ({
               onClick={handleToggle}
               aria-label="Expand sidebar"
             >
-              <span className={styles.logoIcon}>
-                <BookOpenIcon size={16} weight="fill" />
-              </span>
+              <BookCookMark size={22} />
             </button>
           ) : (
             // The sidebar only renders for signed-in users, and `/` redirects
             // them straight back to `/recipes`, so prefetching the landing page
             // downloads a route this user can never land on.
             <Link href="/" prefetch={false} className={styles.logoLink}>
-              <span className={styles.logoIcon}>
-                <BookOpenIcon size={16} weight="fill" />
-              </span>
+              <BookCookMark size={22} />
               <span className={styles.logoText} data-sidebar-collapsible="true">
                 Book Cook
               </span>

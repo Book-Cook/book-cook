@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { BookOpenIcon, ListIcon, XIcon } from "@phosphor-icons/react";
+import { ListIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
 import styles from "./AppShell.module.css";
+import { BookCookMark } from "../BookCookMark";
 import { AppSidebar } from "../Sidebar";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
@@ -127,9 +128,7 @@ export const AppShell = ({ children }: AppShellProps) => {
           {drawerOpen ? <XIcon size={20} /> : <ListIcon size={20} />}
         </button>
         <Link href="/recipes" className={styles.mobileLogo}>
-          <span className={styles.mobileLogoIcon}>
-            <BookOpenIcon size={14} weight="fill" />
-          </span>
+          <BookCookMark size={24} />
           <span className={styles.mobileLogoText}>Book Cook</span>
         </Link>
         {/* Mirrors the menu button so the logo stays centred */}

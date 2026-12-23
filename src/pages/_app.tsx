@@ -55,11 +55,9 @@ export default function App(props: AppProps): React.ReactElement {
       <Head>
         <title>Book Cook</title>
         <meta name="title" content="Book Cook" />
-        <meta name="description" content="A site for storing recipes." />
-        <link
-          rel="icon"
-          type="image/svg+xml"
-          href="/image/Book-Cook-Logo.svg"
+        <meta
+          name="description"
+          content="Save recipes, plan meals, and cook step by step."
         />
         <style>{`:root { --font-inter: ${inter.style.fontFamily}; }`}</style>
       </Head>
