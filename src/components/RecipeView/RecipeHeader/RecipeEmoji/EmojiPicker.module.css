@@ -1,0 +1,212 @@
+.popover {
+  z-index: 200;
+  width: 364px;
+  height: min(400px, var(--radix-popover-content-available-height));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--ui-Canvas);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: popIn 140ms var(--ease-out);
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}
+
+/* A fixed height, so filtering never resizes the sheet under the thumb. */
+.sheet {
+  height: 68dvh;
+  margin: 0 calc(var(--space-5) * -1) calc(var(--space-5) * -1);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--ui-TextPrimary);
+  font-family: var(--font-sans);
+}
+
+.search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--ui-Divider);
+  color: var(--ui-TextCaption);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+  letter-spacing: var(--type-tracking-snug);
+}
+
+.input::placeholder {
+  color: var(--ui-TextCaption);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-2) var(--space-2);
+  /* Keeps the highlighted row clear of the sticky label. */
+  scroll-padding: 32px 0 var(--space-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-ControlBorder) transparent;
+}
+
+.label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-3) var(--space-2) 6px;
+  background: var(--ui-Canvas);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-2xs);
+  font-weight: var(--type-weight-medium);
+  line-height: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--emoji-columns), 1fr);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option[aria-selected="true"] {
+  background: var(--brand-Subtle);
+}
+
+.option:active {
+  background: var(--ui-ControlPressed);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-12) var(--space-4);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.empty span {
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+}
+
+.preview {
+  display: none;
+}
+
+/* The highlight and its name follow a mouse or keyboard, not a thumb. */
+@media (pointer: fine) {
+  .option[data-active] {
+    background: var(--ui-ControlHover);
+  }
+
+  .option[data-active][aria-selected="true"] {
+    background: var(--brand-SubtleHover);
+  }
+
+  .preview {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    height: 40px;
+    padding: 0 var(--space-3) 0 var(--space-4);
+    border-top: 1px solid var(--ui-Divider);
+  }
+}
+
+.previewEmoji {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.previewName {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextLabel);
+  font-family: inherit;
+  font-size: var(--type-size-2xs);
+}
+
+@media (pointer: coarse) {
+  .search {
+    height: 48px;
+    padding: 0 var(--space-5);
+  }
+
+  /* Below 16px iOS Safari zooms the page when the input gains focus. */
+  .input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .scroll {
+    padding: 0 var(--space-3) var(--space-4);
+  }
+
+  .option {
+    height: 50px;
+    font-size: 30px;
+  }
+}

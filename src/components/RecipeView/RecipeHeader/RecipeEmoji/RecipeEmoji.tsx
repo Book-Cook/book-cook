@@ -1,154 +1,56 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { clsx } from "clsx";
 
 import styles from "./RecipeEmoji.module.css";
 import type { RecipeEmojiProps } from "./RecipeEmoji.types";
 
-const FOOD_EMOJIS = [
-  "🍕",
-  "🍔",
-  "🌮",
-  "🌯",
-  "🥗",
-  "🍜",
-  "🍝",
-  "🍲",
-  "🍛",
-  "🍣",
-  "🍱",
-  "🥘",
-  "🫕",
-  "🥙",
-  "🧆",
-  "🥚",
-  "🍳",
-  "🧇",
-  "🥞",
-  "🧈",
-  "🍞",
-  "🥐",
-  "🥨",
-  "🥯",
-  "🧀",
-  "🥦",
-  "🥕",
-  "🌽",
-  "🫑",
-  "🍅",
-  "🥑",
-  "🫐",
-  "🍓",
-  "🍇",
-  "🍊",
-  "🍋",
-  "🍎",
-  "🍐",
-  "🍑",
-  "🍒",
-  "🍰",
-  "🎂",
-  "🧁",
-  "🍩",
-  "🍪",
-  "🍫",
-  "🍬",
-  "🍭",
-  "🍦",
-  "🍨",
-  "☕",
-  "🧃",
-  "🍵",
-  "🧋",
-  "🍺",
-  "🍷",
-  "🥂",
-  "🫖",
-  "🥤",
-  "🍹",
-  "🥩",
-  "🍗",
-  "🍖",
-  "🌭",
-  "🥓",
-  "🦀",
-  "🦞",
-  "🦐",
-  "🦑",
-  "🍤",
-  "🫙",
-  "🥫",
-  "🧂",
-  "🫒",
-  "🌶️",
-  "🧄",
-  "🧅",
-  "🥜",
-  "🫘",
-  "🌰",
-];
+import { useIdleImport } from "../../../../hooks/useIdleImport";
 
+const loadPopup = () => import("./EmojiPopup").then((m) => m.EmojiPopup);
+
+/** The recipe's emoji, which opens a picker to change it. */
 export const RecipeEmoji = ({
   emoji,
+  getTitle,
   onEmojiChange,
-}: RecipeEmojiProps) => {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+}: RecipeEmojiProps): React.ReactElement => {
+  // The title as it was on opening; null while closed.
+  const [openTitle, setOpenTitle] = useState<string | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [Popup, preload] = useIdleImport(loadPopup);
+  const isOpen = openTitle !== null;
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const handler = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  if (!onEmojiChange) {
-    return (
-      <div className={styles.emoji} aria-hidden="true">
-        {emoji}
-      </div>
-    );
-  }
+  const close = (): void => setOpenTitle(null);
 
   return (
-    <div ref={containerRef} className={styles.pickerRoot}>
+    <>
       <button
-        className={clsx(styles.emoji, styles.emojiBtn)}
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Change emoji"
+        ref={buttonRef}
         type="button"
-        title="Change emoji"
+        className={clsx(styles.emoji, styles.button)}
+        aria-label="Change emoji"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        onPointerEnter={preload}
+        onClick={() => {
+          preload();
+          setOpenTitle(isOpen ? null : getTitle());
+        }}
       >
         {emoji}
       </button>
-      {open && (
-        <div className={styles.picker}>
-          {FOOD_EMOJIS.map((e) => (
-            <button
-              key={e}
-              type="button"
-              className={clsx(
-                styles.pickerItem,
-                e === emoji && styles.pickerItemActive,
-              )}
-              onClick={() => {
-                onEmojiChange(e);
-                setOpen(false);
-              }}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
+      {isOpen && Popup && (
+        <Popup
+          anchorRef={buttonRef}
+          selected={emoji}
+          title={openTitle}
+          onClose={close}
+          onPick={(next) => {
+            onEmojiChange(next);
+            close();
+          }}
+        />
       )}
-    </div>
+    </>
   );
 };

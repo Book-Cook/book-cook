@@ -1,88 +1,46 @@
 .emoji {
-  width: 80px;
-  height: 80px;
-  color: var(--ui-TextPrimary);
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 96px;
+  height: 96px;
+  /* The hover surface extends past the emoji, which stays on the text edge. */
+  margin: -8px;
+  color: var(--ui-TextPrimary);
   font-size: 78px;
   line-height: 1;
-  position: relative;
 }
 
-.emojiBtn {
-  cursor: pointer;
-  background: none;
-  border: none;
+.button {
   padding: 0;
-  border-radius: var(--radius-lg);
-  transition:
-    transform 200ms var(--ease-out),
-    background-color var(--motion-fast);
-}
-
-.emojiBtn:hover {
-  transform: scale(1.04);
-}
-
-.emojiBtn:focus-visible {
-  outline: 2px solid var(--focus-Ring);
-  outline-offset: 4px;
-}
-
-.pickerRoot {
-  position: relative;
-  display: inline-flex;
-}
-
-.picker {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  left: 0;
-  z-index: 100;
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 2px;
-  padding: var(--space-2);
-  background: var(--ui-Canvas);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  width: 320px;
-}
-
-.pickerItem {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: 20px;
   border: none;
+  border-radius: var(--radius-xl);
   background: none;
-  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--motion-fast);
-  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--motion-default);
 }
 
-.pickerItem:hover {
+.button[aria-expanded="true"],
+.button:active {
   background: var(--ui-ControlHover);
 }
 
-.pickerItemActive {
-  background: var(--brand-Subtle);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-Primary) 35%, transparent);
+@media (hover: hover) {
+  .button:hover {
+    background: var(--ui-ControlHover);
+  }
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 0;
 }
 
 @media (max-width: 720px) {
   .emoji {
-    width: 64px;
-    height: 64px;
+    width: 80px;
+    height: 80px;
     font-size: 56px;
-  }
-
-  .picker {
-    grid-template-columns: repeat(8, 1fr);
-    width: 260px;
   }
 }
