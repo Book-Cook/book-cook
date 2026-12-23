@@ -14,7 +14,7 @@ const enablePWA = process.env.DISABLE_PWA !== "true";
 // build it belongs to, so the installed app opens without the network. Every
 // recipe shares one page, saved under the address of a new recipe.
 const RECIPE_SHELL = "/recipes/new";
-const SHELL_ASSETS = [
+const PAGE_SHELLS = [
   "/recipes",
   RECIPE_SHELL,
   "/plan",
@@ -22,8 +22,6 @@ const SHELL_ASSETS = [
   "/import",
   "/newRecipe",
   "/settings",
-  // The header references this SVG even on the first offline launch.
-  "/icons/favicon.svg",
 ];
 const shellRevision = randomUUID();
 
@@ -49,7 +47,7 @@ const withPWA = enablePWA
         // A new version deletes the old one's files, which an open page may
         // still need. src/worker switches over between page loads instead.
         skipWaiting: false,
-        additionalManifestEntries: SHELL_ASSETS.map((url) => ({
+        additionalManifestEntries: PAGE_SHELLS.map((url) => ({
           url,
           revision: shellRevision,
         })),
