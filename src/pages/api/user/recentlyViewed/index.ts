@@ -67,8 +67,8 @@ export default async function handler(req: any, res: any) {
         .filter((recipe: any) => recipe) // remove any null/undefined
         .reverse();
 
-      // Add caching headers for better performance
-      res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=180");
+      // Per-user: a shared cache could hand it to someone else
+      res.setHeader("Cache-Control", "private, no-cache");
       res.status(200).json(orderedRecipes);
     }
   } catch (error) {

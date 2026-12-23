@@ -90,6 +90,22 @@ const withPWA = enablePWA
             },
           },
           {
+            // Covers and imported photos, straight from their own host. A
+            // pattern only matches other hosts from the start of the address,
+            // so the extension rule below never applied to them.
+            urlPattern: ({ request, sameOrigin }) =>
+              !sameOrigin && request.destination === "image",
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "recipe-photos",
+              expiration: {
+                maxEntries: 40,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
+          {
             urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,
             handler: "CacheFirst",
             options: {

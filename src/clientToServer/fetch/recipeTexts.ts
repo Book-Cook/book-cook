@@ -1,26 +1,34 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { fetchJson } from "src/utils";
-import type { RecipesResponse } from "./fetchAllRecipes";
+import {
+  type RecipesPageParams,
+  type RecipesResponse,
+  sortConfigOf,
+} from "./fetchAllRecipes";
 import { fetchRecipe } from "./fetchRecipe";
 import type { Recipe } from "../types";
 
 const RECIPES_PER_REQUEST = 100;
-const MAX_REQUESTS = 3;
+const MAX_REQUESTS = 10;
+
+const fetchTextsFrom = (request: number): Promise<RecipesResponse> =>
+  fetchJson<RecipesResponse>(
+    `/api/recipes?include=data&offset=${request * RECIPES_PER_REQUEST}&limit=${RECIPES_PER_REQUEST}`,
+  );
 
 const fetchRecipeTexts = async (): Promise<Recipe[]> => {
-  const all: Recipe[] = [];
-  for (let request = 0; request < MAX_REQUESTS; request++) {
-    const offset = request * RECIPES_PER_REQUEST;
-    const { recipes, hasMore } = await fetchJson<RecipesResponse>(
-      `/api/recipes?include=data&offset=${offset}&limit=${RECIPES_PER_REQUEST}`,
-    );
-    all.push(...recipes);
-    if (!hasMore) {
-      break;
-    }
-  }
-  return all;
+  const first = await fetchTextsFrom(0);
+  const requests = Math.min(
+    Math.ceil(first.totalCount / RECIPES_PER_REQUEST),
+    MAX_REQUESTS,
+  );
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(requests - 1, 0) }, (_, index) =>
+      fetchTextsFrom(index + 1),
+    ),
+  );
+  return [first, ...rest].flatMap(({ recipes }) => recipes);
 };
 
 /**
@@ -30,6 +38,68 @@ const fetchRecipeTexts = async (): Promise<Recipe[]> => {
 export const recipeTextsQueryOptions = {
   queryKey: ["recipeTexts"],
   queryFn: fetchRecipeTexts,
+};
+
+const compare = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
+/**
+ * A page of the recipe list worked out on the device, with the same matching
+ * and order as GET /api/recipes. Undefined when the device may not have every
+ * recipe.
+ */
+export const recipesPageOnDevice = (
+  recipes: Recipe[] | undefined,
+  { search, sort, tags, page, pageSize }: RecipesPageParams,
+): RecipesResponse | undefined => {
+  if (
+    !recipes ||
+    pageSize < 1 ||
+    recipes.length >= MAX_REQUESTS * RECIPES_PER_REQUEST
+  ) {
+    return undefined;
+  }
+  const text = search.trim().toLowerCase();
+  const { property, direction } = sortConfigOf(sort);
+  const sign = direction === "asc" ? 1 : -1;
+  const matches = recipes
+    .filter(
+      (recipe) =>
+        (recipe.title ?? "").toLowerCase().includes(text) &&
+        tags.every((tag) => recipe.tags?.includes(tag)),
+    )
+    .sort((a, b) => sign * compare(a[property] ?? "", b[property] ?? ""));
+  const start = (page - 1) * pageSize;
+  return {
+    recipes: matches.slice(start, start + pageSize),
+    totalCount: matches.length,
+    hasMore: start + pageSize < matches.length,
+  };
+};
+
+/** Keeps the downloaded recipes in step with a save, without a refetch. */
+export const storeRecipeText = (
+  queryClient: QueryClient,
+  recipe: Recipe,
+): void => {
+  queryClient.setQueryData<Recipe[]>(recipeTextsQueryOptions.queryKey, (old) =>
+    old?.some(({ _id }) => _id === recipe._id)
+      ? old.map((one) => (one._id === recipe._id ? recipe : one))
+      : old && [recipe, ...old],
+  );
+};
+
+export const removeRecipeText = (
+  queryClient: QueryClient,
+  recipeId: string,
+): void => {
+  queryClient.setQueryData<Recipe[]>(recipeTextsQueryOptions.queryKey, (old) =>
+    old?.filter(({ _id }) => _id !== recipeId),
+  );
 };
 
 /** The recipe as last downloaded in bulk, if this device has it. */

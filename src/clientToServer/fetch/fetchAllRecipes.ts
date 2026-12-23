@@ -8,7 +8,12 @@ const sortOptions = {
   dateOldest: { property: "createdAt", direction: "asc" },
   ascTitle: { property: "title", direction: "asc" },
   descTitle: { property: "title", direction: "desc" },
-};
+} as const;
+
+export const sortConfigOf = (
+  sort: string,
+): (typeof sortOptions)[keyof typeof sortOptions] =>
+  sortOptions[sort as keyof typeof sortOptions] ?? sortOptions.dateNewest;
 
 export interface RecipesResponse {
   recipes: Recipe[];
@@ -44,8 +49,7 @@ export const buildRecipesUrl = ({
   offset = 0,
   limit = 20,
 }: FetchRecipesParams): string => {
-  const sortConfig =
-    sortOptions[orderBy as keyof typeof sortOptions] || sortOptions.dateNewest;
+  const sortConfig = sortConfigOf(orderBy);
 
   let url = `/api/recipes?search=${encodeURIComponent(searchBoxValue)}&sortProperty=${encodeURIComponent(
     sortConfig.property,
