@@ -2,6 +2,7 @@ import { EARLY_FETCH_GLOBAL } from "./earlyFetch";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
+import { planEarlyPaintScript } from "../components/Plan/planEarlyPaint";
 import {
   RECIPE_CARD_MIN_WIDTH,
   RECIPE_GRID_GAP,
@@ -25,7 +26,8 @@ const firstPageUrlPrefix = buildRecipesUrl({
  * scripts wait for stylesheets, so the measured width is the laid-out one.
  *
  * On a recipe page it requests that recipe instead, and on the plan this week
- * (Monday first, as `weekStartOf`). Signed-out visitors are skipped everywhere: `SessionSync` clears the query cache for them, which
+ * (Monday first, as `weekStartOf`), which it also draws. Signed-out visitors
+ * are skipped everywhere: `SessionSync` clears the query cache for them, which
  * would throw the early response away and fetch it twice.
  */
 export const recipesEarlyFetchScript = `
@@ -50,10 +52,12 @@ export const recipesEarlyFetchScript = `
       };
       var week = { start: iso(0), end: iso(6) };
       var planUrl = '/api/meal-plans?start=' + week.start + '&end=' + week.end;
+      var planResponse = fetch(planUrl);
+      planResponse.catch(function(){});
       var plan = {};
-      plan[planUrl] = fetch(planUrl);
-      plan[planUrl].catch(function(){});
+      plan[planUrl] = planResponse;
       window.${EARLY_FETCH_GLOBAL} = { startedAt: performance.now(), responses: plan, planWeek: week };
+      ${planEarlyPaintScript}
       return;
     }
     if (location.pathname !== '/recipes') return;

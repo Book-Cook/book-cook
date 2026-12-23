@@ -7,6 +7,10 @@ import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
 import { planQueryOptions } from "../components/Plan/planApi";
 import { today, weekStartOf } from "../components/Plan/planDates";
 import {
+  PLAN_SLOT_ATTRIBUTE,
+  PLAN_SNAPSHOT_KEY,
+} from "../components/Plan/planEarlyPaint";
+import {
   getFullRowPageSize,
   getRecipeGridColumnCount,
   RECIPE_LIST_ATTRIBUTE,
@@ -91,6 +95,32 @@ describe("recipesEarlyFetchScript", () => {
 
     await planQueryOptions(start, end).queryFn();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws the week as last seen, then as the server replies", async () => {
+    const start = weekStartOf(today());
+    const week = (title: string) => [
+      {
+        date: start,
+        items: [{ id: "a", recipeId: "r", scale: 1, recipe: { title } }],
+      },
+    ];
+    localStorage.setItem(
+      PLAN_SNAPSHOT_KEY,
+      JSON.stringify({ start, days: week("Old soup") }),
+    );
+    const reply = jsonResponse({ days: week("<b>New soup</b>") });
+    fetchMock.mockResolvedValue({ ...reply, clone: () => reply });
+    document.body.innerHTML = `<div ${PLAN_SLOT_ATTRIBUTE}="{}"></div><div>${"<section><h2>Mon<span></span></h2><button></button></section>".repeat(7)}</div>`;
+    const slot = document.body.firstElementChild;
+    window.history.pushState({}, "", "/plan");
+
+    runScript(1100);
+    expect(slot?.querySelector("a")?.textContent).toContain("Old soup");
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(slot?.querySelectorAll("a")).toHaveLength(1);
+    expect(slot?.querySelector("a")?.textContent).toContain("<b>New soup</b>");
   });
 
   it.each(["/recipes", "/plan", "/recipes/6b283439fc3981e32af5fc63"])(
