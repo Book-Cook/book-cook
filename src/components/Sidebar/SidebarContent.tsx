@@ -1,12 +1,8 @@
 import * as React from "react";
-import {
-  CalendarBlankIcon,
-  CookingPotIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
 import { LazyMenuRow } from "./LazyMenuRow";
+import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 
 type SidebarContentProps = {
@@ -24,8 +20,8 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/recipes", label: "Recipes", icon: <CookingPotIcon size={18} /> },
-  { href: "/plan", label: "Plan", icon: <CalendarBlankIcon size={18} /> },
+  { href: "/recipes", label: "Recipes", icon: <SidebarIcon name="recipes" /> },
+  { href: "/plan", label: "Plan", icon: <SidebarIcon name="plan" /> },
 ];
 
 const loadNewRecipeMenu = () =>
@@ -44,7 +40,7 @@ export const SidebarContent = ({
       <LazyMenuRow
         loader={loadNewRecipeMenu}
         menuProps={{ onNewRecipe, onImportRecipe, onMenuOpenChange }}
-        icon={<PlusIcon size={18} />}
+        icon={<SidebarIcon name="newRecipe" />}
         label="New recipe"
       />
       {NAV_ITEMS.map((item) => (

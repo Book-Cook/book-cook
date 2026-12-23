@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 import Link from "next/link";
 
 import styles from "./Sidebar.module.css";
 import type { SidebarProps } from "./Sidebar.types";
 import { SidebarContext } from "./SidebarContext";
+import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 import { BookCookMark } from "../BookCookMark";
 
@@ -105,7 +105,7 @@ export const Sidebar = ({
           )}
           {showToggle && !collapsed && (
             <SidebarItem
-              icon={<SidebarSimpleIcon size={18} />}
+              icon={<SidebarIcon name="collapse" />}
               label="Collapse sidebar"
               iconOnly
               onClick={handleToggle}
