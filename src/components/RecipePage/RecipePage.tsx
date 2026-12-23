@@ -5,22 +5,19 @@ import { useRouter } from "next/router";
 import { RecipeTopBar } from "./RecipeTopBar";
 import type { RecipeFields } from "./useRecipeAutosave";
 import { useRecipeAutosave } from "./useRecipeAutosave";
-import { ConfirmDialog } from "../ConfirmDialog";
 import { LoadingScreen, ErrorScreen } from "../FallbackScreens";
 import { RecipeView } from "../RecipeView";
 import type { Recipe } from "../RecipeView";
 import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
-import {
-  createRecipe,
-  deleteRecipe,
-  updateRecipe,
-} from "../../clientToServer";
+import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
+const loadConfirmDialog = () =>
+  import("../ConfirmDialog").then((m) => m.ConfirmDialog);
 const loadAddToPlan = () =>
   import("../Plan/AddToPlanSheet").then((m) => m.AddToPlanSheet);
 
@@ -81,6 +78,8 @@ function RecipeDocument({
     tags: initial.tags ?? [],
   });
   const editorRef = useRef<RecipeEditorHandle | null>(null);
+  const [ConfirmDialog, preloadConfirmDialog] =
+    useIdleImport(loadConfirmDialog);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const read = useCallback(
@@ -209,6 +208,11 @@ function RecipeDocument({
     [schedule],
   );
 
+  const askToDelete = (): void => {
+    preloadConfirmDialog();
+    setIsDeleteDialogOpen(true);
+  };
+
   const { mutate: removeRecipe, isError: deleteFailed } = useMutation({
     mutationFn: (recipeId: string) => deleteRecipe(recipeId),
     onMutate: autosave.stop,
@@ -227,7 +231,7 @@ function RecipeDocument({
         status={autosave.status}
         onRetry={() => void autosave.flush()}
         onCook={savedId ? startCooking : undefined}
-        onDelete={savedId ? () => setIsDeleteDialogOpen(true) : undefined}
+        onDelete={savedId ? askToDelete : undefined}
         deleteFailed={deleteFailed}
       />
       <RecipeView
@@ -259,21 +263,23 @@ function RecipeDocument({
           onClose={() => setPlanning(false)}
         />
       )}
-      <ConfirmDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-        title="Delete this recipe?"
-        description="This permanently removes the recipe. It cannot be undone."
-        confirmLabel="Delete recipe"
-        cancelLabel="Keep recipe"
-        onConfirm={() => {
-          setIsDeleteDialogOpen(false);
-          if (savedId) {
-            removeRecipe(savedId);
-          }
-        }}
-        onCancel={() => setIsDeleteDialogOpen(false)}
-      />
+      {ConfirmDialog && (
+        <ConfirmDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          title="Delete this recipe?"
+          description="This permanently removes the recipe. It cannot be undone."
+          confirmLabel="Delete recipe"
+          cancelLabel="Keep recipe"
+          onConfirm={() => {
+            setIsDeleteDialogOpen(false);
+            if (savedId) {
+              removeRecipe(savedId);
+            }
+          }}
+          onCancel={() => setIsDeleteDialogOpen(false)}
+        />
+      )}
     </>
   );
 }

@@ -3,14 +3,14 @@ import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
 import styles from "./AppSidebar.module.css";
-import type { LazyMenuProps } from "./LazyMenuRow";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
+import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 import { signOutAndClear } from "../../utils/appCache";
 
-export type ProfileMenuProps = LazyMenuProps & {
+export type ProfileMenuProps = DeferredMenuProps & {
   profileName: string;
   profileImage?: string;
   onMenuOpenChange?: (open: boolean) => void;

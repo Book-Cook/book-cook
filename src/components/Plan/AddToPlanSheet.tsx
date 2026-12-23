@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { toast } from "sonner";
 
+import { toast } from "src/utils/toast";
 import { newItemId, type PlannedRecipe } from "./planApi";
 import { formatDay, today, weekStartOf } from "./planDates";
 import { DayPicker } from "./PlanSheets";
