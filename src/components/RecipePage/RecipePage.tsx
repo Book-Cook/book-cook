@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { LexicalEditor } from "lexical";
 import { useRouter } from "next/router";
 
 import { RecipeTopBar } from "./RecipeTopBar";
@@ -11,14 +10,14 @@ import { LoadingScreen, ErrorScreen } from "../FallbackScreens";
 import { RecipeView } from "../RecipeView";
 import type { Recipe } from "../RecipeView";
 import { SCALES } from "../ScaleControl/ScaleControl";
-import { exportRecipeMarkdown } from "../TextEditor/textEditorConfig";
+import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import {
   createRecipe,
   deleteRecipe,
-  fetchRecipe,
   updateRecipe,
 } from "../../clientToServer";
+import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
@@ -81,13 +80,13 @@ function RecipeDocument({
     emoji: initial.emoji || DEFAULT_EMOJI,
     tags: initial.tags ?? [],
   });
-  const editorRef = useRef<LexicalEditor | null>(null);
+  const editorRef = useRef<RecipeEditorHandle | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const read = useCallback(
     (): RecipeFields => ({
       ...fields.current,
-      data: editorRef.current?.read(exportRecipeMarkdown) ?? initial.data,
+      data: editorRef.current?.getMarkdown() ?? initial.data,
     }),
     [initial.data],
   );
@@ -166,12 +165,19 @@ function RecipeDocument({
     }
   }, [cooking, preloadCookMode]);
 
-  // The editor has loaded the recipe by now, so this is what it would save
-  // untouched; a save is only sent once something differs from it. An
-  // untouched draft is therefore never created.
+  // What would be saved untouched; a save is only sent once something differs
+  // from it. An untouched draft is therefore never created.
   useEffect(() => {
     setBaseline(read());
   }, [read, setBaseline]);
+
+  // The editor may write the same markdown slightly differently than it was
+  // stored, so the baseline is taken again once it is the one being read.
+  const onEditorReady = useCallback(() => {
+    if (!hasEdits()) {
+      setBaseline(read());
+    }
+  }, [hasEdits, read, setBaseline]);
 
   useEffect(() => {
     if (recipe && !hasEdits() && !isSameContent(recipe, initial)) {
@@ -228,6 +234,7 @@ function RecipeDocument({
         recipe={initial}
         recipeId={savedId}
         editorRef={editorRef}
+        onEditorReady={onEditorReady}
         onContentChange={schedule}
         onCook={savedId ? startCooking : undefined}
         onPlan={savedId ? startPlanning : undefined}
@@ -273,6 +280,7 @@ function RecipeDocument({
 
 export const RecipePage = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const routeId = router.query.recipes as string | undefined;
   const isDraft = routeId === NEW_RECIPE_ID;
 
@@ -302,8 +310,7 @@ export const RecipePage = () => {
   );
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["recipe", routeId],
-    queryFn: () => fetchRecipe(routeId as string),
+    ...recipeQueryOptions(queryClient, routeId),
     enabled: Boolean(routeId) && !isDraft,
   });
 

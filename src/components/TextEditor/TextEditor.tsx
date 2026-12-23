@@ -10,13 +10,13 @@ import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
-import type { LexicalEditor } from "lexical";
 
+import { editorTheme } from "./editorTheme";
 import { SelectAllPlugin, MarkdownPastePlugin } from "./plugins";
 import styles from "./TextEditor.module.css";
-import type { TextEditorProps } from "./TextEditor.types";
+import type { RecipeEditorHandle, TextEditorProps } from "./TextEditor.types";
 import {
-  editorTheme,
+  exportRecipeMarkdown,
   importRecipeMarkdown,
   recipeEditorNodes,
   recipeShortcutTransformers,
@@ -27,13 +27,20 @@ import { SlashMenu } from "./TextEditorSlashMenu/TextEditorSlashMenu";
 // The ref keeps the editor after unmount so a final save can still read it.
 function EditorRefPlugin({
   editorRef,
+  onReady,
 }: {
-  editorRef: MutableRefObject<LexicalEditor | null>;
+  editorRef: MutableRefObject<RecipeEditorHandle | null>;
+  onReady?: () => void;
 }) {
   const [editor] = useLexicalComposerContext();
   useEffect(() => {
-    editorRef.current = editor;
-  }, [editor, editorRef]);
+    editorRef.current = {
+      getMarkdown: () => editor.read(exportRecipeMarkdown),
+      focusStart: () =>
+        editor.focus(undefined, { defaultSelection: "rootStart" }),
+    };
+    onReady?.();
+  }, [editor, editorRef, onReady]);
   return null;
 }
 
@@ -59,7 +66,7 @@ function ContentChangePlugin({ onChange }: { onChange: () => void }) {
 }
 
 export const TextEditor: React.FC<TextEditorProps> = (props) => {
-  const { text, viewingMode = "editor", onChange, editorRef } = props;
+  const { text, viewingMode = "editor", onChange, editorRef, onReady } = props;
   const isEditable = viewingMode === "editor";
 
   const initialConfig = {
@@ -77,9 +84,7 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
     // `text` seeds the document once; the editor owns it from then on, so
     // saving or refetching never rebuilds it under the caret.
     <LexicalComposer initialConfig={initialConfig}>
-      <div
-        className={styles.container}
-      >
+      <div className={styles.container}>
         {isEditable && <SelectAllPlugin />}
         {isEditable && <MarkdownPastePlugin />}
         {isEditable && <TextEditorPlaceholder />}
@@ -94,7 +99,9 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
         {isEditable && <ListPlugin />}
         <HorizontalRulePlugin />
         <TablePlugin />
-        {isEditable && editorRef && <EditorRefPlugin editorRef={editorRef} />}
+        {isEditable && editorRef && (
+          <EditorRefPlugin editorRef={editorRef} onReady={onReady} />
+        )}
         {isEditable && onChange && <ContentChangePlugin onChange={onChange} />}
         {isEditable && (
           <MarkdownShortcutPlugin transformers={recipeShortcutTransformers} />

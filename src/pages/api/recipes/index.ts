@@ -14,6 +14,7 @@ const getQuerySchema = z.object({
   tags: z.union([z.string(), z.array(z.string())]).optional(),
   limit: z.string().regex(/^\d+$/).optional(),
   offset: z.string().regex(/^\d+$/).optional(),
+  include: z.literal("data").optional(),
 });
 
 interface RecipeDocument {
@@ -54,6 +55,7 @@ const handleGetRequest = async (
       tags,
       limit = "20",
       offset = "0",
+      include,
     } = parsed.data;
 
     const limitNum = parseInt(limit, 10);
@@ -109,7 +111,9 @@ const handleGetRequest = async (
       visibilityConditions.length === 1
         ? visibilityConditions[0]
         : { $or: visibilityConditions };
-    const projection = { data: 0 };
+    // Lists only show cards; the text is sent when asked for, to open recipes
+    // from the device.
+    const projection = include === "data" ? {} : { data: 0 };
 
     if (search && typeof search === "string" && search.trim()) {
       // Match the text literally; a stray "(" or "*" would otherwise be

@@ -28,6 +28,8 @@ import { planQueryOptions, usePlanRange } from "./usePlan";
 import { formatScale } from "../ScaleControl/ScaleControl";
 import { PageTitle } from "../Typography";
 
+import { useHydrated } from "../../hooks/useHydrated";
+
 type Open =
   | { sheet: "add"; date: string }
   | { sheet: "entry"; date: string; item: PlanItem }
@@ -101,13 +103,16 @@ export const PlanWeek = () => {
     : thisWeek;
   const days = weekOf(week);
   const end = days[6];
-  const signedIn = useSession().status === "authenticated";
+  // Starts alongside the session check; waiting for it doubled the delay.
+  const signedIn = useSession().status !== "unauthenticated";
   const { data, isPending, isError, refetch } = usePlanRange(
     week,
     end,
     signedIn,
   );
   const [open, setOpen] = useState<Open>(null);
+  // The page's HTML is made at build time, so its dates belong to that week.
+  const hydrated = useHydrated();
 
   // The weeks either side are a tap away.
   useEffect(() => {
@@ -142,7 +147,7 @@ export const PlanWeek = () => {
             <CaretLeftIcon size={18} />
           </button>
           <span className={styles.weekLabel} aria-live="polite">
-            {formatWeek(week)}
+            {hydrated && formatWeek(week)}
           </span>
           <button
             type="button"
@@ -177,27 +182,32 @@ export const PlanWeek = () => {
         </div>
       ) : (
         <div className={styles.days} aria-busy={isPending}>
-          {days.map((date) => {
+          {days.map((date, index) => {
             const items = data?.find((day) => day.date === date)?.items ?? [];
-            const isToday = date === now;
+            const isToday = hydrated && date === now;
             return (
               <section
-                key={date}
+                key={index}
                 className={styles.day}
                 data-today={isToday || undefined}
-                data-past={date < now || undefined}
-                aria-label={formatDay(date, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
+                data-past={(hydrated && date < now) || undefined}
+                aria-label={
+                  hydrated
+                    ? formatDay(date, {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                      })
+                    : undefined
+                }
               >
                 <h2 className={styles.dayHeader}>
                   <span className={styles.dayName}>
                     {formatDay(date, { weekday: "long" })}
                   </span>
                   <span className={styles.dayDate}>
-                    {formatDay(date, { month: "short", day: "numeric" })}
+                    {hydrated &&
+                      formatDay(date, { month: "short", day: "numeric" })}
                   </span>
                   {isToday && <span className={styles.todayBadge}>Today</span>}
                 </h2>

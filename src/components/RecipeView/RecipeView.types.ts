@@ -1,5 +1,6 @@
 import type { MutableRefObject } from "react";
-import type { LexicalEditor } from "lexical";
+
+import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 export type Recipe = {
   _id: string;
@@ -30,7 +31,9 @@ export type RecipeViewProps = RecipeEditHandlers & {
   recipe: Recipe;
   /** Id of the saved recipe; null for a draft that has not been created yet. */
   recipeId: string | null;
-  editorRef: MutableRefObject<LexicalEditor | null>;
+  editorRef: MutableRefObject<RecipeEditorHandle | null>;
+  /** The editor replaced the read-only text and can now be read. */
+  onEditorReady: () => void;
   onContentChange: () => void;
   /** Opens cook mode; omitted until the recipe is saved. */
   onCook?: () => void;

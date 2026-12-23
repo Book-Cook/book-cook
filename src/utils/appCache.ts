@@ -9,11 +9,57 @@ import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 
 const QUERY_CACHE_KEY = "book-cook-query-cache";
 
-/** Stores the React Query cache in IndexedDB so lists paint instantly on the next open. */
+const PERSIST_DELAY_MS = 1000;
+
+let pendingClient: PersistedClient | null = null;
+let persistTimer: number | undefined;
+
+const cancelPersist = (): void => {
+  window.clearTimeout(persistTimer);
+  persistTimer = undefined;
+  pendingClient = null;
+};
+
+const persistNow = (): void => {
+  const client = pendingClient;
+  cancelPersist();
+  if (client) {
+    // Without storage the app just starts cold next time.
+    set(QUERY_CACHE_KEY, client).catch(() => undefined);
+  }
+};
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      persistNow();
+    }
+  });
+}
+
+/**
+ * Stores the React Query cache in IndexedDB so lists paint instantly on the
+ * next open. React Query asks for a write on every cache event and each write
+ * copies the whole cache, so they are batched to keep taps free of that work.
+ */
 export const queryCachePersister: Persister = {
-  persistClient: (client: PersistedClient) => set(QUERY_CACHE_KEY, client),
+  persistClient: (client: PersistedClient) => {
+    pendingClient = client;
+    persistTimer ??= window.setTimeout(persistNow, PERSIST_DELAY_MS);
+  },
   restoreClient: () => get<PersistedClient>(QUERY_CACHE_KEY),
-  removeClient: () => del(QUERY_CACHE_KEY),
+  removeClient: () => {
+    cancelPersist();
+    return del(QUERY_CACHE_KEY);
+  },
+};
+
+export const hasSignedInHint = (): boolean => {
+  try {
+    return localStorage.getItem(SIGNED_IN_HINT_KEY) !== null;
+  } catch {
+    return false;
+  }
 };
 
 export const setSignedInHint = (): void => {
