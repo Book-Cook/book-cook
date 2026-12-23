@@ -59,6 +59,7 @@ export const planOpSchema = z.discriminatedUnion("type", [
       from: isoDate,
       to: isoDate,
       id: z.string(),
+      index: z.number().int().min(0).optional(),
     })
     .strict(),
 ]);

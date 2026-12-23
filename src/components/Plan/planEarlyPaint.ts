@@ -18,7 +18,7 @@ export const planEarlyPaintScript = `
         }
         var url = recipe.imageURL;
         var image = img('thumbImage', function(){ box.textContent = recipe.emoji || '\\u{1F372}'; });
-        image.src = isOwn(url) ? resized(url, devicePixelRatio > 1 ? 64 : 32) : url;
+        image.src = isOwn(url) ? resized(url, devicePixelRatio > 1 ? 96 : 48) : url;
         box.append(image);
         return box;
       };

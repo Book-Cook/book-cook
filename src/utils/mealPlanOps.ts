@@ -13,7 +13,14 @@ export type PlanOp<Item> =
       scale?: number;
       note?: string;
     }
-  | { type: "move"; from: string; to: string; id: string };
+  | {
+      type: "move";
+      from: string;
+      to: string;
+      id: string;
+      /** Its place among the day's other entries; the end when left out. */
+      index?: number;
+    };
 
 type Entry = { id: string; scale?: number; note?: string };
 
@@ -58,18 +65,21 @@ export const applyPlanOp = <Item extends Entry>(
       ];
     case "move": {
       const item = itemsOn(op.from).find(({ id }) => id === op.id);
-      if (!item || op.from === op.to) {
+      if (!item) {
         return [];
+      }
+      const others = itemsOn(op.to).filter(({ id }) => id !== op.id);
+      const index = op.index ?? others.length;
+      const placed = [...others.slice(0, index), item, ...others.slice(index)];
+      if (op.from === op.to) {
+        return op.index === undefined ? [] : [{ date: op.to, items: placed }];
       }
       return [
         {
           date: op.from,
           items: itemsOn(op.from).filter(({ id }) => id !== op.id),
         },
-        {
-          date: op.to,
-          items: [...itemsOn(op.to).filter(({ id }) => id !== op.id), item],
-        },
+        { date: op.to, items: placed },
       ];
     }
   }
