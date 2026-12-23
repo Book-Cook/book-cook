@@ -6,7 +6,7 @@ import Link from "next/link";
 import styles from "./Sidebar.module.css";
 import type { SidebarProps } from "./Sidebar.types";
 import { SidebarContext } from "./SidebarContext";
-import { sidebarIcons } from "./sidebarIcons";
+import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 import { BookCookMark } from "../BookCookMark";
 
@@ -105,7 +105,7 @@ export const Sidebar = ({
           )}
           {showToggle && !collapsed && (
             <SidebarItem
-              icon={sidebarIcons.collapse}
+              icon={<SidebarIcon name="collapse" />}
               label="Collapse sidebar"
               iconOnly
               onClick={handleToggle}

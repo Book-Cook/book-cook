@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
 
 import styles from "./AppSidebar.module.css";
-import { sidebarIcons } from "./sidebarIcons";
+import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
@@ -53,7 +53,7 @@ export const NewRecipeMenu = ({
       <MenuTrigger>
         <SidebarItem
           ref={triggerRef}
-          icon={sidebarIcons.newRecipe}
+          icon={<SidebarIcon name="newRecipe" />}
           label="New recipe"
         />
       </MenuTrigger>

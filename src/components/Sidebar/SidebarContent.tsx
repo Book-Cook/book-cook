@@ -2,7 +2,7 @@ import * as React from "react";
 import { useRouter } from "next/router";
 
 import { LazyMenuRow } from "./LazyMenuRow";
-import { sidebarIcons } from "./sidebarIcons";
+import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 
 type SidebarContentProps = {
@@ -20,8 +20,8 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/recipes", label: "Recipes", icon: sidebarIcons.recipes },
-  { href: "/plan", label: "Plan", icon: sidebarIcons.plan },
+  { href: "/recipes", label: "Recipes", icon: <SidebarIcon name="recipes" /> },
+  { href: "/plan", label: "Plan", icon: <SidebarIcon name="plan" /> },
 ];
 
 const loadNewRecipeMenu = () =>
@@ -40,7 +40,7 @@ export const SidebarContent = ({
       <LazyMenuRow
         loader={loadNewRecipeMenu}
         menuProps={{ onNewRecipe, onImportRecipe, onMenuOpenChange }}
-        icon={sidebarIcons.newRecipe}
+        icon={<SidebarIcon name="newRecipe" />}
         label="New recipe"
       />
       {NAV_ITEMS.map((item) => (
