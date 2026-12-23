@@ -16,6 +16,8 @@ type UseRecipeAutosaveOptions = {
   /** Reads the document as it is right now. */
   read: () => RecipeFields;
   save: (fields: RecipeFields, options: SaveOptions) => Promise<void>;
+  /** Leaves a document unsaved, e.g. a new recipe with nothing in it yet. */
+  skip?: (fields: RecipeFields) => boolean;
   delayMs?: number;
 };
 
@@ -28,13 +30,16 @@ type UseRecipeAutosaveOptions = {
 export const useRecipeAutosave = ({
   read,
   save,
+  skip,
   delayMs = 800,
 }: UseRecipeAutosaveOptions) => {
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const readRef = useRef(read);
   const saveRef = useRef(save);
+  const skipRef = useRef(skip);
   readRef.current = read;
   saveRef.current = save;
+  skipRef.current = skip;
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
@@ -63,6 +68,11 @@ export const useRecipeAutosave = ({
     dirty.current = false;
 
     const fields = readRef.current();
+    if (skipRef.current?.(fields)) {
+      failed.current = false;
+      setStatus("idle");
+      return Promise.resolve();
+    }
     const serialized = JSON.stringify(fields);
     // A failed save may still have reached the server, so it is always resent.
     if (serialized === lastSaved.current && !failed.current) {

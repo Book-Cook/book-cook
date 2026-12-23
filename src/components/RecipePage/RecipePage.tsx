@@ -22,6 +22,7 @@ import {
 import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { HttpError } from "../../utils/fetchJson";
+import { isBlankRecipe } from "../../utils/isBlankRecipe";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
 const loadConfirmDialog = () =>
@@ -32,7 +33,7 @@ const loadAddToPlan = () =>
 /**
  * Route id for a recipe that has not been saved yet. "New recipe" opens this
  * draft instead of inserting a blank document, so abandoning it leaves no
- * Untitled Recipe behind; the first edit creates the recipe.
+ * Untitled Recipe behind; the first words or tag create the recipe.
  */
 const NEW_RECIPE_ID = "new";
 
@@ -130,7 +131,11 @@ function RecipeDocument({
     void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
   };
 
-  const autosave = useRecipeAutosave({ read, save });
+  const autosave = useRecipeAutosave({
+    read,
+    save,
+    skip: (content) => savedIdRef.current === null && isBlankRecipe(content),
+  });
   const { schedule, setBaseline, hasEdits } = autosave;
 
   // Cook mode lives in the URL (?cook), so the phone's back gesture leaves
