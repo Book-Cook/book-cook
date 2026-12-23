@@ -33,10 +33,10 @@ export function SelectAllPlugin() {
           const element =
             $findMatchingParent(anchor, $isListItemNode) ??
             anchor.getTopLevelElement();
+          // The line first, then everything; an empty line has nothing to select.
           if (
             element &&
-            (selection.isCollapsed() ||
-              element.getTextContent() !== selection.getTextContent())
+            element.getTextContent() !== selection.getTextContent()
           ) {
             element.select(0, element.getChildrenSize());
           } else {

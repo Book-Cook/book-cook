@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { RecipeContent } from "../../clientToServer";
+import { toast } from "../../utils/toast";
 
 export type RecipeFields = RecipeContent;
 
@@ -21,7 +22,8 @@ type UseRecipeAutosaveOptions = {
 /**
  * Saves the recipe a moment after the last edit, Notion-style. Saves run one
  * at a time; edits made while one is in flight are saved right after it. A
- * pending save is flushed when the page is hidden, closed or unmounted.
+ * pending save is flushed when the page is hidden, closed or unmounted. A
+ * failed one is sent again when the connection returns.
  */
 export const useRecipeAutosave = ({
   read,
@@ -41,6 +43,7 @@ export const useRecipeAutosave = ({
   const edited = useRef(false);
   const failed = useRef(false);
   const stopped = useRef(false);
+  const unmounted = useRef(false);
 
   const clearTimer = () => {
     if (timer.current !== null) {
@@ -61,7 +64,9 @@ export const useRecipeAutosave = ({
 
     const fields = readRef.current();
     const serialized = JSON.stringify(fields);
-    if (serialized === lastSaved.current) {
+    // A failed save may still have reached the server, so it is always resent.
+    if (serialized === lastSaved.current && !failed.current) {
+      setStatus((current) => (current === "saving" ? "saved" : current));
       return Promise.resolve();
     }
 
@@ -80,6 +85,9 @@ export const useRecipeAutosave = ({
           dirty.current = true;
           failed.current = true;
           setStatus("error");
+          if (unmounted.current) {
+            toast.error("Couldn't save your last changes to the recipe.");
+          }
         },
       )
       .finally(() => {
@@ -90,11 +98,11 @@ export const useRecipeAutosave = ({
   }, []);
 
   const schedule = useCallback(() => {
+    edited.current = true;
+    dirty.current = true;
     if (stopped.current) {
       return;
     }
-    edited.current = true;
-    dirty.current = true;
     clearTimer();
     timer.current = setTimeout(() => void flush(), delayMs);
   }, [delayMs, flush]);
@@ -110,9 +118,16 @@ export const useRecipeAutosave = ({
     clearTimer();
   }, []);
 
+  /** Saves again after `stop`, starting with anything edited meanwhile. */
+  const resume = useCallback(() => {
+    stopped.current = false;
+    void flush();
+  }, [flush]);
+
   const hasEdits = useCallback(() => edited.current, []);
 
   useEffect(() => {
+    unmounted.current = false;
     const hasUnsaved = () =>
       !stopped.current &&
       (dirty.current || failed.current || inFlight.current !== null);
@@ -130,14 +145,23 @@ export const useRecipeAutosave = ({
       }
     };
 
+    const onOnline = () => {
+      if (failed.current) {
+        void flush();
+      }
+    };
+
     document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("online", onOnline);
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => {
+      unmounted.current = true;
       document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", onOnline);
       window.removeEventListener("beforeunload", onBeforeUnload);
       void flush();
     };
   }, [flush]);
 
-  return { status, schedule, flush, setBaseline, stop, hasEdits };
+  return { status, schedule, flush, setBaseline, stop, resume, hasEdits };
 };

@@ -72,7 +72,12 @@ export const recipesPageOnDevice = (
         (recipe.title ?? "").toLowerCase().includes(text) &&
         tags.every((tag) => recipe.tags?.includes(tag)),
     )
-    .sort((a, b) => sign * compare(a[property] ?? "", b[property] ?? ""));
+    .sort(
+      (a, b) =>
+        sign *
+        (compare(a[property] ?? "", b[property] ?? "") ||
+          compare(a._id, b._id)),
+    );
   const start = (page - 1) * pageSize;
   return {
     recipes: matches.slice(start, start + pageSize),
