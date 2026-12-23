@@ -1,4 +1,4 @@
-/** Inline the path from public/icons/favicon.svg so the first paint needs no icon request. */
+/** Keep the pages on whole pixels at 22px and 44px, inline for first paint. */
 export const BookCookMark = ({
   size,
 }: {
@@ -9,9 +9,9 @@ export const BookCookMark = ({
     focusable="false"
     width={size}
     height={size}
-    viewBox="0 0 64 64"
+    viewBox="0 0 22 22"
     fill="var(--ui-TextPrimary)"
   >
-    <path d="M10 33.5A12.5 12.5 0 0 1 18 10A16 16 0 0 1 46 10A12.5 12.5 0 0 1 54 33.5V36.5Q49 36.5 44 37.5Q44.5 31.5 46 27Q40.5 31.25 39 38.75Q35.5 39.8 32 41.5Q28.5 39.8 25 38.75Q23.5 31.25 18 27Q19.5 31.5 20 37.5Q15 36.5 10 36.5ZM10 42C17 42 23.5 43.7 29 46.5V63Q20 58.5 10 58.5ZM54 42C47 42 40.5 43.7 35 46.5V63Q44 58.5 54 58.5Z" />
+    <path d="M3 11A4.125 4.125 0 0 1 6.25 3.5A5.75 5.75 0 0 1 15.75 3.5A4.125 4.125 0 0 1 19 11V12Q17 12 15.25 12.4Q15.5 10.4 16 9Q14 10.5 13.4 12.9Q12.2 13.4 11 14Q9.8 13.4 8.6 12.9Q8 10.5 6 9Q6.5 10.4 6.75 12.4Q5 12 3 12ZM3 14Q6.75 14 10 15.7V21.7Q6.75 20 3 20ZM19 14Q15.25 14 12 15.7V21.7Q15.25 20 19 20Z" />
   </svg>
 );
