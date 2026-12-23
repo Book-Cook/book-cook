@@ -109,7 +109,7 @@ export const RecipeTopBar = ({
         <span className={styles.pageTitleText}>{title || "Untitled"}</span>
       </div>
       <div className={styles.actions}>
-        {deleteFailed ? (
+        {deleteFailed && status !== "error" ? (
           <span className={styles.error}>Couldn&apos;t delete</span>
         ) : (
           <SaveStatus status={status} onRetry={onRetry} />

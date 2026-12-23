@@ -39,9 +39,8 @@ yarn dev
 ```
 
 The dev and start scripts pin `-p 3200` deliberately. Next.js honours a
-shell-set `PORT`, and some tooling (including the Cairn Harness agent runtime)
-exports `PORT=3100` for its own API. Without the explicit flag, `yarn dev`
-silently binds 3100 and takes that API's socket. Storybook runs separately on
+shell-set `PORT`, and some tools export one for their own use. Without the explicit flag,
+`yarn dev` silently binds that port instead. Storybook runs separately on
 6006 via `yarn storybook`.
 
 Run `yarn test --runInBand` for unit tests, `yarn lint` for linting, and

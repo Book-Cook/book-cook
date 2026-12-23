@@ -89,7 +89,8 @@ const LEGACY_TIMES: Record<string, string> = {
 /**
  * A stored day's entries. Days saved by the old hourly planner keep their
  * recipes in `meals` (time slots or breakfast/lunch/dinner); those read as a
- * list in time order until the day is next saved.
+ * list in time order until the day is next saved. Their ids name the day, as
+ * moving an entry replaces one with the same id.
  */
 export const planItemsOf = (doc: Record<string, unknown>): PlanItem[] => {
   if (Array.isArray(doc.items)) {
@@ -118,7 +119,7 @@ export const planItemsOf = (doc: Record<string, unknown>): PlanItem[] => {
   return timed
     .sort((a, b) => a.time.localeCompare(b.time))
     .map(({ recipeId }, index) => ({
-      id: `legacy-${index}`,
+      id: `legacy-${String(doc.date)}-${index}`,
       recipeId,
       scale: 1,
     }));

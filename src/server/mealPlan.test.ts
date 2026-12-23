@@ -93,6 +93,7 @@ describe("planItemsOf", () => {
     const other = "b".repeat(24);
     expect(
       planItemsOf({
+        date: "2026-01-05",
         meals: {
           timeSlots: [{ time: "19:30", meals: [{ recipeId: id }] }],
           breakfast: { recipeId: other },
@@ -100,8 +101,8 @@ describe("planItemsOf", () => {
         },
       }),
     ).toEqual([
-      { id: "legacy-0", recipeId: other, scale: 1 },
-      { id: "legacy-1", recipeId: id, scale: 1 },
+      { id: "legacy-2026-01-05-0", recipeId: other, scale: 1 },
+      { id: "legacy-2026-01-05-1", recipeId: id, scale: 1 },
     ]);
   });
 

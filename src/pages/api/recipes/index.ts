@@ -142,7 +142,8 @@ const handleGetRequest = async (
       db
         .collection<RecipeDocument>("recipes")
         .find(query, { projection })
-        .sort({ [sortProperty]: direction })
+        // Ties need a fixed order, or pages could repeat or skip a recipe.
+        .sort({ [sortProperty]: direction, _id: direction })
         .skip(offsetNum)
         .limit(limitNum)
         .toArray(),
@@ -177,7 +178,7 @@ const handlePostRequest = async (
         .json({ message: "Unauthorized. Please log in to create a recipe." });
     }
 
-    const { title, data, tags } = req.body;
+    const { title, data, tags, emoji } = req.body;
 
     const newRecipe = {
       owner: session.user.id,
@@ -188,7 +189,7 @@ const handlePostRequest = async (
         ? tags.filter((t) => typeof t === "string")
         : [],
       createdAt: new Date(),
-      emoji: "🍽️",
+      emoji: typeof emoji === "string" && emoji ? emoji.slice(0, 10) : "🍽️",
       imageURL: "",
     };
 

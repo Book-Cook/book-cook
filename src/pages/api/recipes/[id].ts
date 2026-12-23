@@ -57,6 +57,10 @@ export default async function handler(
     return;
   }
 
+  // A recipe without an owner must not match a visitor without a session.
+  const isOwnedByViewer = (owner: unknown): boolean =>
+    Boolean(owner) && owner === session?.user?.id;
+
   // Check if the user can update the recipe
   // (only the owner or a user in the owner's sharedWith list can update or delete)
   const canUpdateOrDelete = async (id: string) => {
@@ -68,7 +72,7 @@ export default async function handler(
     }
 
     // Case 1: User is the recipe owner
-    const isOwner = recipe.owner === session?.user?.id;
+    const isOwner = isOwnedByViewer(recipe.owner);
 
     // Case 2: Recipe owner has shared with the current user via sharedWithUsers
     let isSharedViaOwner = false;
@@ -103,7 +107,7 @@ export default async function handler(
     // 2. User is the recipe owner, OR
     // 3. Recipe owner has shared with the current user via sharedWithUsers
     const isPublic = recipe.isPublic === true;
-    const isOwner = recipe.owner === session?.user?.id;
+    const isOwner = isOwnedByViewer(recipe.owner);
 
     // Check if user is part of sharedWithUsers in the owner's profile
     let isSharedViaUser = false;
@@ -189,10 +193,11 @@ export default async function handler(
       const { title, data, tags, imageURL, emoji, isPublic } = parsed.data;
       const setFields: UpdateFields = {};
 
-      if (title) {
+      // Empty text is a real edit: the cook cleared it.
+      if (title !== undefined) {
         setFields.title = title;
       }
-      if (data) {
+      if (data !== undefined) {
         setFields.data = data;
       }
       if (imageURL !== undefined) {

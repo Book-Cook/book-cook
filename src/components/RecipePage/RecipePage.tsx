@@ -7,6 +7,7 @@ import { RecipeTopBar } from "./RecipeTopBar";
 import type { RecipeFields } from "./useRecipeAutosave";
 import { useRecipeAutosave } from "./useRecipeAutosave";
 import { LoadingScreen, ErrorScreen } from "../FallbackScreens";
+import { PLAN_KEY } from "../Plan/planApi";
 import { RecipeView } from "../RecipeView";
 import type { Recipe } from "../RecipeView";
 import { SCALES } from "../ScaleControl/ScaleControl";
@@ -89,13 +90,15 @@ function RecipeDocument({
     useIdleImport(loadConfirmDialog);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const read = useCallback(
-    (): RecipeFields => ({
-      ...fields.current,
-      data: editorRef.current?.getMarkdown() ?? initial.data,
-    }),
-    [initial.data],
-  );
+  const bodyEdited = useRef(false);
+  const read = useCallback((): RecipeFields => {
+    const saved = initial.data ?? "";
+    const markdown = editorRef.current?.getMarkdown() ?? saved;
+    // An editor that could not load the recipe is empty too; only text the
+    // cook cleared may be saved as empty.
+    const data = markdown || bodyEdited.current ? markdown : saved;
+    return { ...fields.current, data };
+  }, [initial.data]);
 
   const save = async (
     content: RecipeFields,
@@ -124,6 +127,7 @@ function RecipeDocument({
       queryKey: ["recipes"],
       refetchType: "none",
     });
+    void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
   };
 
   const autosave = useRecipeAutosave({ read, save });
@@ -193,6 +197,10 @@ function RecipeDocument({
     }
   }, [recipe, initial, hasEdits, onOutdated]);
 
+  const onContentChange = useCallback(() => {
+    bodyEdited.current = true;
+    schedule();
+  }, [schedule]);
   const onTitleChange = useCallback(
     (next: string) => {
       fields.current.title = next;
@@ -225,13 +233,19 @@ function RecipeDocument({
   const { mutate: removeRecipe, isError: deleteFailed } = useMutation({
     mutationFn: (recipeId: string) => deleteRecipe(recipeId),
     onMutate: autosave.stop,
+    onError: autosave.resume,
     onSuccess: (_result, recipeId) => {
       removeRecipeText(queryClient, recipeId);
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       void queryClient.invalidateQueries({ queryKey: ["allTags"] });
+      void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
       void router.replace("/recipes");
     },
   });
+
+  // The photo is saved on its own, so it follows the server, not the seed.
+  const imageURL = recipe?.imageURL ?? initial.imageURL;
+  const shown = useMemo(() => ({ ...initial, imageURL }), [initial, imageURL]);
 
   return (
     <>
@@ -245,11 +259,11 @@ function RecipeDocument({
         deleteFailed={deleteFailed}
       />
       <RecipeView
-        recipe={initial}
+        recipe={shown}
         recipeId={savedId}
         editorRef={editorRef}
         onEditorReady={onEditorReady}
-        onContentChange={schedule}
+        onContentChange={onContentChange}
         onCook={savedId ? startCooking : undefined}
         onPlan={savedId ? startPlanning : undefined}
         onTitleChange={onTitleChange}
@@ -269,7 +283,7 @@ function RecipeDocument({
       {planning && savedId && AddToPlan && (
         <AddToPlan
           recipeId={savedId}
-          recipe={{ title, emoji, imageURL: initial.imageURL }}
+          recipe={{ title, emoji, imageURL }}
           onClose={() => setPlanning(false)}
         />
       )}
@@ -309,10 +323,20 @@ export const RecipePage = () => {
     setDoc({ routeId, key: isAdoption ? doc.key : doc.key + 1 });
   }
 
+  // The save that creates a draft can finish after the cook has moved on;
+  // it must not bring them back.
+  const openRoute = useRef(routeId);
+  useEffect(() => {
+    openRoute.current = routeId;
+    return () => {
+      openRoute.current = undefined;
+    };
+  }, [routeId]);
+
   const onCreated = useCallback(
     (recipeId: string) => {
-      setAdoptedId(recipeId);
-      if (router.query.recipes === NEW_RECIPE_ID) {
+      if (openRoute.current === NEW_RECIPE_ID) {
+        setAdoptedId(recipeId);
         void router.replace(`/recipes/${recipeId}`, undefined, {
           shallow: true,
         });

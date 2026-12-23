@@ -7,6 +7,9 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import type { Recipe } from "src/clientToServer";
+import { storeRecipeText } from "src/clientToServer/fetch/recipeTexts";
+import { PLAN_KEY } from "src/components/Plan/planApi";
 import { toast } from "src/utils/toast";
 import {
   ALLOWED_TYPES,
@@ -65,6 +68,19 @@ export function useCoverUpload({
     },
     [externalRef],
   );
+
+  /** Puts the saved photo everywhere the recipe shows. */
+  const showPhoto = (url: string): void => {
+    const recipe = queryClient.getQueryData<Recipe>(["recipe", recipeId]);
+    if (recipe) {
+      const updated = { ...recipe, imageURL: url };
+      queryClient.setQueryData<Recipe>(["recipe", recipeId], updated);
+      storeRecipeText(queryClient, updated);
+    }
+    for (const queryKey of [["recipe", recipeId], ["recipes"], [PLAN_KEY]]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
 
   const handleFileSelect = async (file: File) => {
     setUploadState({ status: "idle" });
@@ -125,15 +141,7 @@ export function useCoverUpload({
       }
       const { url } = (await confirmRes.json()) as { url: string };
 
-      queryClient.setQueryData(
-        ["recipe", recipeId],
-        (old: Record<string, unknown> | undefined) =>
-          old ? { ...old, imageURL: url } : old,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: ["recipe", recipeId],
-        refetchType: "all",
-      });
+      showPhoto(url);
 
       URL.revokeObjectURL(preview);
       setPreviewUrl(null);
@@ -157,15 +165,7 @@ export function useCoverUpload({
         throw new Error("Failed to remove cover");
       }
 
-      queryClient.setQueryData(
-        ["recipe", recipeId],
-        (old: Record<string, unknown> | undefined) =>
-          old ? { ...old, imageURL: "" } : old,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: ["recipe", recipeId],
-        refetchType: "all",
-      });
+      showPhoto("");
       setUploadState({ status: "idle" });
     } catch (err) {
       setUploadState({ status: "idle" });

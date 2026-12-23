@@ -251,7 +251,7 @@ describe("RecipePage delete", () => {
     expect(deleteRecipe).toHaveBeenCalledWith("abc");
   });
 
-  it("stays on the recipe and reports a failed delete", async () => {
+  it("stays on the recipe after a failed delete and still saves edits", async () => {
     (deleteRecipe as jest.Mock).mockRejectedValue(new Error("nope"));
     const user = userEvent.setup();
     renderPage();
@@ -261,6 +261,8 @@ describe("RecipePage delete", () => {
 
     expect(await screen.findByText("Couldn't delete")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Edit title" }));
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled(), SAVE_WAIT);
   });
 });
 
