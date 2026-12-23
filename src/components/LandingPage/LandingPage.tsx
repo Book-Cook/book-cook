@@ -1,10 +1,10 @@
 import * as React from "react";
-import { BookOpen } from "@phosphor-icons/react";
 import Head from "next/head";
 import { signIn } from "next-auth/react";
 
 import styles from "./LandingPage.module.css";
 import { GoogleSignInButton } from "../Auth/GoogleSignInButton";
+import { BookCookMark } from "../BookCookMark";
 
 const LandingPage = () => {
   const handleGoogle = () => {
@@ -19,12 +19,10 @@ const LandingPage = () => {
         <link rel="preconnect" href="https://accounts.google.com" />
       </Head>
       <div className={styles.card}>
-        <div className={styles.logo}>
-          <BookOpen weight="fill" size={22} color="#fff" />
-        </div>
+        <BookCookMark size={44} />
         <h1 className={styles.title}>Book Cook</h1>
         <p className={styles.subtitle}>
-          Sign up or sign in to access your recipe gallery and editor.
+          Save recipes, plan meals, and cook step by step.
         </p>
         <div className={styles.actions}>
           <GoogleSignInButton onClick={handleGoogle} />

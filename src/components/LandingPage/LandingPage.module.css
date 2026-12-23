@@ -16,21 +16,8 @@
   text-align: center;
 }
 
-.logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: var(--brand-Primary);
-  color: var(--brand-OnPrimary);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: var(--space-5);
-}
-
 .title {
-  margin: 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--type-size-3xl);
   line-height: var(--type-leading-tight);
   font-weight: var(--type-weight-semibold);
@@ -40,6 +27,7 @@
 
 .subtitle {
   margin: var(--space-2) 0 0;
+  text-wrap: balance;
   font-size: var(--type-size-sm);
   line-height: var(--type-leading-normal);
   color: var(--ui-TextLabel);
