@@ -1,0 +1,4 @@
+.slot.slot:empty,
+.slot.slot:not(:empty) + * {
+  display: none;
+}

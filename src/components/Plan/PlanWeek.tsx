@@ -7,7 +7,6 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { clsx } from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
@@ -23,9 +22,10 @@ import {
   weekOf,
   weekStartOf,
 } from "./planDates";
-import { PLAN_SLOT_ATTRIBUTE, PLAN_SNAPSHOT_KEY } from "./planEarlyPaint";
+import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
 import { PlanThumb } from "./PlanThumb";
 import { prefetchAround, usePlanRange } from "./usePlan";
+import { EarlySlot } from "../EarlySlot";
 import { formatScale } from "../ScaleControl/ScaleControl";
 import { PageTitle } from "../Typography";
 
@@ -35,7 +35,7 @@ import { useIdleImport } from "../../hooks/useIdleImport";
 const loadSheets = () => import("./PlanSheets");
 
 // The inline script builds the first meals with these.
-const slotClasses = JSON.stringify({
+const slotClasses = {
   entries: styles.entries,
   entry: styles.entry,
   entryMain: styles.entryMain,
@@ -44,7 +44,7 @@ const slotClasses = JSON.stringify({
   iconButton: styles.iconButton,
   thumb: styles.thumb,
   thumbImage: styles.thumbImage,
-});
+};
 
 type Open =
   | { sheet: "add"; date: string }
@@ -209,16 +209,7 @@ export const PlanWeek = () => {
         </div>
       ) : (
         <>
-          {slot && (
-            <div
-              className={clsx(styles.days, styles.slot)}
-              {...{ [PLAN_SLOT_ATTRIBUTE]: slotClasses }}
-              suppressHydrationWarning
-              // Always empty; it tells React to leave the contents alone.
-              // eslint-disable-next-line react/no-danger
-              dangerouslySetInnerHTML={{ __html: "" }}
-            />
-          )}
+          {slot && <EarlySlot className={styles.days} classes={slotClasses} />}
           <div className={styles.days} aria-busy={isPending}>
             {days.map((date, index) => {
               const items = data?.find((day) => day.date === date)?.items ?? [];

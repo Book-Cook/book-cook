@@ -16,9 +16,13 @@ import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
 import { SearchBox } from "../components/SearchBox";
 import { PageTitle, BodyText } from "../components/Typography";
 import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
+import { RecipesEarlySlot } from "../components/VirtualizedRecipeList/RecipesEarlySlot";
+import { saveRecipesSnapshot } from "../components/VirtualizedRecipeList/recipesSnapshot";
 import { VirtualizedRecipeList } from "../components/VirtualizedRecipeList/VirtualizedRecipeList";
 import { useRecipeSort, useSearchBox } from "../context";
+import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
 import { useRecipeGridPageSize } from "../hooks";
+import { useHydrated } from "../hooks/useHydrated";
 
 export default function Recipes() {
   const { searchBoxValue, onSearchBoxValueChange } = useSearchBox();
@@ -64,7 +68,6 @@ export default function Recipes() {
 
   const {
     data: answer,
-    isLoading,
     isPlaceholderData,
     error,
   } = useQuery({
@@ -110,7 +113,22 @@ export default function Recipes() {
   const isSessionLoading = status === "loading";
   // Cached or placeholder data is shown straight away; the list only waits
   // when there is nothing at all to show.
-  const isListLoading = !data && (isLoading || measuredPageSize === null);
+  // Not `isLoading`, which is false while the saved cache is restored.
+  const isListLoading = !data && !error;
+
+  const hydrated = useHydrated();
+  const [openedHere] = React.useState(!hydrated);
+
+  const isFirstPage =
+    currentPage === 1 &&
+    debouncedSearch === "" &&
+    selectedTags.length === 0 &&
+    sortOption === DEFAULT_RECIPE_SORT;
+  React.useEffect(() => {
+    if (answer && isFirstPage && !isPlaceholderData && session) {
+      saveRecipesSnapshot(pageSize, answer.recipes);
+    }
+  }, [answer, isFirstPage, isPlaceholderData, session, pageSize]);
 
   // Every tag in the collection, not just those on the recipes this page
   // happens to show
@@ -160,6 +178,7 @@ export default function Recipes() {
         </div>
       </div>
       <div ref={listRef} {...recipeListMarker}>
+        {openedHere && isListLoading && <RecipesEarlySlot />}
         <VirtualizedRecipeList
           recipes={recipes}
           totalCount={totalCount}

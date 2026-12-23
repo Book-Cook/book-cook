@@ -1,5 +1,6 @@
-import { Html, Head, Main, NextScript } from "next/document";
+import { Html, Main, NextScript } from "next/document";
 
+import { InlineCssHead } from "../utils/InlineCssHead";
 import { recipesEarlyFetchScript } from "../utils/recipesEarlyFetchScript";
 import { sidebarPreferenceScript } from "../utils/sidebarPreference";
 import { SIGNED_IN_HINT_KEY } from "../utils/signedInHint";
@@ -34,7 +35,7 @@ const signedInRedirectScript = `
 export default function Document() {
   return (
     <Html lang="en" suppressHydrationWarning>
-      <Head>
+      <InlineCssHead>
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: signedInRedirectScript }} />
         <meta name="application-name" content="Book Cook" />
@@ -53,7 +54,7 @@ export default function Document() {
           sizes="96x96"
           href="/icons/favicon-96x96.png"
         />
-      </Head>
+      </InlineCssHead>
       <body>
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

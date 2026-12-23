@@ -2,6 +2,8 @@ import * as React from "react";
 import type { Session } from "next-auth";
 import type * as NextAuth from "next-auth/react";
 
+import { SESSION_URL, takeEarlyResponse } from "./earlyFetch";
+
 /**
  * Stands in for `next-auth/react` in the browser (see next.config.js). Every
  * page needs to know who is signed in, but the library also brings its
@@ -16,7 +18,8 @@ const SessionContext = React.createContext<SessionState | undefined>(undefined);
 
 const fetchSession = async (): Promise<SessionState> => {
   try {
-    const response = await fetch("/api/auth/session");
+    const response = await (takeEarlyResponse(SESSION_URL) ??
+      fetch(SESSION_URL));
     const session = (await response.json()) as Partial<Session> | null;
     if (response.ok && session?.user) {
       return { data: session as Session, status: "authenticated" };

@@ -1,25 +1,14 @@
+import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
+
 /**
  * Draws this week's meals before React loads. The page leaves an empty slot
  * above its day list; the inline script fills it with a copy of that list plus
  * the meals, first as last seen on this device, then as the server replies.
- * React never looks inside the slot and drops it once it has the plan itself.
+ * Runs where `slot`, `el`, `drawReply`, `iso(offset)`, `week` and
+ * `planResponse` are in scope.
  */
-export const PLAN_SLOT_ATTRIBUTE = "data-plan-early";
-
-/** This week's plan as last seen: `{ start, days }`. */
-export const PLAN_SNAPSHOT_KEY = "book-cook-plan-week";
-
-/** Runs where `iso(offset)`, `week` and `planResponse` are in scope. */
 export const planEarlyPaintScript = `
-      var slot = document.querySelector('[${PLAN_SLOT_ATTRIBUTE}]');
       if (!slot) return;
-      var css = JSON.parse(slot.getAttribute('${PLAN_SLOT_ATTRIBUTE}'));
-      var el = function(tag, name, text){
-        var node = document.createElement(tag);
-        node.className = css[name] || '';
-        if (text) node.textContent = text;
-        return node;
-      };
       var thumb = function(recipe){
         var box = el('span', 'thumb');
         box.setAttribute('aria-hidden', 'true');
@@ -69,9 +58,7 @@ export const planEarlyPaintScript = `
         });
         slot.replaceChildren.apply(slot, Array.from(copy.children));
       };
-      planResponse.then(function(response){
-        return response.ok ? response.clone().json().then(function(body){ paint(body.days); }) : undefined;
-      }).catch(function(){});
+      drawReply(planResponse, function(body){ paint(body.days); });
       var seen = JSON.parse(localStorage.getItem('${PLAN_SNAPSHOT_KEY}') || 'null');
       if (seen && seen.start === week.start) paint(seen.days);
 `.trim();
