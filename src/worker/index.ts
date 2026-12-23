@@ -11,6 +11,74 @@ type CookAlertMessage = {
   path?: string;
 };
 
+const UPDATE_WAIT_MS = 2000;
+
+// Before page HTML was stored with each version it lived in this cache. Those
+// workers don't hand over between page loads, so take over from them at once.
+const OLD_PAGES_CACHE = "pages";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      if (await caches.has(OLD_PAGES_CACHE)) {
+        await self.skipWaiting();
+      }
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete(OLD_PAGES_CACHE));
+});
+
+const storedPage = async (pathname: string): Promise<Response> => {
+  const shell = pathname.startsWith("/recipes/") ? "/recipes/new" : pathname;
+  return (
+    (await caches.match(shell, { ignoreSearch: true })) ?? Response.error()
+  );
+};
+
+/**
+ * Opens a page while a newer version is waiting: takes that version's HTML
+ * from the server and lets it take over, unless another tab still needs this
+ * one's files. With no usable connection the stored version opens as usual.
+ */
+const openLatest = async (
+  request: Request,
+  waiting: ServiceWorker,
+): Promise<Response> => {
+  try {
+    const response = await fetch(request, {
+      signal: AbortSignal.timeout(UPDATE_WAIT_MS),
+    });
+    if (response.status < 500) {
+      const windows = await self.clients.matchAll({ type: "window" });
+      // A page being reloaded still counts until its replacement arrives.
+      if (windows.length <= 1) {
+        waiting.postMessage({ type: "SKIP_WAITING" });
+      }
+      return response;
+    }
+  } catch {
+    // Offline or too slow.
+  }
+  return storedPage(new URL(request.url).pathname);
+};
+
+// Registered before Workbox's own listener, so it gets the first say.
+self.addEventListener("fetch", (event) => {
+  const { waiting } = self.registration;
+  const { origin, pathname } = new URL(event.request.url);
+  if (
+    waiting &&
+    event.request.mode === "navigate" &&
+    origin === self.location.origin &&
+    !pathname.startsWith("/api/")
+  ) {
+    event.respondWith(openLatest(event.request, waiting));
+  }
+});
+
 // A cook timer finished while the phone was locked or the app was closed.
 self.addEventListener("push", (event) => {
   let message: CookAlertMessage = {};
