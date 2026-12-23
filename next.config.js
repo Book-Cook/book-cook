@@ -2,11 +2,27 @@ import filterWebpackStats from "@bundle-stats/plugin-webpack-filter";
 import bundleAnalyzer from "@next/bundle-analyzer";
 import pwa from "@ducanh2912/next-pwa";
 import { StatsWriterPlugin } from "webpack-stats-plugin";
+import { randomUUID } from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const enablePWA = process.env.DISABLE_PWA !== "true";
+
+// Every page is static HTML that is the same for everyone. Stored with the
+// build it belongs to, so the installed app opens without the network. Every
+// recipe shares one page, saved under the address of a new recipe.
+const RECIPE_SHELL = "/recipes/new";
+const PAGE_SHELLS = [
+  "/recipes",
+  RECIPE_SHELL,
+  "/plan",
+  "/discover",
+  "/import",
+  "/newRecipe",
+  "/settings",
+];
+const shellRevision = randomUUID();
 
 const withPWA = enablePWA
   ? pwa({
@@ -18,19 +34,30 @@ const withPWA = enablePWA
       // Leaving this on made next-pwa patch history.replaceState and re-fetch
       // the whole document during hydration purely to seed its start-url cache.
       dynamicStartUrl: false,
-      // Caches each page the user visits through client-side navigation, so
-      // the installed app can reopen any of them offline.
-      cacheOnFrontEndNav: true,
-      // Push handling for cook timer alerts. next-pwa only looks in
+      // It reloads the page whenever the connection returns, which would
+      // interrupt cooking on patchy wifi. React Query refetches by itself.
+      reloadOnOnline: false,
+      // Cook timer alerts and version updates. next-pwa only looks in
       // <root>/worker by default.
       customWorkerSrc: "src/worker",
       // Workbox settings only take effect under workboxOptions. They used to
       // sit at the top level, where next-pwa silently ignored them.
       workboxOptions: {
-        skipWaiting: true,
+        // A new version deletes the old one's files, which an open page may
+        // still need. src/worker switches over between page loads instead.
+        skipWaiting: false,
+        additionalManifestEntries: PAGE_SHELLS.map((url) => ({
+          url,
+          revision: shellRevision,
+        })),
+        // Pages read their own query (?cook, ?week); the HTML is the same.
+        ignoreURLParametersMatching: [/.*/],
+        navigateFallback: RECIPE_SHELL,
+        navigateFallbackAllowlist: [/^\/recipes\/[^/?]+(\?.*)?$/],
         exclude: [
+          // Alphabets other than Latin; cached when a page first uses one.
+          /static\/media\/.*(?<!\.p)\.woff2$/,
           // next-pwa's defaults, which a custom list replaces
-          /\/_next\/static\/.*(?<!\.p)\.woff2/,
           /\.map$/,
           /^manifest.*\.js$/,
           /middleware-manifest\.json$/,
@@ -40,18 +67,6 @@ const withPWA = enablePWA
           /dynamic-css-manifest\.json$/,
         ],
         runtimeCaching: [
-          {
-            // Page HTML. Network first keeps deploys fresh; the short timeout
-            // and cache fallback make a flaky or offline PWA open instantly.
-            urlPattern: ({ request, sameOrigin }) =>
-              sameOrigin && request.mode === "navigate",
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "pages",
-              networkTimeoutSeconds: 3,
-              expiration: { maxEntries: 32, maxAgeSeconds: 7 * 24 * 60 * 60 },
-            },
-          },
           {
             // Without a cached session next-auth reports "unauthenticated"
             // offline and bounces the user to the landing page.
