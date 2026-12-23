@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { getDb } from "src/utils/db";
+import { isBlankRecipe } from "src/utils/isBlankRecipe";
 import { authOptions } from "../auth/[...nextauth]";
 
 const getQuerySchema = z.object({
@@ -30,9 +31,7 @@ interface RecipeDocument {
 }
 
 type VisibilityCondition =
-  | { isPublic: boolean }
-  | { owner: string }
-  | { owner: { $in: string[] } };
+  { isPublic: boolean } | { owner: string } | { owner: { $in: string[] } };
 
 const ALLOWED_METHODS = ["GET", "POST"];
 
@@ -179,6 +178,9 @@ const handlePostRequest = async (
     }
 
     const { title, data, tags, emoji } = req.body;
+    if (isBlankRecipe({ title, data, tags })) {
+      return res.status(400).json({ message: "The recipe is empty." });
+    }
 
     const newRecipe = {
       owner: session.user.id,

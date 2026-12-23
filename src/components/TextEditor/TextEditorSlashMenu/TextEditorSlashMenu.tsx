@@ -1,196 +1,208 @@
-import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import {
-  INSERT_ORDERED_LIST_COMMAND,
-  INSERT_UNORDERED_LIST_COMMAND,
-} from "@lexical/list";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Popover } from "@base-ui/react/popover";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
-import {
-  LexicalTypeaheadMenuPlugin,
-  MenuOption,
-  useBasicTypeaheadTriggerMatch,
-} from "@lexical/react/LexicalTypeaheadMenuPlugin";
-import { $createHeadingNode, $createQuoteNode } from "@lexical/rich-text";
-import { $setBlocksType } from "@lexical/selection";
-import {
-  ListBulletsIcon,
-  ListNumbersIcon,
-  MinusIcon,
-  QuotesIcon,
-  TextHOneIcon,
-  TextHThreeIcon,
-  TextHTwoIcon,
-  TextTIcon,
-} from "@phosphor-icons/react";
 import { clsx } from "clsx";
-import type { ElementNode, LexicalEditor, TextNode } from "lexical";
+import type { LexicalEditor } from "lexical";
 import {
-  $createParagraphNode,
+  $getNodeByKey,
   $getSelection,
   $isRangeSelection,
+  $isTextNode,
+  COMMAND_PRIORITY_CRITICAL,
+  INSERT_PARAGRAPH_COMMAND,
+  KEY_ARROW_DOWN_COMMAND,
+  KEY_ARROW_UP_COMMAND,
+  KEY_ENTER_COMMAND,
+  KEY_ESCAPE_COMMAND,
+  KEY_TAB_COMMAND,
 } from "lexical";
-import * as ReactDOM from "react-dom";
 
+import type { SlashOption } from "./slashOptions";
+import { filterSlashOptions } from "./slashOptions";
 import styles from "./TextEditorSlashMenu.module.css";
+import type { SlashQuery } from "./useSlashQuery";
+import { useSlashQuery } from "./useSlashQuery";
 
-class SlashOption extends MenuOption {
-  constructor(
-    public title: string,
-    public description: string,
-    public icon: ReactNode,
-    public keywords: string[],
-    /** Runs inside an editor update. */
-    public run: (editor: LexicalEditor) => void,
-  ) {
-    super(title);
-  }
-}
-
-const setBlock = (createBlock: () => ElementNode) => {
-  const selection = $getSelection();
-  if ($isRangeSelection(selection)) {
-    $setBlocksType(selection, createBlock);
-  }
+/** Places the menu by the slash itself, so it stays put while filtering. */
+const slashAnchor = (editor: LexicalEditor, { key, start }: SlashQuery) => {
+  const element = editor.getElementByKey(key);
+  return {
+    contextElement: element ?? undefined,
+    getBoundingClientRect: (): DOMRect => {
+      const root = editor.getElementByKey(key);
+      const text =
+        root &&
+        document.createTreeWalker(root, NodeFilter.SHOW_TEXT).nextNode();
+      if (!text || (text.textContent?.length ?? 0) <= start) {
+        return root?.getBoundingClientRect() ?? new DOMRect();
+      }
+      const range = document.createRange();
+      range.setStart(text, start);
+      range.setEnd(text, start + 1);
+      return range.getBoundingClientRect();
+    },
+  };
 };
 
-const ICON_SIZE = 18;
-
-const OPTIONS = [
-  new SlashOption(
-    "Text",
-    "Plain paragraph",
-    <TextTIcon size={ICON_SIZE} />,
-    ["paragraph", "normal", "plain"],
-    () => setBlock($createParagraphNode),
-  ),
-  new SlashOption(
-    "Heading 1",
-    "Big section heading",
-    <TextHOneIcon size={ICON_SIZE} />,
-    ["h1", "title"],
-    () => setBlock(() => $createHeadingNode("h1")),
-  ),
-  new SlashOption(
-    "Heading 2",
-    "Medium section heading",
-    <TextHTwoIcon size={ICON_SIZE} />,
-    ["h2", "subtitle"],
-    () => setBlock(() => $createHeadingNode("h2")),
-  ),
-  new SlashOption(
-    "Heading 3",
-    "Small section heading",
-    <TextHThreeIcon size={ICON_SIZE} />,
-    ["h3"],
-    () => setBlock(() => $createHeadingNode("h3")),
-  ),
-  new SlashOption(
-    "Bulleted list",
-    "Ingredients, notes",
-    <ListBulletsIcon size={ICON_SIZE} />,
-    ["ul", "unordered", "bullet", "ingredients"],
-    (editor) => editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined),
-  ),
-  new SlashOption(
-    "Numbered list",
-    "Step-by-step method",
-    <ListNumbersIcon size={ICON_SIZE} />,
-    ["ol", "ordered", "steps", "method"],
-    (editor) => editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined),
-  ),
-  new SlashOption(
-    "Quote",
-    "Tip or callout",
-    <QuotesIcon size={ICON_SIZE} />,
-    ["blockquote", "tip", "note"],
-    () => setBlock($createQuoteNode),
-  ),
-  new SlashOption(
-    "Divider",
-    "Separate sections",
-    <MinusIcon size={ICON_SIZE} />,
-    ["hr", "rule", "line", "separator"],
-    (editor) => editor.dispatchCommand(INSERT_HORIZONTAL_RULE_COMMAND, undefined),
-  ),
-];
-
-/** Options whose title or a keyword contains the query, in menu order. */
-export const filterSlashOptions = (query: string) => {
-  const q = query.trim().toLowerCase();
-  return OPTIONS.filter((option) =>
-    [option.title, ...option.keywords].some((term) =>
-      term.toLowerCase().includes(q),
-    ),
-  );
+type SlashListProps = {
+  slash: SlashQuery;
+  options: SlashOption[];
+  onClose: () => void;
 };
 
-export function SlashMenu() {
+/** The open menu. Focus never leaves the editor; it only borrows its keys. */
+const SlashList = ({ slash, options, onClose }: SlashListProps) => {
   const [editor] = useLexicalComposerContext();
-  const [queryString, setQueryString] = useState<string | null>(null);
-  const checkForSlash = useBasicTypeaheadTriggerMatch("/", { minLength: 0 });
-  const options = useMemo(
-    () => filterSlashOptions(queryString ?? ""),
-    [queryString],
-  );
+  const id = useId();
+  const [active, setActive] = useState(0);
+  const activeRef = useRef<HTMLDivElement>(null);
+  const { key, start, query } = slash;
 
-  const onSelectOption = (
-    option: SlashOption,
-    nodeToRemove: TextNode | null,
-    closeMenu: () => void,
-  ) => {
+  const [shownQuery, setShownQuery] = useState(query);
+  if (shownQuery !== query) {
+    setShownQuery(query);
+    setActive(0);
+  }
+
+  const apply = (option: SlashOption): void => {
+    onClose();
     editor.update(() => {
-      nodeToRemove?.remove();
+      const node = $getNodeByKey(key);
+      const selection = $getSelection();
+      if ($isTextNode(node) && $isRangeSelection(selection)) {
+        const end = start + 1 + query.length;
+        selection.setTextNodeRange(node, start, node, end);
+        selection.removeText();
+      }
       option.run(editor);
     });
-    closeMenu();
   };
 
+  const latest = useRef({ active, options, apply, onClose });
+  useEffect(() => {
+    latest.current = { active, options, apply, onClose };
+  });
+
+  useEffect(() => {
+    const move =
+      (step: number) =>
+      (event: KeyboardEvent): boolean => {
+        event.preventDefault();
+        const { length } = latest.current.options;
+        setActive((index) => (index + step + length) % length);
+        return true;
+      };
+    const choose = (event?: KeyboardEvent | null): boolean => {
+      if (event?.shiftKey || event?.isComposing) {
+        return false;
+      }
+      event?.preventDefault();
+      latest.current.apply(latest.current.options[latest.current.active]);
+      return true;
+    };
+    const priority = COMMAND_PRIORITY_CRITICAL;
+    const stops = [
+      editor.registerCommand(KEY_ARROW_DOWN_COMMAND, move(1), priority),
+      editor.registerCommand(KEY_ARROW_UP_COMMAND, move(-1), priority),
+      editor.registerCommand(KEY_ENTER_COMMAND, choose, priority),
+      editor.registerCommand(KEY_TAB_COMMAND, choose, priority),
+      // Android keyboards send Enter as text input, not as a key.
+      editor.registerCommand(
+        INSERT_PARAGRAPH_COMMAND,
+        () => choose(),
+        priority,
+      ),
+      editor.registerCommand(
+        KEY_ESCAPE_COMMAND,
+        (event) => {
+          event.preventDefault();
+          latest.current.onClose();
+          return true;
+        },
+        priority,
+      ),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, [editor]);
+
+  const optionId = (index: number): string => `${id}-${index}`;
+  const activeId = optionId(active);
+
+  useEffect(() => {
+    const root = editor.getRootElement();
+    root?.setAttribute("aria-controls", id);
+    root?.setAttribute("aria-activedescendant", activeId);
+    return () => {
+      root?.removeAttribute("aria-controls");
+      root?.removeAttribute("aria-activedescendant");
+    };
+  }, [editor, id, activeId]);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeId, query]);
+
+  const anchor = useMemo(
+    () => slashAnchor(editor, { key, start, query: "" }),
+    [editor, key, start],
+  );
+
   return (
-    <LexicalTypeaheadMenuPlugin<SlashOption>
-      onQueryChange={setQueryString}
-      onSelectOption={onSelectOption}
-      triggerFn={checkForSlash}
-      options={options}
-      menuRenderFn={(
-        anchorRef,
-        { selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },
-      ) => {
-        if (anchorRef.current == null || options.length === 0) {
-          return null;
-        }
-        return ReactDOM.createPortal(
-          <div className={styles.menu} role="listbox" aria-label="Blocks">
-            <div className={styles.heading}>Basic blocks</div>
-            {options.map((option, i) => (
-              <button
-                key={option.key}
-                ref={(element) => option.setRefElement(element)}
+    <Popover.Root open onOpenChange={(open) => !open && onClose()}>
+      <Popover.Portal>
+        <Popover.Positioner
+          className={styles.positioner}
+          anchor={anchor}
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+        >
+          <Popover.Popup
+            id={id}
+            className={styles.menu}
+            role="listbox"
+            aria-label="Blocks"
+            initialFocus={false}
+            finalFocus={false}
+            // Keeps the caret, and the phone keyboard, where they are.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {options.map((option, index) => (
+              <div
+                key={option.title}
+                id={optionId(index)}
+                ref={index === active ? activeRef : undefined}
                 role="option"
-                aria-selected={selectedIndex === i}
+                aria-selected={index === active}
                 className={clsx(
                   styles.item,
-                  selectedIndex === i && styles.selected,
+                  index === active && styles.selected,
                 )}
-                onMouseEnter={() => setHighlightedIndex(i)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => selectOptionAndCleanUp(option)}
-                type="button"
-                tabIndex={-1}
+                // Not on enter: rows also slide under a resting mouse.
+                onMouseMove={() => setActive(index)}
+                onClick={() => apply(option)}
               >
                 <span className={styles.icon}>{option.icon}</span>
-                <span className={styles.text}>
-                  <span className={styles.title}>{option.title}</span>
-                  <span className={styles.description}>
-                    {option.description}
-                  </span>
-                </span>
-              </button>
+                {option.title}
+              </div>
             ))}
-          </div>,
-          anchorRef.current,
-        );
-      }}
-    />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
-}
+};
+
+/** Type "/" at the start of a line or after a space to change the block. */
+export const SlashMenu = () => {
+  const { slash, close } = useSlashQuery();
+  const query = slash?.query;
+  const options = useMemo(
+    () => (query === undefined ? [] : filterSlashOptions(query)),
+    [query],
+  );
+  return slash && options.length > 0 ? (
+    <SlashList slash={slash} options={options} onClose={close} />
+  ) : null;
+};
