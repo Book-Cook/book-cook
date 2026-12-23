@@ -1,23 +1,23 @@
-import { CameraIcon, TrashIcon } from "@phosphor-icons/react";
+import { CameraIcon } from "@phosphor-icons/react";
 
 import { Button } from "src/components/Button";
 import {
   Menu,
   MenuContent,
+  MenuDeleteItem,
   MenuItem,
-  MenuSeparator,
   MenuTrigger,
 } from "src/components/Menu";
 import type { DeferredMenuProps } from "src/hooks/useDeferredMenu";
 
 type CoverMenuProps = DeferredMenuProps & {
   onChange: () => void;
-  onRemove: () => void;
+  onDelete: () => void;
 };
 
 export const CoverMenu = ({
   onChange,
-  onRemove,
+  onDelete,
   defaultOpen,
   autoFocus,
 }: CoverMenuProps): React.ReactElement => (
@@ -33,17 +33,10 @@ export const CoverMenu = ({
       />
     </MenuTrigger>
     <MenuContent align="center">
-      <MenuItem startIcon={<CameraIcon size={14} />} onSelect={onChange}>
+      <MenuItem startIcon={<CameraIcon />} onSelect={onChange}>
         Change cover
       </MenuItem>
-      <MenuSeparator />
-      <MenuItem
-        startIcon={<TrashIcon size={14} />}
-        onSelect={onRemove}
-        destructive
-      >
-        Remove cover
-      </MenuItem>
+      <MenuDeleteItem onSelect={onDelete} />
     </MenuContent>
   </Menu>
 );

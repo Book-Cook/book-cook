@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
 
-import styles from "./AppSidebar.module.css";
 import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
@@ -65,18 +64,10 @@ export const NewRecipeMenu = ({
           return !picked;
         }}
       >
-        <MenuItem
-          className={styles.menuItem}
-          startIcon={<FileTextIcon size={16} />}
-          onSelect={pick(onNewRecipe)}
-        >
+        <MenuItem startIcon={<FileTextIcon />} onSelect={pick(onNewRecipe)}>
           Blank recipe
         </MenuItem>
-        <MenuItem
-          className={styles.menuItem}
-          startIcon={<LinkIcon size={16} />}
-          onSelect={pick(onImportRecipe)}
-        >
+        <MenuItem startIcon={<LinkIcon />} onSelect={pick(onImportRecipe)}>
           Import from link
         </MenuItem>
       </MenuContent>

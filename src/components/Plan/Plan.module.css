@@ -130,7 +130,6 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
 }
 
 .dayName {
@@ -141,7 +140,7 @@
   justify-content: center;
   width: 36px;
   height: 56px;
-  margin: 0;
+  margin: 0 var(--space-4) 0 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-xs);
   font-weight: var(--type-weight-regular);
@@ -207,7 +206,7 @@
   color: var(--ui-TextPrimary);
 }
 
-.days[data-dragging] .day[data-over] .addButton,
+.days[data-dragging] .day[data-over][data-empty] .addButton,
 .days[data-dragging] .iconButton {
   opacity: 0;
 }
@@ -276,6 +275,21 @@
   line-clamp: 2;
 }
 
+.noteInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: var(--type-size-md);
+  line-height: var(--type-leading-tight);
+  resize: none;
+  field-sizing: content;
+}
+
 .entryTitle[data-muted] {
   color: var(--ui-TextSecondary);
 }
@@ -305,7 +319,6 @@
   color: var(--ui-TextLabel);
 }
 
-.day .iconButton,
 .day .addButton {
   width: 44px;
   margin-right: calc(-1 * var(--space-3));
@@ -366,45 +379,6 @@
 }
 
 /* Sheets */
-
-.sizes {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: var(--space-1);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--ui-Divider);
-}
-
-.size {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--control-height-md);
-  border-radius: var(--radius-sm);
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-sm);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  user-select: none;
-  outline: none;
-}
-
-.size[data-highlighted] {
-  background: var(--ui-ControlHover);
-}
-
-.size[data-checked] {
-  color: var(--ui-TextPrimary);
-  font-weight: var(--type-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-@media (pointer: coarse) {
-  .size {
-    height: 44px;
-  }
-}
 
 .announcement {
   position: absolute;

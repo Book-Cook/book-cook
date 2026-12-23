@@ -21,9 +21,16 @@ export type MenuContentProps = Pick<
 
 export type MenuItemProps = {
   children: ReactNode;
-  className?: string;
-  startIcon?: ReactNode;
+  startIcon: ReactNode;
   onSelect: () => void;
-  /** Renders the item in the danger color, including while highlighted. */
-  destructive?: boolean;
 };
+
+export type MenuOptionsProps<T> = {
+  label: string;
+  startIcon: ReactNode;
+  options: { value: T; label: string }[];
+  value: T;
+  onValueChange: (value: T) => void;
+};
+
+export type MenuDeleteItemProps = Pick<MenuItemProps, "onSelect">;

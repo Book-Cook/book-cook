@@ -81,77 +81,24 @@
   }
 }
 
-/* Dropdown */
 .dropdown {
+  composes: popup from "../Menu/popup.module.css";
   position: absolute;
-  top: calc(100% + 6px);
-  /* Span exactly the input box above it */
-  left: 0;
+  top: calc(100% + 8px);
   right: 0;
-  background: var(--ui-Canvas);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  left: 0;
   z-index: 50;
-  /* A long tag list scrolls inside the menu instead of running off the page;
-     contain stops the wheel from scrolling the gallery behind it at the ends */
   max-height: min(280px, 50vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-Divider) transparent;
-  padding: var(--space-1);
-  display: grid;
-  gap: 1px;
-  transform-origin: top center;
-  animation: dropdownIn 120ms var(--ease-out);
-}
-
-@keyframes dropdownIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dropdown {
-    animation: none;
-  }
 }
 
 .item {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--type-size-sm);
-  line-height: var(--type-leading-snug);
-  cursor: pointer;
-  color: var(--ui-TextPrimary);
-  font-family: var(--font-sans);
-  user-select: none;
-  outline: none;
-  list-style: none;
-  transition: background-color var(--motion-fast);
-}
-
-.item[aria-selected="true"] {
-  background: var(--ui-ControlHover);
+  composes: item from "../Menu/popup.module.css";
 }
 
 .empty {
   padding: var(--space-2);
   font-size: var(--type-size-xs);
   color: var(--ui-TextCaption);
-}
-
-@media (pointer: coarse) {
-  .item {
-    min-height: 44px;
-  }
 }

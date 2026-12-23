@@ -46,10 +46,11 @@ export const planEarlyPaintScript = `
           if (day.toDateString() === now.toDateString()) row.setAttribute('data-today', '');
           else if (day < now) row.setAttribute('data-past', '');
           var planned = days.find(function(each){ return each.date === date; });
-          if (!planned) return;
+          if (!planned || !planned.items.length) return;
           var list = el('ul', 'entries');
           planned.items.forEach(function(item){ list.append(entry(item)); });
-          row.querySelector('button').replaceWith(list);
+          row.querySelector('button').before(list);
+          row.removeAttribute('data-empty');
         });
         slot.replaceChildren.apply(slot, Array.from(copy.children));
       };

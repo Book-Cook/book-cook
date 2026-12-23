@@ -127,7 +127,9 @@ describe("SharingSection (within SettingsPage)", () => {
     renderSettings();
     expect(screen.getByText("alice@example.com")).toBeInTheDocument();
     expect(screen.getByText("bob@example.com")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Delete .+@/ })).toHaveLength(
+      2,
+    );
   });
 
   it("shows validation error for invalid email", () => {
@@ -202,7 +204,7 @@ describe("SharingSection (within SettingsPage)", () => {
     });
   });
 
-  it("calls deleteSharedUser when Remove is clicked", () => {
+  it("calls deleteSharedUser when Delete is clicked", () => {
     const mutateSpy = makeMutateMock();
     mockUseDeleteSharedUser.mockReturnValue({
       mutate: mutateSpy,
@@ -216,7 +218,7 @@ describe("SharingSection (within SettingsPage)", () => {
 
     renderSettings();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Delete .+@/ }));
 
     expect(mutateSpy).toHaveBeenCalledWith(
       "alice@example.com",

@@ -54,13 +54,13 @@ export function SharingSection(): React.ReactElement {
     }
   };
 
-  const handleRemove = (email: string) => {
+  const handleDelete = (email: string) => {
     removeUser(email, {
       onError: (err) => {
         setShareError(
           err instanceof Error
             ? err.message
-            : "Failed to remove access. Please try again.",
+            : "Failed to delete access. Please try again.",
         );
       },
     });
@@ -69,7 +69,7 @@ export function SharingSection(): React.ReactElement {
   return (
     <Section value="sharing" title="Sharing" icon={<UsersIcon size={18} />}>
       <SettingItem
-        label="Share with Another User"
+        label="Share with another user"
         description="Enter an email address to share your recipe book."
         fullWidth
       >
@@ -114,10 +114,11 @@ export function SharingSection(): React.ReactElement {
                 </div>
                 <button
                   className={`${styles.btn} ${styles.btnDanger}`}
-                  onClick={() => handleRemove(email)}
+                  aria-label={`Delete ${email}`}
+                  onClick={() => handleDelete(email)}
                   disabled={isRemoving}
                 >
-                  Remove
+                  Delete
                 </button>
               </div>
             ))
