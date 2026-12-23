@@ -37,9 +37,9 @@
 }
 
 .iconButton,
-.todayButton,
+.retry,
+.weekReset,
 .addButton,
-.cookLink,
 .entryMain,
 .pickRow,
 .quickNote,
@@ -63,7 +63,19 @@
   color: var(--ui-TextLabel);
 }
 
-.todayButton {
+/* Away from this week, the dates are the way back. */
+.weekReset {
+  height: 44px;
+  padding: 0 var(--space-1);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--brand-Text);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.retry {
   height: var(--control-height-md);
   padding: 0 var(--space-3);
   border: 1px solid var(--ui-ControlBorder);
@@ -82,7 +94,7 @@
     color: var(--ui-TextPrimary);
   }
 
-  .todayButton:hover {
+  .retry:hover {
     border-color: var(--ui-ControlBorderHover);
   }
 
@@ -90,16 +102,12 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-
-  .cookLink:hover {
-    background: var(--brand-Subtle);
-  }
 }
 
 .iconButton:focus-visible,
-.todayButton:focus-visible,
+.retry:focus-visible,
+.weekReset:focus-visible,
 .addButton:focus-visible,
-.cookLink:focus-visible,
 .entryMain:focus-visible,
 .pickRow:focus-visible,
 .quickNote:focus-visible,
@@ -113,59 +121,42 @@
   flex-direction: column;
 }
 
-/* Appears complete rather than pushing days down as their meals arrive. */
-.days[aria-busy="true"] {
-  visibility: hidden;
-}
-
+/* An empty day is as tall as one meal, so meals arriving move nothing. */
 .day {
   position: relative;
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--ui-Divider);
-}
-
-.day:last-child {
-  border-bottom: none;
-}
-
-.dayHeader {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 44px;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
 .dayName {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  flex-shrink: 0;
+  align-items: center;
+  width: 60px;
+  height: 44px;
   margin: 0;
-  color: var(--ui-TextPrimary);
+  color: var(--ui-TextLabel);
   font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-semibold);
+  font-weight: var(--type-weight-regular);
 }
 
 .dayDate {
-  color: var(--ui-TextLabel);
-  font-weight: var(--type-weight-regular);
+  margin-left: auto;
+  width: 24px;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.day[data-today] .dayDate {
+.day[data-today] .dayName {
   color: var(--brand-Text);
-  font-weight: var(--type-weight-medium);
-}
-
-.day[data-past] .dayName,
-.day[data-empty]:not([data-today]) .dayName {
-  color: var(--ui-TextLabel);
-  font-weight: var(--type-weight-medium);
+  font-weight: var(--type-weight-semibold);
 }
 
 .entries {
-  display: flex;
-  flex-direction: column;
-  margin: calc(-1 * var(--space-1)) 0 var(--space-2);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -220,34 +211,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cookLink {
+.addButton {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--brand-Text);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  text-decoration: none;
-}
-
-.addButton {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 44px;
   height: 44px;
-  margin-right: calc(-1 * var(--space-3));
+  margin-left: auto;
   border: none;
   border-radius: var(--radius-md);
   background: none;
   color: var(--ui-TextLabel);
 }
 
-.entry .iconButton {
+.day .iconButton,
+.day .addButton {
+  width: 44px;
   margin-right: calc(-1 * var(--space-3));
+}
+
+/* With a mouse, the controls show up only where it is pointing. */
+@media (hover: hover) and (pointer: fine) {
+  .day .iconButton,
+  .day .addButton {
+    opacity: 0;
+  }
+
+  .entry:hover .iconButton,
+  .day:hover .addButton,
+  .day .iconButton:focus-visible,
+  .day .addButton:focus-visible {
+    opacity: 1;
+  }
 }
 
 /* The whole line of an empty day adds to it. */
@@ -302,21 +297,23 @@
   gap: var(--space-2);
 }
 
-.sheetActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-.sheetAction {
+.cook {
   justify-content: center;
+  width: 100%;
   height: 44px;
 }
 
-.remove {
-  align-self: flex-start;
+.sheetFooter {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--space-2));
+}
+
+.sheetFooter > * {
   height: 44px;
-  margin-left: calc(-1 * var(--space-2));
+}
+
+.sheetFooter .remove {
   color: var(--danger-Text);
 }
 
@@ -378,12 +375,6 @@
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
-}
-
-.dayPickerWeek {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 .dayPickerDays {

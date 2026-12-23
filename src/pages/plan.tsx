@@ -1,6 +1,6 @@
 import { useSession } from "next-auth/react";
 
-import { Unauthorized } from "../components";
+import { Unauthorized } from "../components/FallbackScreens";
 import { PlanWeek } from "../components/Plan/PlanWeek";
 
 export default function Plan() {

@@ -11,7 +11,7 @@ import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
 import styles from "./Plan.module.css";
-import { isRecipeItem, planQueryOptions, type PlanItem } from "./planApi";
+import { isRecipeItem, type PlanItem } from "./planApi";
 import {
   addDays,
   formatDay,
@@ -22,7 +22,7 @@ import {
   weekStartOf,
 } from "./planDates";
 import { PlanThumb } from "./PlanThumb";
-import { usePlanRange } from "./usePlan";
+import { prefetchAround, usePlanRange } from "./usePlan";
 import { formatScale } from "../ScaleControl/ScaleControl";
 import { PageTitle } from "../Typography";
 
@@ -31,9 +31,6 @@ import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadSheets = () => import("./PlanSheets");
 
-// Two either side, so quick taps through the weeks stay ahead of the network.
-const NEARBY_WEEKS = [7, -7, 14, -14];
-
 type Open =
   | { sheet: "add"; date: string }
   | { sheet: "entry"; date: string; item: PlanItem }
@@ -41,11 +38,9 @@ type Open =
 
 const Entry = ({
   item,
-  isToday,
   onOptions,
 }: {
   item: PlanItem;
-  isToday: boolean;
   onOptions: () => void;
 }) => {
   const recipe = isRecipeItem(item) ? item : null;
@@ -54,7 +49,7 @@ const Entry = ({
     : (item as { note: string }).note;
   const main = (
     <>
-      <PlanThumb recipe={recipe?.recipe} note={!recipe} />
+      {recipe && <PlanThumb recipe={recipe.recipe} />}
       <span className={styles.entryTitle} data-muted={!recipe || undefined}>
         {title || "Untitled Recipe"}
       </span>
@@ -74,22 +69,13 @@ const Entry = ({
           {main}
         </button>
       )}
-      {isToday && recipe?.recipe && (
-        <Link
-          href={`/recipes/${recipe.recipeId}?cook=${recipe.scale}`}
-          className={styles.cookLink}
-          aria-label={`Cook ${title}`}
-        >
-          Cook
-        </Link>
-      )}
       <button
         type="button"
         className={styles.iconButton}
         aria-label={`Options for ${title}`}
         onClick={onOptions}
       >
-        <DotsThreeIcon size={20} weight="bold" />
+        <DotsThreeIcon size={18} />
       </button>
     </li>
   );
@@ -124,14 +110,8 @@ export const PlanWeek = () => {
 
   useEffect(() => {
     // This week goes first; the others wait until it is on screen.
-    if (!signedIn || isPending) {
-      return;
-    }
-    for (const offset of NEARBY_WEEKS) {
-      const start = addDays(week, offset);
-      void queryClient.prefetchQuery(
-        planQueryOptions(start, addDays(start, 6)),
-      );
+    if (signedIn && !isPending) {
+      prefetchAround(queryClient, week);
     }
   }, [queryClient, signedIn, isPending, week]);
 
@@ -159,7 +139,19 @@ export const PlanWeek = () => {
             <CaretLeftIcon size={18} />
           </button>
           <span className={styles.weekLabel} aria-live="polite">
-            {hydrated && formatWeek(week)}
+            {hydrated &&
+              (week === thisWeek ? (
+                formatWeek(week)
+              ) : (
+                <button
+                  type="button"
+                  className={styles.weekReset}
+                  title="Back to this week"
+                  onClick={() => goTo(thisWeek)}
+                >
+                  {formatWeek(week)}
+                </button>
+              ))}
           </span>
           <button
             type="button"
@@ -169,15 +161,6 @@ export const PlanWeek = () => {
           >
             <CaretRightIcon size={18} />
           </button>
-          {week !== thisWeek && (
-            <button
-              type="button"
-              className={styles.todayButton}
-              onClick={() => goTo(thisWeek)}
-            >
-              Today
-            </button>
-          )}
         </div>
       </header>
 
@@ -186,7 +169,7 @@ export const PlanWeek = () => {
           <span>Couldn&apos;t load your plan.</span>
           <button
             type="button"
-            className={styles.todayButton}
+            className={styles.retry}
             onClick={() => void refetch()}
           >
             Retry
@@ -202,8 +185,9 @@ export const PlanWeek = () => {
                 key={index}
                 className={styles.day}
                 data-today={isToday || undefined}
-                data-empty={items.length === 0 || undefined}
+                data-empty={data && items.length === 0 ? true : undefined}
                 data-past={(hydrated && date < now) || undefined}
+                aria-current={isToday ? "date" : undefined}
                 aria-label={
                   hydrated
                     ? formatDay(date, {
@@ -214,16 +198,23 @@ export const PlanWeek = () => {
                     : undefined
                 }
               >
-                <div className={styles.dayHeader}>
-                  <h2 className={styles.dayName}>
-                    {formatDay(date, { weekday: "long" })}
-                    <span className={styles.dayDate}>
-                      {hydrated &&
-                        (isToday
-                          ? "Today"
-                          : formatDay(date, { day: "numeric" }))}
-                    </span>
-                  </h2>
+                <h2 className={styles.dayName}>
+                  {formatDay(date, { weekday: "short" })}
+                  <span className={styles.dayDate}>
+                    {hydrated && formatDay(date, { day: "numeric" })}
+                  </span>
+                </h2>
+                {items.length > 0 ? (
+                  <ul className={styles.entries}>
+                    {items.map((item) => (
+                      <Entry
+                        key={item.id}
+                        item={item}
+                        onOptions={() => show({ sheet: "entry", date, item })}
+                      />
+                    ))}
+                  </ul>
+                ) : (
                   <button
                     type="button"
                     className={styles.addButton}
@@ -233,18 +224,6 @@ export const PlanWeek = () => {
                   >
                     <PlusIcon size={16} />
                   </button>
-                </div>
-                {items.length > 0 && (
-                  <ul className={styles.entries}>
-                    {items.map((item) => (
-                      <Entry
-                        key={item.id}
-                        item={item}
-                        isToday={isToday}
-                        onOptions={() => show({ sheet: "entry", date, item })}
-                      />
-                    ))}
-                  </ul>
                 )}
               </section>
             );
@@ -260,6 +239,7 @@ export const PlanWeek = () => {
           item={open.item}
           date={open.date}
           anchor={week}
+          onAdd={() => show({ sheet: "add", date: open.date })}
           onClose={() => setOpen(null)}
         />
       )}

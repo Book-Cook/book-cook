@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import styles from "./Plan.module.css";
 import { newItemId, type PlannedRecipe } from "./planApi";
 import { formatDay, today, weekStartOf } from "./planDates";
 import { DayPicker } from "./PlanSheets";
@@ -25,10 +24,7 @@ export const AddToPlanSheet = ({
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()} title="Add to plan">
-      <div className={styles.field}>
-        <span className={styles.label}>Size</span>
-        <ScaleControl scale={scale} onChange={setScale} />
-      </div>
+      <ScaleControl scale={scale} onChange={setScale} />
       <DayPicker
         anchor={weekStartOf(now)}
         earliest={now}

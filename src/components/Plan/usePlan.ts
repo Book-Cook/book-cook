@@ -2,6 +2,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type Query,
   type QueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -14,10 +15,53 @@ import {
   type PlanDay,
   type PlanItem,
 } from "./planApi";
+import { addDays } from "./planDates";
+
+/** The newest loaded range that contains start to end. */
+const covering = (queryClient: QueryClient, start: string, end: string) =>
+  queryClient
+    .getQueryCache()
+    .findAll({ queryKey: [PLAN_KEY] })
+    .filter(({ queryKey, state }) => {
+      const [, from, to] = queryKey as [string, string, string];
+      return state.data !== undefined && from <= start && to >= end;
+    })
+    .map((query) => query as unknown as Query<PlanDay[]>)
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+    .at(0);
+
+/**
+ * Loads the weeks around this one in a single request, so taps through them
+ * stay ahead of the network. Six weeks is the most the API returns at once.
+ */
+export const prefetchAround = (
+  queryClient: QueryClient,
+  week: string,
+): void => {
+  const near = covering(queryClient, addDays(week, -14), addDays(week, 20));
+  if (!near || near.state.isInvalidated || near.isStaleByTime(60 * 1000)) {
+    void queryClient.prefetchQuery(
+      planQueryOptions(addDays(week, -14), addDays(week, 27)),
+    );
+  }
+};
 
 /** The planned days from start to end, inclusive. Unplanned days are absent. */
-export const usePlanRange = (start: string, end: string, enabled = true) =>
-  useQuery({ ...planQueryOptions(start, end), enabled });
+export const usePlanRange = (start: string, end: string, enabled = true) => {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...planQueryOptions(start, end),
+    enabled,
+    initialData: () =>
+      covering(queryClient, start, end)?.state.data?.filter(
+        ({ date }) => date >= start && date <= end,
+      ),
+    initialDataUpdatedAt: () => {
+      const state = covering(queryClient, start, end)?.state;
+      return state?.isInvalidated ? 0 : state?.dataUpdatedAt;
+    },
+  });
+};
 
 /** Applies the change to every cached range, as the server will. */
 const applyToCache = (queryClient: QueryClient, op: PlanOp<PlanItem>) => {

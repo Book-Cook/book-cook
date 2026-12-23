@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowSquareOutIcon,
   CookingPotIcon,
   MagnifyingGlassIcon,
   NoteIcon,
+  PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ import {
   type PlanItem,
   type PlannedRecipe,
 } from "./planApi";
-import { addDays, formatDay, today, weekOf, weekStartOf } from "./planDates";
+import { addDays, formatDay, today, weekOf } from "./planDates";
 import { PlanThumb } from "./PlanThumb";
 import { usePlanChange } from "./usePlan";
 import { Button } from "../Button";
@@ -30,17 +30,6 @@ import { recipeTextsQueryOptions } from "../../clientToServer/fetch/recipeTexts"
 const PICKER_LIMIT = 40;
 
 const QUICK_NOTES = ["Leftovers", "Eating out"];
-
-const weekLabel = (start: string) => {
-  const current = weekStartOf(today());
-  if (start === current) {
-    return "This week";
-  }
-  if (start === addDays(current, 7)) {
-    return "Next week";
-  }
-  return `Week of ${formatDay(start, { month: "short", day: "numeric" })}`;
-};
 
 /** Two weeks of days to choose from, starting with the anchor's week. */
 export const DayPicker = ({
@@ -59,33 +48,30 @@ export const DayPicker = ({
   return (
     <div className={styles.dayPicker}>
       {[anchor, addDays(anchor, 7)].map((start) => (
-        <div key={start} className={styles.dayPickerWeek}>
-          <span className={styles.label}>{weekLabel(start)}</span>
-          <div className={styles.dayPickerDays}>
-            {weekOf(start).map((date) => (
-              <button
-                key={date}
-                type="button"
-                className={styles.dayChip}
-                aria-pressed={date === selected}
-                aria-label={formatDay(date, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-                data-today={date === now || undefined}
-                disabled={earliest !== undefined && date < earliest}
-                onClick={() => onPick(date)}
-              >
-                <span className={styles.dayChipName}>
-                  {formatDay(date, { weekday: "narrow" })}
-                </span>
-                <span className={styles.dayChipDate}>
-                  {formatDay(date, { day: "numeric" })}
-                </span>
-              </button>
-            ))}
-          </div>
+        <div key={start} className={styles.dayPickerDays}>
+          {weekOf(start).map((date) => (
+            <button
+              key={date}
+              type="button"
+              className={styles.dayChip}
+              aria-pressed={date === selected}
+              aria-label={formatDay(date, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+              data-today={date === now || undefined}
+              disabled={earliest !== undefined && date < earliest}
+              onClick={() => onPick(date)}
+            >
+              <span className={styles.dayChipName}>
+                {formatDay(date, { weekday: "narrow" })}
+              </span>
+              <span className={styles.dayChipDate}>
+                {formatDay(date, { day: "numeric" })}
+              </span>
+            </button>
+          ))}
         </div>
       ))}
     </div>
@@ -252,12 +238,15 @@ export const EntrySheet = ({
   item,
   date,
   anchor,
+  onAdd,
   onClose,
 }: {
   item: PlanItem;
   date: string;
   /** The week being viewed; moves are offered from here. */
   anchor: string;
+  /** Adds something else to the same day. */
+  onAdd: () => void;
   onClose: () => void;
 }) => {
   const change = usePlanChange();
@@ -286,37 +275,24 @@ export const EntrySheet = ({
       {recipe ? (
         <>
           {recipe.recipe && (
-            <div className={styles.sheetActions}>
-              <Button
-                onClick={() =>
-                  void router.push(
-                    `/recipes/${recipe.recipeId}?cook=${recipe.scale}`,
-                  )
-                }
-                startIcon={<CookingPotIcon size={18} />}
-                className={styles.sheetAction}
-              >
-                Start cooking
-              </Button>
-              <Button
-                onClick={() => void router.push(`/recipes/${recipe.recipeId}`)}
-                variant="secondary"
-                startIcon={<ArrowSquareOutIcon size={18} />}
-                className={styles.sheetAction}
-              >
-                Open recipe
-              </Button>
-            </div>
-          )}
-          <div className={styles.field}>
-            <span className={styles.label}>Size</span>
-            <ScaleControl
-              scale={recipe.scale}
-              onChange={(scale) =>
-                change({ type: "update", date, id: item.id, scale })
+            <Button
+              onClick={() =>
+                void router.push(
+                  `/recipes/${recipe.recipeId}?cook=${recipe.scale}`,
+                )
               }
-            />
-          </div>
+              startIcon={<CookingPotIcon size={18} />}
+              className={styles.cook}
+            >
+              Cook
+            </Button>
+          )}
+          <ScaleControl
+            scale={recipe.scale}
+            onChange={(scale) =>
+              change({ type: "update", date, id: item.id, scale })
+            }
+          />
         </>
       ) : (
         <form
@@ -350,17 +326,29 @@ export const EntrySheet = ({
           }}
         />
       </div>
-      <Button
-        variant="ghost"
-        startIcon={<TrashIcon size={18} />}
-        className={styles.remove}
-        onClick={() => {
-          change({ type: "remove", date, id: item.id });
-          onClose();
-        }}
-      >
-        Remove from plan
-      </Button>
+      <div className={styles.sheetFooter}>
+        <Button
+          variant="ghost"
+          startIcon={<PlusIcon size={18} />}
+          onClick={() => {
+            saveNote();
+            onAdd();
+          }}
+        >
+          Add another
+        </Button>
+        <Button
+          variant="ghost"
+          startIcon={<TrashIcon size={18} />}
+          className={styles.remove}
+          onClick={() => {
+            change({ type: "remove", date, id: item.id });
+            onClose();
+          }}
+        >
+          Remove
+        </Button>
+      </div>
     </Sheet>
   );
 };
