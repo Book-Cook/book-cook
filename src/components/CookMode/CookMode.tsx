@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import {
   CaretLeftIcon,
   ListBulletsIcon,
   TimerIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./CookMode.module.css";
 import { IngredientList, IngredientRow } from "./IngredientList";
@@ -325,8 +325,9 @@ export const CookMode = ({
   const nextStep = recipe.steps[page];
   const fixedAmounts = step ? fixedAmountsIn(step) : [];
 
+  const rootRef = useRef<HTMLDivElement>(null);
   return (
-    <DialogPrimitive.Root
+    <Dialog.Root
       open
       onOpenChange={(open) => {
         if (!open) {
@@ -334,24 +335,24 @@ export const CookMode = ({
         }
       }}
     >
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Content
+      <Dialog.Portal>
+        <Dialog.Popup
           className={styles.root}
-          aria-describedby={undefined}
+          ref={rootRef}
           onKeyDown={onKeyDown}
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          initialFocus={rootRef}
         >
           <header className={styles.header}>
-            <DialogPrimitive.Close
+            <Dialog.Close
               className={styles.iconButton}
               aria-label="Exit cook mode"
             >
               <XIcon size={20} />
-            </DialogPrimitive.Close>
+            </Dialog.Close>
             <div className={styles.heading}>
-              <DialogPrimitive.Title className={styles.title}>
+              <Dialog.Title className={styles.title}>
                 <span aria-hidden="true">{emoji}</span> {title || "Untitled"}
-              </DialogPrimitive.Title>
+              </Dialog.Title>
               <span className={styles.position} aria-live="polite">
                 {stepCount > 0 ? heading : ""}
               </span>
@@ -572,17 +573,14 @@ export const CookMode = ({
             )}
           </footer>
 
-          <DialogPrimitive.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-            <DialogPrimitive.Portal>
-              <DialogPrimitive.Overlay className={styles.sheetOverlay} />
-              <DialogPrimitive.Content
-                className={styles.sheet}
-                aria-describedby={undefined}
-              >
+          <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+            <Dialog.Portal>
+              <Dialog.Backdrop forceRender className={styles.sheetOverlay} />
+              <Dialog.Popup className={styles.sheet}>
                 <div className={styles.sheetHeader}>
-                  <DialogPrimitive.Title className={styles.sheetTitle}>
+                  <Dialog.Title className={styles.sheetTitle}>
                     Ingredients
-                  </DialogPrimitive.Title>
+                  </Dialog.Title>
                   <ScaleControl
                     scale={session.scale}
                     onChange={(scale) => update(() => ({ scale }))}
@@ -596,14 +594,12 @@ export const CookMode = ({
                     onToggle={toggleChecked}
                   />
                 </div>
-                <DialogPrimitive.Close className={styles.sheetClose}>
-                  Done
-                </DialogPrimitive.Close>
-              </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
-          </DialogPrimitive.Root>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+                <Dialog.Close className={styles.sheetClose}>Done</Dialog.Close>
+              </Dialog.Popup>
+            </Dialog.Portal>
+          </Dialog.Root>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

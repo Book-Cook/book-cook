@@ -1,5 +1,6 @@
+import { useRef } from "react";
+import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "@phosphor-icons/react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import styles from "./Sheet.module.css";
 
@@ -8,7 +9,7 @@ export type SheetProps = {
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
   children: React.ReactNode;
-  /** Focus goes here on open rather than to the first button. */
+  /** Focus goes here on open rather than to the panel itself. */
   initialFocus?: React.RefObject<HTMLElement | null>;
   /** Leaves the title and close button to screen readers. */
   hideHeader?: boolean;
@@ -22,28 +23,26 @@ export const Sheet = ({
   children,
   initialFocus,
   hideHeader = false,
-}: SheetProps) => (
-  <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className={styles.overlay} />
-      <DialogPrimitive.Content
-        className={styles.sheet}
-        aria-describedby={undefined}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          initialFocus?.current?.focus();
-        }}
-      >
-        <div className={hideHeader ? styles.hiddenHeader : styles.header}>
-          <DialogPrimitive.Title className={styles.title}>
-            {title}
-          </DialogPrimitive.Title>
-          <DialogPrimitive.Close className={styles.close} aria-label="Close">
-            <XIcon size={18} />
-          </DialogPrimitive.Close>
-        </div>
-        <div className={styles.body}>{children}</div>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  </DialogPrimitive.Root>
-);
+}: SheetProps) => {
+  const popupRef = useRef<HTMLDivElement>(null);
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.overlay} />
+        <Dialog.Popup
+          className={styles.sheet}
+          ref={popupRef}
+          initialFocus={initialFocus ?? popupRef}
+        >
+          <div className={hideHeader ? styles.hiddenHeader : styles.header}>
+            <Dialog.Title className={styles.title}>{title}</Dialog.Title>
+            <Dialog.Close className={styles.close} aria-label="Close">
+              <XIcon size={18} />
+            </Dialog.Close>
+          </div>
+          <div className={styles.body}>{children}</div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};

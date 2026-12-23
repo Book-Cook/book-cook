@@ -11,7 +11,7 @@ const loadSelect = () =>
   import("./RecipeSortSelect").then((m) => m.RecipeSortSelect);
 
 /**
- * The sort control on the recipe lists. Radix Select loads after the first
+ * The sort control on the recipe lists. The menu loads after the first
  * render; until then a button with the trigger's markup stands in.
  */
 export const RecipeSortDropdown = ({
@@ -44,7 +44,6 @@ export const RecipeSortDropdown = ({
       aria-label="Sort by"
       aria-expanded={false}
       aria-autocomplete="none"
-      data-state="closed"
       className={clsx(dropdownStyles.trigger, dropdownStyles.sizeMd, className)}
       {...triggerProps}
     >

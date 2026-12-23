@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover } from "@base-ui/react/popover";
 
 import { EmojiPicker, type EmojiPickerProps } from "./EmojiPicker";
 import styles from "./EmojiPicker.module.css";
@@ -25,6 +25,7 @@ export const EmojiPopup = ({
   // On touch the keyboard would cover the emojis, so it waits for a tap.
   const canHover = useMediaQuery("(pointer: fine)");
   const searchRef = useRef<HTMLInputElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   // Hands focus back on close, unless a click has already put it elsewhere.
   useEffect(() => {
@@ -61,30 +62,36 @@ export const EmojiPopup = ({
   }
 
   return (
-    <Popover.Root open onOpenChange={onOpenChange}>
-      <Popover.Anchor virtualRef={anchorRef} />
+    <Popover.Root
+      open
+      onOpenChange={(open, details) => {
+        // The button closes the picker itself.
+        const onButton =
+          details.reason === "outside-press" &&
+          anchorRef.current?.contains(details.event.target as Node);
+        if (!onButton) {
+          onOpenChange(open);
+        }
+      }}
+    >
       <Popover.Portal>
-        <Popover.Content
-          className={styles.popover}
-          aria-label="Choose an emoji"
+        <Popover.Positioner
+          className={styles.positioner}
+          anchor={anchorRef}
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            if (canHover) {
-              searchRef.current?.focus({ preventScroll: true });
-            }
-          }}
-          onInteractOutside={(event) => {
-            // The button closes the picker itself.
-            if (anchorRef.current?.contains(event.target as Node)) {
-              event.preventDefault();
-            }
-          }}
         >
-          <EmojiPicker {...picker} columns={8} searchRef={searchRef} />
-        </Popover.Content>
+          <Popover.Popup
+            ref={popupRef}
+            className={styles.popover}
+            aria-label="Choose an emoji"
+            initialFocus={canHover ? searchRef : popupRef}
+            finalFocus={false}
+          >
+            <EmojiPicker {...picker} columns={8} searchRef={searchRef} />
+          </Popover.Popup>
+        </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
   );

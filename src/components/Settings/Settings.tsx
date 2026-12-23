@@ -1,5 +1,5 @@
 import * as React from "react";
-import * as Accordion from "@radix-ui/react-accordion";
+import { Accordion } from "@base-ui/react/accordion";
 
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
@@ -19,7 +19,7 @@ export const SettingsPage = () => {
         </p>
       </div>
       <Accordion.Root
-        type="multiple"
+        multiple
         defaultValue={[
           "appearance",
           "recipe-preferences",

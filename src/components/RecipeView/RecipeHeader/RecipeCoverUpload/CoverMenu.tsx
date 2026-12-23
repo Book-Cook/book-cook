@@ -22,7 +22,7 @@ export const CoverMenu = ({
   autoFocus,
 }: CoverMenuProps): React.ReactElement => (
   <Menu defaultOpen={defaultOpen}>
-    <MenuTrigger asChild>
+    <MenuTrigger>
       <Button
         variant="ghost"
         size="sm"

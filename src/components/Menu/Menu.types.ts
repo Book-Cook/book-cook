@@ -1,54 +1,29 @@
-import type { ReactNode } from "react";
-import type {
-  DropdownMenuCheckboxItemProps,
-  DropdownMenuContentProps,
-  DropdownMenuGroupProps,
-  DropdownMenuItemProps,
-  DropdownMenuLabelProps,
-  DropdownMenuRadioGroupProps,
-  DropdownMenuRadioItemProps,
-  DropdownMenuProps,
-  DropdownMenuSeparatorProps,
-  DropdownMenuSubContentProps,
-  DropdownMenuSubTriggerProps,
-  DropdownMenuTriggerProps,
-} from "@radix-ui/react-dropdown-menu";
+import type { ReactElement, ReactNode } from "react";
+import type { Menu } from "@base-ui/react/menu";
 
-export type MenuProps = DropdownMenuProps;
-export type MenuTriggerProps = DropdownMenuTriggerProps;
-export type MenuGroupProps = DropdownMenuGroupProps;
-export type MenuRadioGroupProps = DropdownMenuRadioGroupProps;
+export type MenuProps = Pick<
+  Menu.Root.Props,
+  "open" | "defaultOpen" | "onOpenChange" | "modal"
+> & { children: ReactNode };
 
-export type MenuContentProps = DropdownMenuContentProps & {
-  className?: string;
+export type MenuTriggerProps = {
+  /** The button that opens the menu; it must take a ref and button props. */
+  children: ReactElement;
 };
 
-export type MenuItemProps = DropdownMenuItemProps & {
+export type MenuContentProps = Pick<
+  Menu.Positioner.Props,
+  "anchor" | "side" | "align" | "sideOffset" | "alignOffset"
+> &
+  Pick<Menu.Popup.Props, "className" | "finalFocus" | "aria-label"> & {
+    children: ReactNode;
+  };
+
+export type MenuItemProps = {
+  children: ReactNode;
+  className?: string;
   startIcon?: ReactNode;
-  endIcon?: ReactNode;
-  shortcut?: string;
-  inset?: boolean;
+  onSelect: () => void;
   /** Renders the item in the danger color, including while highlighted. */
   destructive?: boolean;
 };
-
-export type MenuCheckboxItemProps = DropdownMenuCheckboxItemProps & {
-  shortcut?: string;
-};
-
-export type MenuRadioItemProps = DropdownMenuRadioItemProps & {
-  shortcut?: string;
-};
-
-export type MenuLabelProps = DropdownMenuLabelProps & {
-  inset?: boolean;
-};
-
-export type MenuSeparatorProps = DropdownMenuSeparatorProps;
-
-export type MenuSubTriggerProps = DropdownMenuSubTriggerProps & {
-  startIcon?: ReactNode;
-  inset?: boolean;
-};
-
-export type MenuSubContentProps = DropdownMenuSubContentProps;

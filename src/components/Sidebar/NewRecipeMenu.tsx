@@ -49,7 +49,7 @@ export const NewRecipeMenu = ({
 
   return (
     <Menu open={open} onOpenChange={handleOpenChange}>
-      <MenuTrigger asChild>
+      <MenuTrigger>
         <SidebarItem
           ref={triggerRef}
           icon={<PlusIcon size={18} />}
@@ -58,11 +58,10 @@ export const NewRecipeMenu = ({
       </MenuTrigger>
       <MenuContent
         align="start"
-        onCloseAutoFocus={(event) => {
-          if (pickedRef.current) {
-            event.preventDefault();
-          }
+        finalFocus={() => {
+          const picked = pickedRef.current;
           pickedRef.current = false;
+          return !picked;
         }}
       >
         <MenuItem

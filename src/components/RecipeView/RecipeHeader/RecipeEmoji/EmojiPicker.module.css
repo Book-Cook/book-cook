@@ -1,13 +1,16 @@
-.popover {
+.positioner {
   z-index: 200;
+}
+
+.popover {
   width: 304px;
-  height: min(320px, var(--radix-popover-content-available-height));
+  height: min(320px, var(--available-height));
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--ui-Canvas);
   box-shadow: var(--shadow-lg);
   outline: none;
-  transform-origin: var(--radix-popover-content-transform-origin);
+  transform-origin: var(--transform-origin);
   animation: popIn 140ms var(--ease-out);
 }
 

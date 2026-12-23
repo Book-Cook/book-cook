@@ -2,7 +2,7 @@ import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import tooltipStyles from "../../Tooltip/Tooltip.module.css";
+import tooltipStyles from "./useCollapsedTooltip.module.css";
 
 const OPEN_DELAY_MS = 200;
 const SIDE_OFFSET_PX = 8;
@@ -17,8 +17,8 @@ type TriggerHandlers = {
 
 /**
  * The label tooltip shown beside a collapsed sidebar row. It is a few lines
- * rather than the Radix Tooltip so every row stays a plain button: the Radix
- * version put a provider, popper and trigger around each row before first
+ * rather than a tooltip library so every row stays a plain button: a library
+ * put a provider, popper and trigger around each row before first
  * paint, for a hint that only shows on hover.
  */
 export const useCollapsedTooltip = (
@@ -113,7 +113,6 @@ export const useCollapsedTooltip = (
           >
             <div
               className={tooltipStyles.content}
-              data-state="delayed-open"
               style={{ position: "relative" }}
             >
               {label}

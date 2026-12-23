@@ -195,9 +195,6 @@ const nextConfig = {
         "@tanstack/query-persist-client-core",
         "clsx",
         "sonner",
-        "@radix-ui/react-dialog",
-        "@radix-ui/react-dropdown-menu",
-        "@radix-ui/react-tooltip",
         // Each of these is ESM-first and turned its importers (AppShell,
         // AppSidebar, ...) into async webpack modules,
         // which lost RouterContext during static prerendering. All ship a CJS
@@ -205,12 +202,7 @@ const nextConfig = {
         // @phosphor-icons/react is deliberately excluded: it sets
         // "type": "module" while its CJS entry is a .js file, so require() of it
         // throws "exports is not defined in ES module scope".
-        "@radix-ui/react-select",
-        "@radix-ui/react-accordion",
         "embla-carousel-react",
-        "@dnd-kit/core",
-        "@dnd-kit/sortable",
-        "@dnd-kit/modifiers",
         "next-auth/react",
       ];
       const isForcedCommonJs = (request) => {
