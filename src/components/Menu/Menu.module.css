@@ -1,3 +1,8 @@
+.positioner {
+  z-index: 300;
+  outline: none;
+}
+
 .content {
   min-width: 200px;
   padding: var(--space-1);
@@ -9,20 +14,22 @@
   box-shadow: var(--shadow-md);
   display: grid;
   gap: 1px;
-  z-index: 300;
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  max-height: var(--available-height);
+  overflow-y: auto;
+  outline: none;
+  transform-origin: var(--transform-origin);
 }
 
-.content[data-state="open"] {
+.content[data-open] {
   animation: menuIn 120ms var(--ease-out);
 }
 
-.content[data-state="open"][data-side="top"] {
+.content[data-open][data-side="top"] {
   animation-name: menuInFromTop;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .content[data-state="open"] {
+  .content[data-open] {
     animation: none;
   }
 }
@@ -49,10 +56,7 @@
   }
 }
 
-.item,
-.checkboxItem,
-.radioItem,
-.subTrigger {
+.item {
   position: relative;
   display: flex;
   align-items: center;
@@ -71,37 +75,12 @@
     color var(--motion-fast);
 }
 
-.item:focus-visible,
-.checkboxItem:focus-visible,
-.radioItem:focus-visible,
-.subTrigger:focus-visible {
-  background: var(--ui-ControlHover);
-}
-
-.item[data-highlighted],
-.checkboxItem[data-highlighted],
-.radioItem[data-highlighted],
-.subTrigger[data-highlighted],
-.subTrigger[data-state="open"] {
+.item[data-highlighted] {
   background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
 }
 
-.item[data-disabled],
-.checkboxItem[data-disabled],
-.radioItem[data-disabled],
-.subTrigger[data-disabled] {
-  color: var(--ui-ControlDisabled);
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.item[data-disabled] .itemIcon,
-.subTrigger[data-disabled] .itemIcon {
-  color: inherit;
-}
-
-.item.destructive:not([data-disabled]),
+.item.destructive,
 .item.destructive[data-highlighted] {
   color: var(--danger-Text);
 }
@@ -112,10 +91,6 @@
 
 .item.destructive .itemIcon {
   color: inherit;
-}
-
-.inset {
-  padding-left: 32px;
 }
 
 .itemIcon {
@@ -131,8 +106,7 @@
   height: 16px;
 }
 
-.item[data-highlighted] .itemIcon,
-.subTrigger[data-highlighted] .itemIcon {
+.item[data-highlighted] .itemIcon {
   color: var(--ui-TextSecondary);
 }
 
@@ -145,79 +119,14 @@
   min-width: 0;
 }
 
-.shortcut {
-  font-size: var(--type-size-2xs);
-  letter-spacing: var(--type-tracking-caps);
-  color: var(--ui-TextCaption);
-}
-
-.itemMeta {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.label {
-  padding: 6px var(--space-2) var(--space-1);
-  font-size: var(--type-size-2xs);
-  font-weight: var(--type-weight-medium);
-  letter-spacing: 0;
-  color: var(--ui-TextCaption);
-}
-
 .separator {
   height: 1px;
   background: var(--ui-Divider);
   margin: var(--space-1) calc(var(--space-1) * -1);
 }
 
-.indicatorSlot {
-  width: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--brand-Text);
-  flex-shrink: 0;
-}
-
-.indicator {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.checkmark {
-  width: 5px;
-  height: 9px;
-  margin-top: -2px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.radiomark {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: currentColor;
-}
-
-.checkboxItem[data-state="checked"],
-.radioItem[data-state="checked"] {
-  color: var(--ui-TextPrimary);
-}
-
-.subCaret {
-  margin-left: auto;
-  color: var(--ui-TextCaption);
-}
-
 @media (pointer: coarse) {
-  .item,
-  .checkboxItem,
-  .radioItem,
-  .subTrigger {
+  .item {
     min-height: 44px;
   }
 }

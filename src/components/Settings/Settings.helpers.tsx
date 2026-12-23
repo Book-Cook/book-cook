@@ -1,6 +1,6 @@
 import * as React from "react";
+import { Accordion } from "@base-ui/react/accordion";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import * as Accordion from "@radix-ui/react-accordion";
 
 import styles from "./Settings.module.css";
 
@@ -54,9 +54,9 @@ export function Section({
           <CaretDownIcon size={14} className={styles.chevron} aria-hidden />
         </Accordion.Trigger>
       </Accordion.Header>
-      <Accordion.Content className={styles.accordionContent}>
+      <Accordion.Panel className={styles.accordionContent}>
         <div className={styles.accordionInner}>{children}</div>
-      </Accordion.Content>
+      </Accordion.Panel>
     </Accordion.Item>
   );
 }

@@ -33,12 +33,6 @@ export const ProfileMenu = ({
   const [avatarOffset, setAvatarOffset] = useState(0);
   const [open, setOpen] = useState(false);
 
-  // Radix hands focus back to the trigger on close, and the browser shows
-  // the focus ring for it. Skip that when the menu was closed with the
-  // pointer; keyboard closes still restore focus so keyboard users keep
-  // their place.
-  const closedWithPointerRef = useRef(false);
-
   const handleMenuOpenChange = (nextOpen: boolean): void => {
     const trigger = triggerRef.current;
     const avatar = trigger?.firstElementChild;
@@ -65,7 +59,7 @@ export const ProfileMenu = ({
 
   return (
     <Menu open={open} onOpenChange={handleMenuOpenChange}>
-      <MenuTrigger asChild>
+      <MenuTrigger>
         <SidebarItem
           ref={triggerRef}
           icon={<Avatar name={profileName} imageURL={profileImage} size="sm" />}
@@ -76,21 +70,8 @@ export const ProfileMenu = ({
         side="top"
         align="start"
         alignOffset={avatarOffset}
-        onPointerDown={() => {
-          closedWithPointerRef.current = true;
-        }}
-        onKeyDown={() => {
-          closedWithPointerRef.current = false;
-        }}
-        onPointerDownOutside={() => {
-          closedWithPointerRef.current = true;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (closedWithPointerRef.current) {
-            event.preventDefault();
-          }
-          closedWithPointerRef.current = false;
-        }}
+        // The focus ring would show on the row after a click or tap.
+        finalFocus={(closedWith) => closedWith === "keyboard"}
       >
         <MenuItem
           className={styles.menuItem}

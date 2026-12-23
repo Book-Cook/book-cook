@@ -119,7 +119,7 @@
 }
 
 .iconButton:hover,
-.iconButton[data-state="open"] {
+.iconButton[data-popup-open] {
   background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
 }

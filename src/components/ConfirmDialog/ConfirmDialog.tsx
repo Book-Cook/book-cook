@@ -49,7 +49,7 @@ export const ConfirmDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent size="sm" withCloseButton={false} role="alertdialog">
+      <DialogContent withCloseButton={false} role="alertdialog">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -1,7 +1,0 @@
-.header {
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--ui-Divider);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}

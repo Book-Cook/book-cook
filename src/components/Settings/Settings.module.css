@@ -47,7 +47,7 @@
   flex-direction: column;
 }
 
-/* Radix renders the trigger inside an <h3> */
+/* Base UI renders the trigger inside an <h3> */
 .accordionItem > h3 {
   margin: 0;
 }
@@ -106,11 +106,11 @@
 
 .accordionTrigger:hover .chevron,
 .accordionTrigger:focus-visible .chevron,
-.accordionTrigger[data-state="closed"] .chevron {
+.accordionTrigger:not([data-panel-open]) .chevron {
   opacity: 1;
 }
 
-.accordionTrigger[data-state="closed"] .chevron {
+.accordionTrigger:not([data-panel-open]) .chevron {
   transform: rotate(-90deg);
 }
 
@@ -118,11 +118,11 @@
   overflow: hidden;
 }
 
-.accordionContent[data-state="open"] {
+.accordionContent[data-open] {
   animation: slideDown 150ms var(--ease-out);
 }
 
-.accordionContent[data-state="closed"] {
+.accordionContent[data-ending-style] {
   animation: slideUp 120ms ease;
 }
 
@@ -253,7 +253,9 @@
 .radioBtnActive:hover {
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
-  box-shadow: var(--shadow-xs), 0 0 0 1px var(--ui-Divider);
+  box-shadow:
+    var(--shadow-xs),
+    0 0 0 1px var(--ui-Divider);
 }
 
 .select {
@@ -601,14 +603,14 @@
     opacity: 0;
   }
   to {
-    height: var(--radix-accordion-content-height);
+    height: var(--accordion-panel-height);
     opacity: 1;
   }
 }
 
 @keyframes slideUp {
   from {
-    height: var(--radix-accordion-content-height);
+    height: var(--accordion-panel-height);
     opacity: 1;
   }
   to {

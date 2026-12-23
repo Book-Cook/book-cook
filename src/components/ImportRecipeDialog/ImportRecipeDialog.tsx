@@ -82,7 +82,7 @@ export const ImportRecipeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent size="sm" aria-describedby={undefined}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Import from link</DialogTitle>
         </DialogHeader>

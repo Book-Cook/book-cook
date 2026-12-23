@@ -1,58 +1,60 @@
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { clsx } from "clsx";
 
 import styles from "./Menu.module.css";
 import type {
   MenuContentProps,
-  MenuGroupProps,
+  MenuItemProps,
   MenuProps,
-  MenuRadioGroupProps,
-  MenuSubContentProps,
   MenuTriggerProps,
 } from "./Menu.types";
 
-export const Menu = (props: MenuProps) => <DropdownMenu.Root {...props} />;
+export const Menu = (props: MenuProps) => <BaseMenu.Root {...props} />;
 
-export const MenuTrigger = (props: MenuTriggerProps) => (
-  <DropdownMenu.Trigger {...props} />
-);
-
-export const MenuGroup = (props: MenuGroupProps) => (
-  <DropdownMenu.Group {...props} />
-);
-
-export const MenuRadioGroup = (props: MenuRadioGroupProps) => (
-  <DropdownMenu.RadioGroup {...props} />
+export const MenuTrigger = ({ children }: MenuTriggerProps) => (
+  <BaseMenu.Trigger render={children} />
 );
 
 export const MenuContent = ({
-  className,
-  sideOffset = 8,
+  anchor,
+  side,
   align = "start",
+  sideOffset = 8,
+  alignOffset,
+  className,
   ...props
 }: MenuContentProps) => (
-  <DropdownMenu.Portal>
-    <DropdownMenu.Content
-      className={clsx(styles.content, className)}
-      sideOffset={sideOffset}
+  <BaseMenu.Portal>
+    <BaseMenu.Positioner
+      className={styles.positioner}
+      anchor={anchor}
+      side={side}
       align={align}
-      {...props}
-    />
-  </DropdownMenu.Portal>
+      sideOffset={sideOffset}
+      alignOffset={alignOffset}
+      collisionPadding={8}
+    >
+      <BaseMenu.Popup className={clsx(styles.content, className)} {...props} />
+    </BaseMenu.Positioner>
+  </BaseMenu.Portal>
 );
 
-export const MenuSub = DropdownMenu.Sub;
-
-export const MenuSubContent = ({
+export const MenuItem = ({
   className,
-  sideOffset = 6,
-  ...props
-}: MenuSubContentProps) => (
-  <DropdownMenu.Portal>
-    <DropdownMenu.SubContent
-      className={clsx(styles.content, className)}
-      sideOffset={sideOffset}
-      {...props}
-    />
-  </DropdownMenu.Portal>
+  startIcon,
+  destructive = false,
+  onSelect,
+  children,
+}: MenuItemProps) => (
+  <BaseMenu.Item
+    className={clsx(styles.item, destructive && styles.destructive, className)}
+    onClick={onSelect}
+  >
+    {startIcon && <span className={styles.itemIcon}>{startIcon}</span>}
+    <span className={styles.itemLabel}>{children}</span>
+  </BaseMenu.Item>
+);
+
+export const MenuSeparator = () => (
+  <BaseMenu.Separator className={styles.separator} />
 );

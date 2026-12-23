@@ -14,25 +14,7 @@
   letter-spacing: 0;
   box-shadow: var(--shadow-md);
   z-index: 20;
-  transform-origin: var(--radix-tooltip-content-transform-origin);
-}
-
-.content[data-state="delayed-open"],
-.content[data-state="instant-open"] {
   animation: tooltipIn 120ms var(--ease-out);
-}
-
-.content[data-state="instant-open"] {
-  animation-duration: 0ms;
-}
-
-.content[data-state="closed"] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.arrow {
-  fill: var(--ui-Canvas);
 }
 
 @keyframes tooltipIn {

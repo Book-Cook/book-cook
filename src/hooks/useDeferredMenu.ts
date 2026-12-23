@@ -21,7 +21,7 @@ type DeferredMenu<T> = {
 };
 
 /**
- * Loads a menu (Radix) once the browser is idle, or as soon as its button is
+ * Loads a menu once the browser is idle, or as soon as its button is
  * hovered or focused. Until then a plain button stands in, and a click or
  * focus on it is replayed once the real menu mounts.
  */

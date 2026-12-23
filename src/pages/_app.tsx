@@ -12,7 +12,7 @@ import { queryCachePersister } from "../utils/appCache";
 import { seedEarlyQueries } from "../utils/seedEarlyQueries";
 import "../styles/global.css";
 
-// Self-hosted Inter, exposed as --font-inter on :root so portalled Radix
+// Self-hosted Inter, exposed as --font-inter on :root so portalled
 // content (menus, dialogs) outside the React tree also picks it up.
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 

@@ -13,7 +13,7 @@ export const RecipeOptionsMenu = ({
   autoFocus,
 }: RecipeOptionsMenuProps): React.ReactElement => (
   <Menu modal={false} defaultOpen={defaultOpen}>
-    <MenuTrigger asChild>
+    <MenuTrigger>
       <button
         type="button"
         className={styles.iconButton}
