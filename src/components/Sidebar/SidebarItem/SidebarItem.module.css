@@ -57,10 +57,6 @@
   font-weight: var(--type-weight-medium);
 }
 
-.item[aria-current="page"] .itemIcon {
-  color: var(--brand-Text);
-}
-
 .item[aria-current="page"]:hover {
   background: var(--ui-ControlPressed);
 }
@@ -84,8 +80,13 @@
   transition: color var(--sidebar-motion, var(--motion-fast));
 }
 
-.item:hover .itemIcon {
+.item:is(:hover, :focus-visible, [aria-expanded="true"]) .itemIcon {
   color: var(--ui-TextSecondary);
+}
+
+.item[aria-current="page"] .itemIcon,
+.item .itemLabel {
+  color: inherit;
 }
 
 .item[data-collapsed="true"] .itemIcon,
@@ -94,14 +95,7 @@
   height: 100%;
 }
 
-.itemIcon svg {
-  display: block;
-  width: 17px;
-  height: 17px;
-}
-
 .itemLabel {
-  color: inherit;
   font-size: var(--type-size-sm);
   line-height: 1.4;
   letter-spacing: var(--type-tracking-snug);
