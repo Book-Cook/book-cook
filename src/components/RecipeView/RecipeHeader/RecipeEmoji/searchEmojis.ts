@@ -1,6 +1,4 @@
-import { EMOJI_GROUPS, type FoodEmoji } from "./foodEmojis";
-
-const ALL_EMOJIS = EMOJI_GROUPS.flatMap(({ emojis }) => emojis);
+import { FOOD_EMOJIS, type FoodEmoji } from "./foodEmojis";
 
 // One emoji, including those joined from several such as 🧑‍🍳.
 const SINGLE_EMOJI =
@@ -26,14 +24,14 @@ const singular = (word: string): string =>
 export const searchEmojis = (query: string): FoodEmoji[] => {
   const typed = query.trim();
   if (SINGLE_EMOJI.test(typed) && typed.length <= MAX_EMOJI_LENGTH) {
-    const known = ALL_EMOJIS.find(({ emoji }) => emoji === typed);
+    const known = FOOD_EMOJIS.find(({ emoji }) => emoji === typed);
     return [known ?? { emoji: typed, name: "Your emoji", words: [] }];
   }
   const terms = wordsOf(typed).map(singular);
   if (terms.length === 0) {
     return [];
   }
-  const matches = ALL_EMOJIS.filter(({ words }) =>
+  const matches = FOOD_EMOJIS.filter(({ words }) =>
     terms.every((term) => words.some((word) => word.startsWith(term))),
   );
   const inName = ({ name }: FoodEmoji): boolean =>
@@ -47,7 +45,7 @@ export const searchEmojis = (query: string): FoodEmoji[] => {
 /** The emojis sharing the most words with a recipe's title, best first. */
 export const suggestEmojis = (title: string, limit: number): FoodEmoji[] => {
   const terms = new Set(wordsOf(title).map(singular));
-  return ALL_EMOJIS.map((item) => {
+  return FOOD_EMOJIS.map((item) => {
     const nameWords = wordsOf(item.name).map(singular);
     const words = new Set(item.words.map(singular));
     const shared = [...words].filter((word) => terms.has(word));

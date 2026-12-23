@@ -4,6 +4,8 @@ import { recipesEarlyFetchScript } from "./recipesEarlyFetchScript";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
+import { planQueryOptions } from "../components/Plan/planApi";
+import { today, weekStartOf } from "../components/Plan/planDates";
 import {
   getFullRowPageSize,
   getRecipeGridColumnCount,
@@ -77,7 +79,21 @@ describe("recipesEarlyFetchScript", () => {
     expect(fetchMock.mock.calls).toEqual([[buildRecipeUrl(id)]]);
   });
 
-  it.each(["/recipes", "/recipes/6b283439fc3981e32af5fc63"])(
+  it.each([
+    ["2026-12-21T00:30:00", "2026-12-21", "2026-12-27"],
+    ["2027-01-03T23:30:00", "2026-12-28", "2027-01-03"],
+  ])("requests the week the plan opens on at %s", async (now, start, end) => {
+    jest.useFakeTimers({ now: new Date(now) });
+    window.history.pushState({}, "", "/plan");
+    runScript(1100);
+    expect(weekStartOf(today())).toBe(start);
+    jest.useRealTimers();
+
+    await planQueryOptions(start, end).queryFn();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["/recipes", "/plan", "/recipes/6b283439fc3981e32af5fc63"])(
     "does nothing for signed-out visitors on %s",
     (path) => {
       localStorage.clear();

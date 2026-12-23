@@ -32,6 +32,14 @@ export const fetchPlan = (start: string, end: string) =>
     `/api/meal-plans?start=${start}&end=${end}`,
   ).then(({ days }) => days);
 
+export const PLAN_KEY = "plan";
+
+export const planQueryOptions = (start: string, end: string) => ({
+  queryKey: [PLAN_KEY, start, end] as const,
+  queryFn: () => fetchPlan(start, end),
+  staleTime: 60 * 1000,
+});
+
 /** The entry as stored, without the recipe details shown alongside it. */
 const stored = (item: PlanItem) =>
   isRecipeItem(item)

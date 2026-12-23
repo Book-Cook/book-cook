@@ -4,6 +4,7 @@ import { getEarlyFetchStore } from "./earlyFetch";
 import { recipesPageQueryOptions } from "../clientToServer/fetch/fetchAllRecipes";
 import { fetchRecipe } from "../clientToServer/fetch/fetchRecipe";
 import { allTagsQueryOptions } from "../clientToServer/fetch/useFetchAllTags";
+import { planQueryOptions } from "../components/Plan/planApi";
 import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
 
 /**
@@ -20,6 +21,13 @@ export const seedEarlyQueries = (queryClient: QueryClient): void => {
       queryKey: ["recipe", recipeId],
       queryFn: () => fetchRecipe(recipeId),
     });
+    return;
+  }
+  const planWeek = store?.planWeek;
+  if (planWeek) {
+    void queryClient.prefetchQuery(
+      planQueryOptions(planWeek.start, planWeek.end),
+    );
     return;
   }
   const pageSize = store?.recipesPageSize;

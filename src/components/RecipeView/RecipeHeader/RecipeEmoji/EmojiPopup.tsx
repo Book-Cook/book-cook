@@ -50,6 +50,7 @@ export const EmojiPopup = ({
         open
         onOpenChange={onOpenChange}
         title="Choose an emoji"
+        hideHeader
         initialFocus={canHover ? searchRef : undefined}
       >
         <div className={styles.sheet}>
@@ -82,7 +83,7 @@ export const EmojiPopup = ({
             }
           }}
         >
-          <EmojiPicker {...picker} columns={9} searchRef={searchRef} />
+          <EmojiPicker {...picker} columns={8} searchRef={searchRef} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

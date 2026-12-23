@@ -10,6 +10,8 @@ export type SheetProps = {
   children: React.ReactNode;
   /** Focus goes here on open rather than to the first button. */
   initialFocus?: React.RefObject<HTMLElement | null>;
+  /** Leaves the title and close button to screen readers. */
+  hideHeader?: boolean;
 };
 
 /** A panel from the bottom edge on a phone, centred on a wider screen. */
@@ -19,6 +21,7 @@ export const Sheet = ({
   title,
   children,
   initialFocus,
+  hideHeader = false,
 }: SheetProps) => (
   <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
     <DialogPrimitive.Portal>
@@ -31,7 +34,7 @@ export const Sheet = ({
           initialFocus?.current?.focus();
         }}
       >
-        <div className={styles.header}>
+        <div className={hideHeader ? styles.hiddenHeader : styles.header}>
           <DialogPrimitive.Title className={styles.title}>
             {title}
           </DialogPrimitive.Title>
