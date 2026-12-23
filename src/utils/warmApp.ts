@@ -2,8 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { NextRouter } from "next/router";
 
 import { recipeTextsQueryOptions } from "../clientToServer/fetch/recipeTexts";
+import { planQueryOptions } from "../components/Plan/planApi";
 import { addDays, today, weekStartOf } from "../components/Plan/planDates";
-import { planQueryOptions } from "../components/Plan/usePlan";
 
 let warmed = false;
 

@@ -25,6 +25,9 @@ import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
 
 import { fetchRecipesPaginated } from "../../clientToServer/fetch/fetchAllRecipes";
+import { recipeTextsQueryOptions } from "../../clientToServer/fetch/recipeTexts";
+
+const PICKER_LIMIT = 40;
 
 const QUICK_NOTES = ["Leftovers", "Eating out"];
 
@@ -117,19 +120,29 @@ export const AddToDaySheet = ({
       typeof window !== "undefined" &&
       window.matchMedia("(pointer: fine)").matches,
   );
-  const { data, isPending } = useQuery({
+  const { data: owned } = useQuery({
+    ...recipeTextsQueryOptions,
+    enabled: false,
+  });
+  const { data, isPending, isPlaceholderData } = useQuery({
     queryKey: ["plan-picker", query],
     queryFn: () =>
       fetchRecipesPaginated({
         searchBoxValue: query,
         orderBy: "dateNewest",
-        limit: 40,
+        limit: PICKER_LIMIT,
       }),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
   });
-  const recipes = data?.recipes ?? [];
   const note = search.trim();
+  const answered = data && !isPlaceholderData && query === note;
+  // The recipes on the device answer at once, with the server's own title
+  // match, until its reply arrives.
+  const onDevice = owned
+    ?.filter(({ title }) => title?.toLowerCase().includes(note.toLowerCase()))
+    .slice(0, PICKER_LIMIT);
+  const recipes = answered ? data.recipes : (onDevice ?? data?.recipes ?? []);
 
   const add = (item: PlanItem) => {
     change({ type: "add", date, item });
@@ -151,7 +164,7 @@ export const AddToDaySheet = ({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (recipes.length > 0 && query === note) {
+          if (recipes.length > 0 && (answered || onDevice)) {
             const [first] = recipes;
             add({
               id: newItemId(),
@@ -195,7 +208,6 @@ export const AddToDaySheet = ({
                 className={styles.quickNote}
                 onClick={() => addNote(text)}
               >
-                <NoteIcon size={14} />
                 {text}
               </button>
             ))}
@@ -221,7 +233,7 @@ export const AddToDaySheet = ({
             </span>
           </button>
         ))}
-        {!isPending && recipes.length === 0 && query && (
+        {!isPending && recipes.length === 0 && note && (
           <p className={styles.pickEmpty}>No recipes match.</p>
         )}
       </div>

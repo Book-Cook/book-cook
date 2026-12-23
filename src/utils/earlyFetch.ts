@@ -18,14 +18,15 @@ type EarlyFetchStore = {
   recipesPageSize?: number;
   /** Set when the script requested a single recipe instead. */
   recipeId?: string;
+  /** Set when the script requested this week's plan instead. */
+  planWeek?: { start: string; end: string };
 };
 
 export const getEarlyFetchStore = (): EarlyFetchStore | undefined =>
   typeof window === "undefined"
     ? undefined
     : ((window as unknown as Record<string, unknown>)[EARLY_FETCH_GLOBAL] as
-        | EarlyFetchStore
-        | undefined);
+        EarlyFetchStore | undefined);
 
 /**
  * Hands over the early response for `url` at most once. Returns `undefined`

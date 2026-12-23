@@ -24,8 +24,8 @@ const firstPageUrlPrefix = buildRecipesUrl({
  * (same URL, same page-size formula as `useRecipeGridPageSize`). Inline
  * scripts wait for stylesheets, so the measured width is the laid-out one.
  *
- * On a recipe page it requests that recipe instead. Signed-out visitors are
- * skipped on both pages: `SessionSync` clears the query cache for them, which
+ * On a recipe page it requests that recipe instead, and on the plan this week
+ * (Monday first, as `weekStartOf`). Signed-out visitors are skipped everywhere: `SessionSync` clears the query cache for them, which
  * would throw the early response away and fetch it twice.
  */
 export const recipesEarlyFetchScript = `
@@ -39,6 +39,21 @@ export const recipesEarlyFetchScript = `
       early[recipeUrl] = fetch(recipeUrl);
       early[recipeUrl].catch(function(){});
       window.${EARLY_FETCH_GLOBAL} = { startedAt: performance.now(), responses: early, recipeId: recipe[1] };
+      return;
+    }
+    if (location.pathname === '/plan' && !location.search) {
+      var iso = function(offset){
+        var day = new Date();
+        day.setHours(12, 0, 0, 0);
+        day.setDate(day.getDate() - (day.getDay() + 6) % 7 + offset);
+        return day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
+      };
+      var week = { start: iso(0), end: iso(6) };
+      var planUrl = '/api/meal-plans?start=' + week.start + '&end=' + week.end;
+      var plan = {};
+      plan[planUrl] = fetch(planUrl);
+      plan[planUrl].catch(function(){});
+      window.${EARLY_FETCH_GLOBAL} = { startedAt: performance.now(), responses: plan, planWeek: week };
       return;
     }
     if (location.pathname !== '/recipes') return;

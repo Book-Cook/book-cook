@@ -24,8 +24,8 @@ export const PlanThumb = ({
         <Image
           src={image}
           alt=""
-          width={40}
-          height={40}
+          width={28}
+          height={28}
           className={styles.thumbImage}
           unoptimized={!isOwnImage(image)}
           referrerPolicy="no-referrer"

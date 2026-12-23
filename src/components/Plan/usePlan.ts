@@ -7,18 +7,13 @@ import {
 import { toast } from "sonner";
 
 import { applyPlanOp, type PlanOp } from "src/utils/mealPlanOps";
-import { fetchPlan, postPlanOp, type PlanDay, type PlanItem } from "./planApi";
-
-const PLAN = "plan";
-
-export const planQueryKey = (start: string, end: string) =>
-  [PLAN, start, end] as const;
-
-export const planQueryOptions = (start: string, end: string) => ({
-  queryKey: planQueryKey(start, end),
-  queryFn: () => fetchPlan(start, end),
-  staleTime: 60 * 1000,
-});
+import {
+  PLAN_KEY,
+  planQueryOptions,
+  postPlanOp,
+  type PlanDay,
+  type PlanItem,
+} from "./planApi";
 
 /** The planned days from start to end, inclusive. Unplanned days are absent. */
 export const usePlanRange = (start: string, end: string, enabled = true) =>
@@ -28,7 +23,7 @@ export const usePlanRange = (start: string, end: string, enabled = true) =>
 const applyToCache = (queryClient: QueryClient, op: PlanOp<PlanItem>) => {
   for (const query of queryClient
     .getQueryCache()
-    .findAll({ queryKey: [PLAN] })) {
+    .findAll({ queryKey: [PLAN_KEY] })) {
     const [, start, end] = query.queryKey as [string, string, string];
     const days = queryClient.getQueryData<PlanDay[]>(query.queryKey);
     if (!days) {
@@ -58,21 +53,21 @@ const applyToCache = (queryClient: QueryClient, op: PlanOp<PlanItem>) => {
 export const usePlanChange = () => {
   const queryClient = useQueryClient();
   const { mutate } = useMutation({
-    mutationKey: [PLAN],
-    scope: { id: PLAN },
+    mutationKey: [PLAN_KEY],
+    scope: { id: PLAN_KEY },
     mutationFn: postPlanOp,
     onMutate: async (op) => {
-      await queryClient.cancelQueries({ queryKey: [PLAN] });
+      await queryClient.cancelQueries({ queryKey: [PLAN_KEY] });
       applyToCache(queryClient, op);
     },
     onError: () => {
       toast.error("Couldn't save that change. Try again.");
-      void queryClient.invalidateQueries({ queryKey: [PLAN] });
+      void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
     },
     onSuccess: () => {
       // Refetching while more changes are queued would briefly undo them.
-      if (queryClient.isMutating({ mutationKey: [PLAN] }) <= 1) {
-        void queryClient.invalidateQueries({ queryKey: [PLAN] });
+      if (queryClient.isMutating({ mutationKey: [PLAN_KEY] }) <= 1) {
+        void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
       }
     },
   });

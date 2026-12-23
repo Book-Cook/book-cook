@@ -5,11 +5,9 @@ export type FoodEmoji = {
   words: string[];
 };
 
-export type EmojiGroup = { label: string; emojis: FoodEmoji[] };
-
-// One per line: emoji, name, then extra search words after a "|".
-const GROUPS: Record<string, string> = {
-  Meals: `
+// One per line: emoji, name, then extra search words after a "|". Kept in
+// order of kind: meals, breads, meats, vegetables, fruit, sweets, drinks.
+const LINES = `
 🍲 Stew|pot soup casserole hotpot chili broth goulash
 🥘 Paella|pan curry skillet rice casserole tagine shakshuka
 🍛 Curry|rice indian masala tikka korma dal thai
@@ -38,8 +36,7 @@ const GROUPS: Record<string, string> = {
 🍡 Dango|skewer sweet japanese mochi
 🥡 Takeout|chinese box takeaway leftovers stir fry
 🥧 Pie|pastry quiche pot apple pumpkin tart
-🍿 Popcorn|snack movie`,
-  "Breakfast & bread": `
+🍿 Popcorn|snack movie
 🍳 Fried egg|eggs cooking pan breakfast omelette omelet scrambled frittata
 🥚 Egg|eggs boiled deviled
 🥞 Pancakes|pancake breakfast syrup crepe hotcakes
@@ -53,8 +50,7 @@ const GROUPS: Record<string, string> = {
 🥯 Bagel|breakfast cream cheese
 🧀 Cheese|cheddar parmesan mac macaroni feta mozzarella
 🧈 Butter|dairy
-🍯 Honey|sweet jar syrup`,
-  "Meat & seafood": `
+🍯 Honey|sweet jar syrup
 🍗 Chicken|drumstick poultry leg wing turkey fried roast thigh
 🍖 Meat on bone|ribs bbq barbecue lamb pork
 🥩 Steak|beef meat red cut brisket roast
@@ -72,8 +68,7 @@ const GROUPS: Record<string, string> = {
 🦑 Squid|calamari seafood
 🐙 Octopus|seafood
 🦪 Oyster|seafood shellfish clam mussel scallop
-🍥 Fish cake|narutomaki japanese`,
-  "Vegetables & pantry": `
+🍥 Fish cake|narutomaki japanese
 🥕 Carrot|vegetable root
 🥦 Broccoli|vegetable green cauliflower
 🥬 Leafy greens|kale spinach cabbage lettuce vegetable chard
@@ -100,8 +95,7 @@ const GROUPS: Record<string, string> = {
 🌾 Grain|wheat flour rice quinoa barley
 🧂 Salt|seasoning spice rub
 🥫 Canned food|can tin soup sauce
-🫙 Jar|jam preserve pickle sauce dressing`,
-  Fruit: `
+🫙 Jar|jam preserve pickle sauce dressing
 🍎 Apple|red fruit
 🍏 Green apple|fruit
 🍐 Pear|fruit
@@ -118,8 +112,7 @@ const GROUPS: Record<string, string> = {
 🍍 Pineapple|tropical fruit
 🥥 Coconut|tropical
 🥝 Kiwi|fruit
-🍈 Melon|cantaloupe honeydew fruit`,
-  "Sweets & baking": `
+🍈 Melon|cantaloupe honeydew fruit
 🍪 Cookie|biscuit chocolate chip baking snickerdoodle
 🍰 Cake|shortcake slice dessert cheesecake
 🎂 Birthday cake|celebration dessert party
@@ -132,8 +125,7 @@ const GROUPS: Record<string, string> = {
 🍦 Soft serve|ice cream dessert
 🍨 Ice cream|gelato sundae dessert
 🍧 Shaved ice|sorbet granita dessert
-🥮 Moon cake|autumn chinese festival`,
-  Drinks: `
+🥮 Moon cake|autumn chinese festival
 ☕ Coffee|hot cocoa espresso latte tea
 🍵 Tea|green matcha
 🫖 Teapot|tea chai
@@ -150,8 +142,7 @@ const GROUPS: Record<string, string> = {
 🥃 Whiskey|bourbon tumbler glass
 🍶 Sake|japanese bottle
 🧉 Mate|yerba
-🧊 Ice|cube cold iced`,
-  "Kitchen & occasions": `
+🧊 Ice|cube cold iced
 🍽️ Plate|dinner meal cutlery dish
 🍴 Fork and knife|cutlery dinner
 🥄 Spoon|cutlery
@@ -166,8 +157,7 @@ const GROUPS: Record<string, string> = {
 🏕️ Camping|outdoor campfire
 🧺 Picnic|basket summer
 🎄 Christmas|holiday tree
-🎉 Party|celebration appetizer`,
-};
+🎉 Party|celebration appetizer`;
 
 const parseLine = (line: string): FoodEmoji => {
   const [title, extra = ""] = line.split("|");
@@ -180,9 +170,4 @@ const parseLine = (line: string): FoodEmoji => {
   };
 };
 
-export const EMOJI_GROUPS: EmojiGroup[] = Object.entries(GROUPS).map(
-  ([label, lines]) => ({
-    label,
-    emojis: lines.trim().split("\n").map(parseLine),
-  }),
-);
+export const FOOD_EMOJIS: FoodEmoji[] = LINES.trim().split("\n").map(parseLine);
