@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import Image from "next/image";
 import { useRouter } from "next/router";
 
+import { MAX_VISIBLE_TAGS, NEW_RECIPE_THRESHOLD_MS } from "./cardLimits";
 import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
 import { BodyText, MetaLabel } from "../Typography";
@@ -11,9 +12,6 @@ import { BodyText, MetaLabel } from "../Typography";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { formatDate } from "../../utils/formatDate";
 import { isOwnImage } from "../../utils/isOwnImage";
-
-const MAX_VISIBLE_TAGS = 3;
-const NEW_RECIPE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 
 const SkeletonContent = () => (
   <>

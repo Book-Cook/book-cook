@@ -124,12 +124,6 @@
   flex-direction: column;
 }
 
-/* Holds the meals drawn before React loads, in place of the empty list. */
-.slot:empty,
-.slot:not(:empty) + .days {
-  display: none;
-}
-
 /* An empty day is as tall as one meal, so meals arriving move nothing. */
 .day {
   position: relative;

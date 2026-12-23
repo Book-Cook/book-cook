@@ -5,6 +5,8 @@
  */
 export const EARLY_FETCH_GLOBAL = "__bookCookEarlyFetch";
 
+export const SESSION_URL = "/api/auth/session";
+
 /**
  * Past this age an unclaimed response may predate a mutation the user made,
  * so it is dropped rather than shown.

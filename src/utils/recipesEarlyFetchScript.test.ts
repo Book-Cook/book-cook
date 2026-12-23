@@ -1,4 +1,5 @@
-import { EARLY_FETCH_GLOBAL } from "./earlyFetch";
+import { EARLY_FETCH_GLOBAL, SESSION_URL } from "./earlyFetch";
+import { EARLY_SLOT_ATTRIBUTE } from "./earlySlot";
 import { fetchJson } from "./fetchJson";
 import { recipesEarlyFetchScript } from "./recipesEarlyFetchScript";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
@@ -6,10 +7,7 @@ import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
 import { planQueryOptions } from "../components/Plan/planApi";
 import { today, weekStartOf } from "../components/Plan/planDates";
-import {
-  PLAN_SLOT_ATTRIBUTE,
-  PLAN_SNAPSHOT_KEY,
-} from "../components/Plan/planEarlyPaint";
+import { PLAN_SNAPSHOT_KEY } from "../components/Plan/planSnapshot";
 import {
   getFullRowPageSize,
   getRecipeGridColumnCount,
@@ -58,6 +56,7 @@ describe("recipesEarlyFetchScript", () => {
         limit: getFullRowPageSize(getRecipeGridColumnCount(width)),
       });
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        SESSION_URL,
         pageUrl,
         "/api/recipes/tags",
       ]);
@@ -66,13 +65,13 @@ describe("recipesEarlyFetchScript", () => {
 
   it("hands the early response to fetchJson once instead of refetching", async () => {
     runScript(1100);
-    const [[pageUrl]] = fetchMock.mock.calls;
+    const [, [pageUrl]] = fetchMock.mock.calls;
 
     await expect(fetchJson(pageUrl)).resolves.toEqual({ recipes: [] });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 
     await fetchJson(pageUrl);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("requests the open recipe on a recipe page", () => {
@@ -80,7 +79,7 @@ describe("recipesEarlyFetchScript", () => {
     window.history.pushState({}, "", `/recipes/${id}`);
     runScript(1100);
 
-    expect(fetchMock.mock.calls).toEqual([[buildRecipeUrl(id)]]);
+    expect(fetchMock.mock.calls).toEqual([[SESSION_URL], [buildRecipeUrl(id)]]);
   });
 
   it.each([
@@ -94,7 +93,7 @@ describe("recipesEarlyFetchScript", () => {
     jest.useRealTimers();
 
     await planQueryOptions(start, end).queryFn();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("draws the week as last seen, then as the server replies", async () => {
@@ -111,7 +110,7 @@ describe("recipesEarlyFetchScript", () => {
     );
     const reply = jsonResponse({ days: week("<b>New soup</b>") });
     fetchMock.mockResolvedValue({ ...reply, clone: () => reply });
-    document.body.innerHTML = `<div ${PLAN_SLOT_ATTRIBUTE}="{}"></div><div>${"<section><h2>Mon<span></span></h2><button></button></section>".repeat(7)}</div>`;
+    document.body.innerHTML = `<div ${EARLY_SLOT_ATTRIBUTE}="{}"></div><div>${"<section><h2>Mon<span></span></h2><button></button></section>".repeat(7)}</div>`;
     const slot = document.body.firstElementChild;
     window.history.pushState({}, "", "/plan");
 
@@ -121,6 +120,22 @@ describe("recipesEarlyFetchScript", () => {
 
     expect(slot?.querySelectorAll("a")).toHaveLength(1);
     expect(slot?.querySelector("a")?.textContent).toContain("<b>New soup</b>");
+  });
+
+  it("draws the cards as the server replies, titles as plain text", async () => {
+    const reply = jsonResponse({
+      recipes: [{ _id: "a", title: "<b>Soup</b>", tags: ["a", "b", "c", "d"] }],
+    });
+    fetchMock.mockResolvedValue({ ...reply, clone: () => reply });
+    document.body.innerHTML = `<div ${EARLY_SLOT_ATTRIBUTE}="{}"></div>`;
+
+    runScript(1100);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const card = document.querySelector("a");
+    expect(card?.getAttribute("href")).toBe("/recipes/a");
+    expect(card?.querySelector("h3")?.textContent).toBe("<b>Soup</b>");
+    expect(card?.textContent).toContain("+1 more");
   });
 
   it.each(["/recipes", "/plan", "/recipes/6b283439fc3981e32af5fc63"])(
