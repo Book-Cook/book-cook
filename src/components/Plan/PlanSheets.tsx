@@ -61,6 +61,7 @@ export const DayPicker = ({
                 day: "numeric",
               })}
               data-today={date === now || undefined}
+              aria-current={date === now ? "date" : undefined}
               disabled={earliest !== undefined && date < earliest}
               onClick={() => onPick(date)}
             >

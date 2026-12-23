@@ -232,6 +232,14 @@ const nextConfig = {
         __dirname,
         "src/stubs/lexical-code-stub.js",
       ),
+      // The browser gets a small session check instead of the whole sign-in
+      // library, which it loads on demand.
+      ...(!isServer && {
+        "next-auth/react$": path.resolve(
+          __dirname,
+          "src/utils/nextAuthReact.tsx",
+        ),
+      }),
     };
 
     if (!dev) {

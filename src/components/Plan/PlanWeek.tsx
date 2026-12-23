@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowUUpLeftIcon,
   CaretLeftIcon,
   CaretRightIcon,
   DotsThreeIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
+import { clsx } from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
@@ -21,6 +23,7 @@ import {
   weekOf,
   weekStartOf,
 } from "./planDates";
+import { PLAN_SLOT_ATTRIBUTE, PLAN_SNAPSHOT_KEY } from "./planEarlyPaint";
 import { PlanThumb } from "./PlanThumb";
 import { prefetchAround, usePlanRange } from "./usePlan";
 import { formatScale } from "../ScaleControl/ScaleControl";
@@ -30,6 +33,18 @@ import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadSheets = () => import("./PlanSheets");
+
+// The inline script builds the first meals with these.
+const slotClasses = JSON.stringify({
+  entries: styles.entries,
+  entry: styles.entry,
+  entryMain: styles.entryMain,
+  entryTitle: styles.entryTitle,
+  scaleBadge: styles.scaleBadge,
+  iconButton: styles.iconButton,
+  thumb: styles.thumb,
+  thumbImage: styles.thumbImage,
+});
 
 type Open =
   | { sheet: "add"; date: string }
@@ -107,6 +122,22 @@ export const PlanWeek = () => {
   };
   // The page's HTML is made at build time, so its dates belong to that week.
   const hydrated = useHydrated();
+  const [openedHere] = useState(!hydrated);
+  const slot = openedHere && !data && !isError && week === thisWeek;
+
+  useEffect(() => {
+    if (!data || week !== thisWeek) {
+      return;
+    }
+    try {
+      localStorage.setItem(
+        PLAN_SNAPSHOT_KEY,
+        JSON.stringify({ start: week, days: data }),
+      );
+    } catch {
+      // Without storage the next open waits for the server.
+    }
+  }, [data, week, thisWeek]);
 
   useEffect(() => {
     // This week goes first; the others wait until it is on screen.
@@ -149,6 +180,7 @@ export const PlanWeek = () => {
                   title="Back to this week"
                   onClick={() => goTo(thisWeek)}
                 >
+                  <ArrowUUpLeftIcon size={14} aria-hidden="true" />
                   {formatWeek(week)}
                 </button>
               ))}
@@ -176,59 +208,69 @@ export const PlanWeek = () => {
           </button>
         </div>
       ) : (
-        <div className={styles.days} aria-busy={isPending}>
-          {days.map((date, index) => {
-            const items = data?.find((day) => day.date === date)?.items ?? [];
-            const isToday = hydrated && date === now;
-            return (
-              <section
-                key={index}
-                className={styles.day}
-                data-today={isToday || undefined}
-                data-empty={data && items.length === 0 ? true : undefined}
-                data-past={(hydrated && date < now) || undefined}
-                aria-current={isToday ? "date" : undefined}
-                aria-label={
-                  hydrated
-                    ? formatDay(date, {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                      })
-                    : undefined
-                }
-              >
-                <h2 className={styles.dayName}>
-                  {formatDay(date, { weekday: "short" })}
-                  <span className={styles.dayDate}>
-                    {hydrated && formatDay(date, { day: "numeric" })}
-                  </span>
-                </h2>
-                {items.length > 0 ? (
-                  <ul className={styles.entries}>
-                    {items.map((item) => (
-                      <Entry
-                        key={item.id}
-                        item={item}
-                        onOptions={() => show({ sheet: "entry", date, item })}
-                      />
-                    ))}
-                  </ul>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.addButton}
-                    aria-label={`Add to ${formatDay(date, { weekday: "long" })}`}
-                    disabled={isPending}
-                    onClick={() => show({ sheet: "add", date })}
-                  >
-                    <PlusIcon size={16} />
-                  </button>
-                )}
-              </section>
-            );
-          })}
-        </div>
+        <>
+          {slot && (
+            <div
+              className={clsx(styles.days, styles.slot)}
+              {...{ [PLAN_SLOT_ATTRIBUTE]: slotClasses }}
+              suppressHydrationWarning
+              dangerouslySetInnerHTML={{ __html: "" }}
+            />
+          )}
+          <div className={styles.days} aria-busy={isPending}>
+            {days.map((date, index) => {
+              const items = data?.find((day) => day.date === date)?.items ?? [];
+              const isToday = hydrated && date === now;
+              return (
+                <section
+                  key={index}
+                  className={styles.day}
+                  data-today={isToday || undefined}
+                  data-empty={data && items.length === 0 ? true : undefined}
+                  data-past={(hydrated && date < now) || undefined}
+                  aria-current={isToday ? "date" : undefined}
+                  aria-label={
+                    hydrated
+                      ? `${isToday ? "Today, " : ""}${formatDay(date, {
+                          weekday: "long",
+                          month: "long",
+                          day: "numeric",
+                        })}`
+                      : undefined
+                  }
+                >
+                  <h2 className={styles.dayName}>
+                    {formatDay(date, { weekday: "short" })}
+                    <span className={styles.dayDate}>
+                      {hydrated && formatDay(date, { day: "numeric" })}
+                    </span>
+                  </h2>
+                  {items.length > 0 ? (
+                    <ul className={styles.entries}>
+                      {items.map((item) => (
+                        <Entry
+                          key={item.id}
+                          item={item}
+                          onOptions={() => show({ sheet: "entry", date, item })}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.addButton}
+                      aria-label={`Add to ${formatDay(date, { weekday: "long" })}`}
+                      disabled={isPending}
+                      onClick={() => show({ sheet: "add", date })}
+                    >
+                      <PlusIcon size={16} />
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {sheets && open?.sheet === "add" && (

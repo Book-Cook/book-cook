@@ -6,6 +6,7 @@ import { del, get, set } from "idb-keyval";
 import { signOut } from "next-auth/react";
 
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
+import { PLAN_SNAPSHOT_KEY } from "../components/Plan/planEarlyPaint";
 
 const QUERY_CACHE_KEY = "book-cook-query-cache";
 
@@ -74,6 +75,7 @@ export const setSignedInHint = (): void => {
 export const clearSignedInState = async (): Promise<void> => {
   try {
     localStorage.removeItem(SIGNED_IN_HINT_KEY);
+    localStorage.removeItem(PLAN_SNAPSHOT_KEY);
   } catch {
     // See setSignedInHint
   }

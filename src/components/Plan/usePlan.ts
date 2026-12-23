@@ -5,7 +5,6 @@ import {
   type Query,
   type QueryClient,
 } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { applyPlanOp, type PlanOp } from "src/utils/mealPlanOps";
 import {
@@ -105,7 +104,9 @@ export const usePlanChange = () => {
       applyToCache(queryClient, op);
     },
     onError: () => {
-      toast.error("Couldn't save that change. Try again.");
+      void import("sonner").then(({ toast }) =>
+        toast.error("Couldn't save that change. Try again."),
+      );
       void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
     },
     onSuccess: () => {

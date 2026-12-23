@@ -65,12 +65,14 @@
 
 /* Away from this week, the dates are the way back. */
 .weekReset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   height: 44px;
   padding: 0 var(--space-1);
   border: none;
   border-radius: var(--radius-md);
   background: none;
-  color: var(--brand-Text);
   font-size: inherit;
   font-weight: inherit;
 }
@@ -89,7 +91,8 @@
   .iconButton:hover,
   .addButton:hover,
   .pickRow:hover,
-  .quickNote:hover {
+  .quickNote:hover,
+  .weekReset:hover {
     background: var(--ui-ControlHover);
     color: var(--ui-TextPrimary);
   }
@@ -121,6 +124,12 @@
   flex-direction: column;
 }
 
+/* Holds the meals drawn before React loads, in place of the empty list. */
+.slot:empty,
+.slot:not(:empty) + .days {
+  display: none;
+}
+
 /* An empty day is as tall as one meal, so meals arriving move nothing. */
 .day {
   position: relative;
@@ -139,18 +148,30 @@
   color: var(--ui-TextLabel);
   font-size: var(--type-size-sm);
   font-weight: var(--type-weight-regular);
+  line-height: 26px;
 }
 
 .dayDate {
+  flex-shrink: 0;
+  width: 26px;
   margin-left: auto;
-  width: 24px;
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .day[data-today] .dayName {
-  color: var(--brand-Text);
+  color: var(--ui-TextPrimary);
   font-weight: var(--type-weight-semibold);
+}
+
+/* A filled circle, as calendars mark today: a shape, not only a colour. The
+   outline stands in for the fill in high-contrast modes. */
+.day[data-today] .dayDate,
+.dayChip[data-today] .dayChipDate {
+  outline: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--ui-TextPrimary);
+  color: var(--ui-Canvas);
 }
 
 .entries {
@@ -228,21 +249,6 @@
 .day .addButton {
   width: 44px;
   margin-right: calc(-1 * var(--space-3));
-}
-
-/* With a mouse, the controls show up only where it is pointing. */
-@media (hover: hover) and (pointer: fine) {
-  .day .iconButton,
-  .day .addButton {
-    opacity: 0;
-  }
-
-  .entry:hover .iconButton,
-  .day:hover .addButton,
-  .day .iconButton:focus-visible,
-  .day .addButton:focus-visible {
-    opacity: 1;
-  }
 }
 
 /* The whole line of an empty day adds to it. */
@@ -404,12 +410,11 @@
 }
 
 .dayChipDate {
-  font-size: var(--type-size-md);
+  width: 26px;
+  font-size: var(--type-size-sm);
   font-weight: var(--type-weight-semibold);
-}
-
-.dayChip[data-today] .dayChipDate {
-  color: var(--brand-Text);
+  line-height: 26px;
+  text-align: center;
 }
 
 .dayChip[aria-pressed="true"] {
