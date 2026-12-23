@@ -1,7 +1,8 @@
 import filterWebpackStats from "@bundle-stats/plugin-webpack-filter";
-import bundleAnalyzer from "@next/bundle-analyzer";
 import pwa from "@ducanh2912/next-pwa";
+import bundleAnalyzer from "@next/bundle-analyzer";
 import { StatsWriterPlugin } from "webpack-stats-plugin";
+
 import { randomUUID } from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -13,7 +14,7 @@ const enablePWA = process.env.DISABLE_PWA !== "true";
 // build it belongs to, so the installed app opens without the network. Every
 // recipe shares one page, saved under the address of a new recipe.
 const RECIPE_SHELL = "/recipes/new";
-const PAGE_SHELLS = [
+const SHELL_ASSETS = [
   "/recipes",
   RECIPE_SHELL,
   "/plan",
@@ -21,6 +22,8 @@ const PAGE_SHELLS = [
   "/import",
   "/newRecipe",
   "/settings",
+  // The header references this SVG even on the first offline launch.
+  "/icons/favicon.svg",
 ];
 const shellRevision = randomUUID();
 
@@ -46,7 +49,7 @@ const withPWA = enablePWA
         // A new version deletes the old one's files, which an open page may
         // still need. src/worker switches over between page loads instead.
         skipWaiting: false,
-        additionalManifestEntries: PAGE_SHELLS.map((url) => ({
+        additionalManifestEntries: SHELL_ASSETS.map((url) => ({
           url,
           revision: shellRevision,
         })),

@@ -1,85 +1,77 @@
-<div align="center">
-  <img src="public/icons/favicon.svg" alt="Book Cook Logo" width="120" />
+<p align="center">
+  <img src="public/icons/book-cook-192.png" width="72" height="72" alt="" />
+</p>
 
-# Book Cook
+<h1 align="center">Book Cook</h1>
 
-[![Live Site](https://img.shields.io/badge/Live-Site-success?style=flat-square&logo=vercel)](https://book-cook.vercel.app)
-[![codecov](https://codecov.io/gh/Book-Cook/book-cook/graph/badge.svg?token=Y2NREZDTLL)](https://codecov.io/gh/Book-Cook/book-cook)
-[![License](https://img.shields.io/github/license/czearing/book-cook?style=flat-square)](LICENSE)
-[![RelativeCI](https://badges.relative-ci.com/badges/MXkw9Xco7tbckJiJJWBB?branch=main&style=flat-square)](https://app.relative-ci.com/projects/MXkw9Xco7tbckJiJJWBB)
-[![Build Status](https://github.com/Book-Cook/book-cook/actions/workflows/build-test-lint.yml/badge.svg)](https://github.com/Book-Cook/book-cook/actions/workflows/build-test-lint.yml)
+<p align="center">Save recipes, plan your week, and cook one step at a time.</p>
 
-</div>
+<p align="center">
+  <a href="https://book-cook.vercel.app"><strong>Open Book Cook</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#run-locally">Run locally</a>
+  &nbsp;·&nbsp;
+  <a href="LICENSE">MIT</a>
+</p>
 
-## 📖 Overview
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/recipes-mobile.webp" />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/recipes-dark.webp" />
+    <img src="docs/recipes-light.webp" width="1280" alt="Book Cook’s recipe collection, including cherry tomato linguine, garden grain bowls, and buttermilk pancakes" />
+  </picture>
+</p>
 
-Book Cook is an AI-powered recipe management application that empowers individuals to create their own digital cookbook. With Book Cook, you can generate custom recipes tailored to your preferences, organize your recipe collection, and plan meals collaboratively.
+<!-- Sample covers: Pexels photos 1279330, 1640777, 376464, 2097090, 17302314, 8081573. -->
 
-## 🚀 Getting Started
+Paste a recipe link or write your own in Markdown. Choose **Add to plan** to set the day and batch size.
 
-### Prerequisites
+**Start cooking** shows the ingredients for each step, already scaled. Tap a duration like **5 minutes** to start a timer.
 
-- Node.js 22.5.1 or higher (`.nvmrc` pins 22.14.0; CI uses Node 24.11.1)
-- Yarn Classic (1.x)
+To install, choose **Install Book Cook** in Chrome or **Share → Add to Home Screen** in Safari on iPhone.
 
-### Installation
+## Run locally
 
-```bash
-# Clone the repository
+Use Node.js 24 and Yarn Classic.
+
+```sh
 git clone https://github.com/Book-Cook/book-cook.git
-
-# Navigate to the project folder
 cd book-cook
-
-# Install dependencies
 yarn install
-
-# Start the development server (http://localhost:3200)
-yarn dev
 ```
 
-The dev and start scripts pin `-p 3200` deliberately. Next.js honours a
-shell-set `PORT`, and some tooling (including the Cairn Harness agent runtime)
-exports `PORT=3100` for its own API. Without the explicit flag, `yarn dev`
-silently binds 3100 and takes that API's socket. Storybook runs separately on
-6006 via `yarn storybook`.
+Create `.env.local` in the project root:
 
-Run `yarn test --runInBand` for unit tests, `yarn lint` for linting, and
-`yarn build` for a production build. Browser tests use `yarn test:e2e`, start
-the same development server on 3200 when needed, and retain traces on failure.
-Local environment files (`.env.local`, `.env.*.local`) and logs are ignored.
+- **Google sign-in:** Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Register `http://localhost:3200/api/auth/callback/google` as a redirect URI.
+- **NextAuth:** Set `NEXTAUTH_URL=http://localhost:3200` and generate `NEXTAUTH_SECRET` with `openssl rand -base64 32`.
+- **MongoDB:** Set `MONGODB_USER`, `MONGODB_PASSWORD`, `MONGODB_CLUSTER`, and `MONGODB_DB`.
 
-Cook timers ring a locked phone through Web Push scheduled by Upstash QStash.
-They need `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` and
-`QSTASH_NEXT_SIGNING_KEY` (set by the Upstash Vercel integration), plus
-`NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from
-`npx web-push generate-vapid-keys`. Without them timers still ring while the
-app is open. On iPhone, alerts need Book Cook added to the Home Screen.
+Run `yarn dev` and open [localhost:3200](http://localhost:3200).
 
-## 🎨 Design Tokens
+<details>
+<summary>Optional services</summary>
 
-All colours, radii, shadows, spacing and control heights live as CSS custom
-properties in `src/styles/global.css`, defined once for light and once for
-`[data-theme="dark"]`. Component CSS modules should reference tokens rather
-than hex values so both themes stay in sync.
+- **Cover uploads:** Configure [Cloudflare R2](src/lib/r2.ts) with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`.
+- **Measurement conversion:** Set `OPENAI_API_KEY`, or use `AI_PROVIDER=gemini` with `GEMINI_API_KEY`.
+- **Timer alerts:** Timers work while the app is open. For background alerts, configure `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, and `QSTASH_NEXT_SIGNING_KEY`. Run `npx web-push generate-vapid-keys` for `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. On iPhone, install the app first.
 
-- **Surfaces:** `--ui-PageBackground`, `--ui-Surface` (sidebars, media wells),
-  `--ui-Canvas` (cards, menus, dialogs), with `--ui-Divider` hairlines.
-- **Brand:** `--brand-Primary` plus `--brand-Subtle` tints for selected states
-  and `--focus-Ring` for keyboard focus.
-- **Depth:** `--shadow-xs` through `--shadow-lg`; overlays use `--ui-Overlay`.
-- **Scales:** `--radius-xs…xl`, `--space-1…12`, and
-  `--control-height-xs/sm/md/lg` (24/28/32/40px).
+</details>
 
-Inter is loaded with `next/font` in `_app.tsx` (and the Storybook decorator)
-and exposed as `--font-inter`.
+<details>
+<summary>Development and design</summary>
 
-## 📦 Bundle Analysis
+`yarn dev` and `yarn start` pin port 3200 even when `PORT` is set. Run `yarn storybook` on port 6006 to browse components.
 
-To inspect the client bundle and identify large dependencies, run:
+| Command                 | Purpose                                     |
+| ----------------------- | ------------------------------------------- |
+| `yarn test --runInBand` | Run unit tests                              |
+| `yarn test:e2e`         | Run Playwright against the local app        |
+| `yarn lint`             | Check code with ESLint                      |
+| `yarn build`            | Build the production app and service worker |
+| `yarn analyze`          | Inspect the bundle in `.next/analyze/`      |
 
-```bash
-yarn analyze
-```
+Use the [design tokens](src/styles/global.css) in CSS Modules. Inter is available through `--font-sans`. Use `--ui-PageBackground`, `--ui-Surface`, and `--ui-Canvas` for layers, `--ui-Divider` for borders, and `--focus-Ring` for keyboard focus.
 
-This command uses `next-bundle-analyzer` and outputs a detailed report in `.next/analyze/webpack-stats.json`. Review the top modules to spot libraries that significantly impact bundle size.
+Pair [BookCookMark](src/components/BookCookMark.tsx) with visible text or a labeled control. It shares the [favicon’s vector path](public/icons/favicon.svg) and takes its color from the app theme.
+
+</details>

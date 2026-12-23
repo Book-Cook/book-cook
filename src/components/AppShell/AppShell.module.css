@@ -89,19 +89,6 @@
     justify-content: center;
   }
 
-  .mobileLogoIcon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: var(--brand-Primary);
-    color: var(--brand-OnPrimary);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-xs);
-    flex-shrink: 0;
-  }
-
   .mobileLogoText {
     font-size: var(--type-size-sm);
     font-weight: var(--type-weight-semibold);
@@ -156,6 +143,9 @@
     --page-x-padding: 16px;
     --page-y-padding: 16px;
     padding: var(--page-y-padding) var(--page-x-padding);
-    padding-bottom: max(var(--page-y-padding), env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(
+      var(--page-y-padding),
+      env(safe-area-inset-bottom, 0px)
+    );
   }
 }

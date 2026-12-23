@@ -44,16 +44,31 @@ export default function Document() {
         <meta name="apple-mobile-web-app-title" content="Book Cook" />
         <meta name="format-detection" content="telephone=no" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#e1d7ff" />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="shortcut icon" href="/icons/favicon.ico" />
+        <meta
+          name="theme-color"
+          media="(prefers-color-scheme: dark)"
+          content="#111113"
+        />
+        <meta name="theme-color" content="#ffffff" />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
         <link
           rel="icon"
           type="image/png"
           sizes="96x96"
           href="/icons/favicon-96x96.png"
         />
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          sizes="any"
+          href="/icons/favicon.svg"
+        />
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href="/apple-touch-icon.png"
+        />
+        <link rel="manifest" href="/manifest.webmanifest" />
       </InlineCssHead>
       <body>
         {/* eslint-disable-next-line react/no-danger */}
