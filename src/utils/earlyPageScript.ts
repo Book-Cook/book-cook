@@ -23,18 +23,18 @@ const firstPageUrlPrefix = buildRecipesUrl({
 }).replace(/0$/, "");
 
 /**
- * Placed after the server-rendered markup so it can measure the real list
- * container, then requests exactly the first page `recipes.tsx` will ask for
- * (same URL, same page-size formula as `useRecipeGridPageSize`). Inline
- * scripts wait for stylesheets, so the measured width is the laid-out one.
+ * Asks who is signed in and for the open page's data before the JS bundles
+ * download, then draws the reply in the page's `EarlySlot`.
  *
- * On a recipe page it requests that recipe instead, and on the plan this week
- * (Monday first, as `weekStartOf`). Each is drawn in the page's `EarlySlot`.
- * Every page also asks who is signed in. Signed-out visitors
- * are skipped everywhere: `SessionSync` clears the query cache for them, which
- * would throw the early response away and fetch it twice.
+ * It sits after the server-rendered markup so it can measure the real recipe
+ * list and request exactly the first page `recipes.tsx` will ask for (same URL,
+ * same page-size formula as `useRecipeGridPageSize`). The plan's week starts on
+ * Monday, as in `weekStartOf`.
+ *
+ * Signed-out visitors are skipped: `SessionSync` clears the query cache for
+ * them, which would throw the early response away and fetch it twice.
  */
-export const recipesEarlyFetchScript = `
+export const earlyPageScript = `
 (function(){
   try {
     if (location.pathname === '/' || !localStorage.getItem(${JSON.stringify(SIGNED_IN_HINT_KEY)})) return;

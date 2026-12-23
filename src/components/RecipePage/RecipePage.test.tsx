@@ -15,6 +15,9 @@ import type { RecipeViewProps } from "../RecipeView";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
 import { fetchRecipe } from "../../clientToServer/fetch/fetchRecipe";
+import { recipeTextsQueryOptions } from "../../clientToServer/fetch/recipeTexts";
+import type { Recipe } from "../../clientToServer/types";
+import { HttpError } from "../../utils/fetchJson";
 
 jest.mock("next/router", () => ({
   useRouter: jest.fn(),
@@ -54,13 +57,16 @@ jest.mock("../RecipeView", () => ({
   },
 }));
 
-const recipe = {
+const recipe: Recipe = {
   _id: "abc",
   title: "Original",
   data: "Body",
   emoji: "🍲",
   tags: [],
   createdAt: "2026-01-01T00:00:00.000Z",
+  imageURL: "",
+  owner: "u",
+  isPublic: false,
 };
 
 const replace = jest.fn(() => Promise.resolve(true));
@@ -85,15 +91,17 @@ beforeEach(() => {
   mockRouter();
 });
 
-const renderPage = () => {
+const renderPage = (saved?: Recipe[]) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  queryClient.setQueryData(recipeTextsQueryOptions.queryKey, saved);
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <RecipePage />
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 };
 
 const SAVE_WAIT = { timeout: 3000 };
@@ -253,6 +261,24 @@ describe("RecipePage delete", () => {
 
     expect(await screen.findByText("Couldn't delete")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("RecipePage with a saved recipe", () => {
+  it.each([
+    ["keeps it when the refresh fails", new TypeError("Failed to fetch"), true],
+    ["drops it once the server says it is gone", new HttpError("", 404), false],
+  ])("%s", async (_name, failure, shown) => {
+    (fetchRecipe as jest.Mock).mockRejectedValue(failure);
+    const { queryClient } = renderPage([recipe]);
+    await waitFor(() =>
+      expect(queryClient.getQueryState(["recipe", "abc"])?.status).toBe(
+        "error",
+      ),
+    );
+    await waitFor(() =>
+      expect(Boolean(screen.queryByText("Edit title"))).toBe(shown),
+    );
   });
 });
 

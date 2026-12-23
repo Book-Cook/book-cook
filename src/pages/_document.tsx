@@ -1,7 +1,7 @@
 import { Html, Main, NextScript } from "next/document";
 
+import { earlyPageScript } from "../utils/earlyPageScript";
 import { InlineCssHead } from "../utils/InlineCssHead";
-import { recipesEarlyFetchScript } from "../utils/recipesEarlyFetchScript";
 import { sidebarPreferenceScript } from "../utils/sidebarPreference";
 import { SIGNED_IN_HINT_KEY } from "../utils/signedInHint";
 
@@ -62,7 +62,7 @@ export default function Document() {
         <script dangerouslySetInnerHTML={{ __html: sidebarPreferenceScript }} />
         <Main />
         {/* eslint-disable-next-line react/no-danger */}
-        <script dangerouslySetInnerHTML={{ __html: recipesEarlyFetchScript }} />
+        <script dangerouslySetInnerHTML={{ __html: earlyPageScript }} />
         <NextScript />
       </body>
     </Html>

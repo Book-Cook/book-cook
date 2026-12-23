@@ -4,3 +4,11 @@
  * straight to their recipes instead of flashing the landing page.
  */
 export const SIGNED_IN_HINT_KEY = "book-cook-signed-in";
+
+export const hasSignedInHint = (): boolean => {
+  try {
+    return localStorage.getItem(SIGNED_IN_HINT_KEY) !== null;
+  } catch {
+    return false;
+  }
+};

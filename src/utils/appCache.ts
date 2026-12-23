@@ -56,14 +56,6 @@ export const queryCachePersister: Persister = {
   },
 };
 
-export const hasSignedInHint = (): boolean => {
-  try {
-    return localStorage.getItem(SIGNED_IN_HINT_KEY) !== null;
-  } catch {
-    return false;
-  }
-};
-
 export const setSignedInHint = (): void => {
   try {
     localStorage.setItem(SIGNED_IN_HINT_KEY, "1");

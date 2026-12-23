@@ -4,8 +4,8 @@ import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
  * Draws this week's meals before React loads. The page leaves an empty slot
  * above its day list; the inline script fills it with a copy of that list plus
  * the meals, first as last seen on this device, then as the server replies.
- * Runs where `slot`, `el`, `drawReply`, `iso(offset)`, `week` and
- * `planResponse` are in scope.
+ * Runs after `earlySlotScript`, where `iso(offset)`, `week` and `planResponse`
+ * are in scope.
  */
 export const planEarlyPaintScript = `
       if (!slot) return;
@@ -17,13 +17,8 @@ export const planEarlyPaintScript = `
           return box;
         }
         var url = recipe.imageURL;
-        var image = el('img', 'thumbImage');
-        image.alt = '';
-        image.referrerPolicy = 'no-referrer';
-        image.onerror = function(){ image.remove(); };
-        image.src = /^https:\\/\\/[^/]+\\.r2\\.dev\\//.test(url)
-          ? '/_next/image?url=' + encodeURIComponent(url) + '&w=' + (devicePixelRatio > 1 ? 64 : 32) + '&q=75'
-          : url;
+        var image = img('thumbImage', function(){ box.textContent = recipe.emoji || '\\u{1F372}'; });
+        image.src = isOwn(url) ? resized(url, devicePixelRatio > 1 ? 64 : 32) : url;
         box.append(image);
         return box;
       };

@@ -20,6 +20,7 @@ import {
 } from "../../clientToServer/fetch/recipeTexts";
 import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
+import { HttpError } from "../../utils/fetchJson";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
 const loadConfirmDialog = () =>
@@ -343,7 +344,10 @@ export const RecipePage = () => {
       </>
     );
   }
-  if (!isDraft && (error || !data)) {
+  // A failed refresh keeps the saved recipe, unless the server refused it
+  // (deleted, or no longer shared).
+  const refused = error instanceof HttpError && error.status < 500;
+  if (!isDraft && (refused || !data)) {
     return <ErrorScreen />;
   }
 

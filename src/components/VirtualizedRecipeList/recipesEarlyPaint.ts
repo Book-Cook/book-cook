@@ -15,25 +15,23 @@ const gridStyle = Object.entries(recipeGridStyle)
 /**
  * Draws the recipe cards before React loads, matching `RecipeCard`: first as
  * last seen on this device, then as the server replies. They are links, so
- * they work before React does. Runs where `slot`, `el`, `drawReply`,
- * `pageSize` and `recipesResponse` are in scope.
+ * they work before React does. Runs after `earlySlotScript`, where `pageSize`
+ * and `recipesResponse` are in scope.
  */
 export const recipesEarlyPaintScript = `
     if (!slot) return;
     var months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
     var photo = function(recipe, index, showEmoji){
       var url = recipe.imageURL;
-      var image = el('img', 'mediaImage');
+      var image = img('mediaImage', showEmoji);
       image.alt = recipe.title;
-      image.referrerPolicy = 'no-referrer';
       image.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
       if (index < 4) image.fetchPriority = 'high';
       else image.loading = 'lazy';
-      image.onerror = function(){ image.remove(); showEmoji(); };
-      if (/^https:\\/\\/[^/]+\\.r2\\.dev\\//.test(url)) {
+      if (isOwn(url)) {
         image.sizes = '(max-width: 720px) 100vw, 240px';
         image.srcset = ${JSON.stringify(PHOTO_WIDTHS)}.map(function(width){
-          return '/_next/image?url=' + encodeURIComponent(url) + '&w=' + width + '&q=75 ' + width + 'w';
+          return resized(url, width) + ' ' + width + 'w';
         }).join(', ');
       } else image.src = url;
       return image;
