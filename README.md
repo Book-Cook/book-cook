@@ -72,6 +72,6 @@ Run `yarn dev` and open [localhost:3200](http://localhost:3200).
 
 Use the [design tokens](src/styles/global.css) in CSS Modules. Inter is available through `--font-sans`. Use `--ui-PageBackground`, `--ui-Surface`, and `--ui-Canvas` for layers, `--ui-Divider` for borders, and `--focus-Ring` for keyboard focus.
 
-Pair [BookCookMark](src/components/BookCookMark.tsx) with visible text or a labeled control. It shares the [favicon’s vector path](public/icons/favicon.svg) and takes its color from the app theme.
+Pair [BookCookMark](src/components/BookCookMark.tsx) with visible text or a labeled control. It draws the [favicon’s silhouette](public/icons/favicon.svg) inline in the app’s text color, without a network request.
 
 </details>
