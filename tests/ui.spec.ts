@@ -161,7 +161,9 @@ test.describe("Landing page (unauthenticated)", () => {
     const hasBorder = await page.evaluate(() => {
       // Walk from the h1 up until we find an element with a non-zero, non-transparent border
       const h1 = document.querySelector("h1");
-      if (!h1) {return false;}
+      if (!h1) {
+        return false;
+      }
       let el: Element | null = h1;
       while (el && el !== document.body) {
         const cs = window.getComputedStyle(el);
@@ -439,7 +441,7 @@ test.describe("Recipes page (authenticated)", () => {
 
   test("shows recipe cards", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // Recipe cards are rendered in a list
@@ -450,7 +452,7 @@ test.describe("Recipes page (authenticated)", () => {
   // AC11: real cards rendered (no skeleton aria-label)
   test("AC11: real recipe cards shown, not skeletons", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // Wait until loading skeletons are gone
@@ -465,7 +467,7 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // Radix Select renders a trigger with role="combobox"
@@ -485,7 +487,7 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // Capture the initial URL before sort change
@@ -524,7 +526,7 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // After 300ms debounce, FallbackScreen renders LoadingScreen which has role="status"
@@ -549,7 +551,7 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     await expect(page.getByText("No data available")).toBeVisible({
@@ -568,7 +570,7 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     await expect(page.getByText("Error")).toBeVisible({ timeout: 8000 });
@@ -576,7 +578,7 @@ test.describe("Recipes page (authenticated)", () => {
 
   test("search box filters the gallery by the typed text", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     const searchBox = page.getByRole("searchbox", { name: "Search recipes" });
@@ -597,7 +599,7 @@ test.describe("Recipes page (authenticated)", () => {
   test("at 375px mobile, header has no search button", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
@@ -611,7 +613,7 @@ test.describe("Recipes page (authenticated)", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     const scrollWidth = await page.evaluate(
@@ -919,7 +921,9 @@ test.describe("Component states: Button", () => {
     const hasPointerEventsNone = await page.evaluate(() => {
       // Find a button with the .disabled CSS module class (rendered as disabled attribute)
       const btns = [...document.querySelectorAll("button[disabled]")];
-      if (!btns.length) {return null;}
+      if (!btns.length) {
+        return null;
+      }
       const cs = window.getComputedStyle(btns[0]);
       return { opacity: cs.opacity, pointerEvents: cs.pointerEvents };
     });
@@ -947,7 +951,9 @@ test.describe("Component states: Button", () => {
     // Check that the focused element has a non-none box-shadow (focus ring)
     const boxShadow = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
-      if (!el) {return null;}
+      if (!el) {
+        return null;
+      }
       return window.getComputedStyle(el).boxShadow;
     });
     // The button CSS sets box-shadow on :focus-visible; heading to a state
@@ -978,10 +984,10 @@ test.describe("Component states: Button", () => {
     });
     const cursor = await page.evaluate(() => {
       // Find a button with the .button CSS module class (contains "button" in class names)
-      const btn = document.querySelector(
-        'button[class*="button"]',
-      );
-      if (!btn) {return null;}
+      const btn = document.querySelector('button[class*="button"]');
+      if (!btn) {
+        return null;
+      }
       return window.getComputedStyle(btn).cursor;
     });
     expect(cursor).toBe("pointer");
@@ -1067,7 +1073,7 @@ test.describe("Component states: RecipeCard", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     // Wait for real cards to load
@@ -1160,7 +1166,7 @@ test.describe("Responsive layout", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     const scrollWidth = await page.evaluate(
@@ -1192,7 +1198,7 @@ test.describe("Responsive layout", () => {
   }) => {
     await page.goto("/recipes");
     // The heading "My Recipes" must appear (auth and recipes are mocked in beforeEach)
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     const bodyText = await page.locator("body").textContent();
@@ -1256,7 +1262,7 @@ test.describe("Page load performance", () => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My Recipes" })).toBeVisible(
+    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
       { timeout: 8000 },
     );
     expect(errors).toHaveLength(0);

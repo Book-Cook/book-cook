@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
-import styles from "./AppSidebar.module.css";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
@@ -74,15 +73,13 @@ export const ProfileMenu = ({
         finalFocus={(closedWith) => closedWith === "keyboard"}
       >
         <MenuItem
-          className={styles.menuItem}
-          startIcon={<GearSixIcon size={16} />}
+          startIcon={<GearSixIcon />}
           onSelect={() => router.push("/settings")}
         >
           Settings
         </MenuItem>
         <MenuItem
-          className={styles.menuItem}
-          startIcon={<SignOutIcon size={16} />}
+          startIcon={<SignOutIcon />}
           onSelect={() => void signOutAndClear()}
         >
           Sign out

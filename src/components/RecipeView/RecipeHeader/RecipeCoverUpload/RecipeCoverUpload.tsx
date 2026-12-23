@@ -12,7 +12,7 @@ const loadMenu = () => import("./CoverMenu").then((m) => m.CoverMenu);
 
 const CoverOptions = (props: {
   onChange: () => void;
-  onRemove: () => void;
+  onDelete: () => void;
 }): React.ReactElement => {
   const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
   return Menu ? (
@@ -41,7 +41,7 @@ export const RecipeCoverUpload = forwardRef<
     hasImage,
     setInputRef,
     handleFileSelect,
-    handleRemoveCover,
+    handleDeleteCover,
     internalRef,
   } = useCoverUpload({ recipeId, imageURL, externalRef });
   const [brokenUrl, setBrokenUrl] = useState<string>();
@@ -110,7 +110,7 @@ export const RecipeCoverUpload = forwardRef<
           ) : (
             <CoverOptions
               onChange={() => internalRef.current?.click()}
-              onRemove={() => void handleRemoveCover()}
+              onDelete={() => void handleDeleteCover()}
             />
           )}
         </div>

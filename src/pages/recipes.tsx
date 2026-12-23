@@ -151,7 +151,7 @@ export default function Recipes() {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.header}>
-        <PageTitle as="h1">My Recipes</PageTitle>
+        <PageTitle as="h1">My recipes</PageTitle>
         <div className={styles.search}>
           <SearchBox
             placeholder="Search recipes"

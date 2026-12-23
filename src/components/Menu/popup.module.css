@@ -1,0 +1,86 @@
+/* The one look for everything that opens a list: menus, dropdowns, the tag
+   filter and the editor's "/" menu. Compose from here instead of restyling. */
+.positioner {
+  z-index: 300;
+  outline: none;
+}
+
+.popup {
+  display: grid;
+  gap: 1px;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: var(--radius-lg);
+  outline: none;
+  background: var(--ui-Canvas);
+  box-shadow: var(--shadow-md);
+  color: var(--ui-TextPrimary);
+  font-family: var(--font-sans);
+  transform-origin: var(--transform-origin, top center);
+  animation: popupIn 120ms var(--ease-out);
+}
+
+.popup[data-side="top"] {
+  animation-name: popupInFromBelow;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+}
+
+@keyframes popupIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes popupInFromBelow {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  outline: none;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-snug);
+  cursor: pointer;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background: var(--ui-ControlHover);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-TextLabel);
+}
+
+.icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: 44px;
+  }
+}

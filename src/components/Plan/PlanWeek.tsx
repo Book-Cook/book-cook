@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUUpLeftIcon,
   CaretLeftIcon,
@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
+import { flushSync } from "react-dom";
 
 import styles from "./Plan.module.css";
 import { isRecipeItem, type PlanItem } from "./planApi";
@@ -24,7 +25,7 @@ import {
 } from "./planDates";
 import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
 import { PlanThumb } from "./PlanThumb";
-import { prefetchAround, usePlanRange } from "./usePlan";
+import { prefetchAround, usePlanChange, usePlanRange } from "./usePlan";
 import { usePlanReorder } from "./usePlanReorder";
 import { EarlySlot } from "../EarlySlot";
 import { formatScale } from "../ScaleControl/ScaleControl";
@@ -51,7 +52,7 @@ const slotClasses = {
 type Open =
   | { view: "add"; date: string }
   | { view: "menu"; date: string; id: string; anchor: HTMLElement }
-  | { view: "move" | "note"; date: string; id: string }
+  | { view: "move"; date: string; id: string }
   | null;
 
 const titleOf = (item: PlanItem): string => {
@@ -63,17 +64,68 @@ const titleOf = (item: PlanItem): string => {
     : "Recipe unavailable";
 };
 
+/** A note typed in its own row. Enter or leaving saves; Escape doesn't. */
+const NoteInput = ({
+  note,
+  onDone,
+}: {
+  note: string;
+  onDone: (note: string | null, byKey: boolean) => void;
+}) => {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const doneRef = useRef(false);
+  const finish = (next: string | null, byKey: boolean) => {
+    // Removing the focused field can also blur it.
+    if (!doneRef.current) {
+      doneRef.current = true;
+      onDone(next, byKey);
+    }
+  };
+  useLayoutEffect(() => {
+    const field = ref.current;
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
+  }, []);
+  return (
+    <textarea
+      ref={ref}
+      className={styles.noteInput}
+      aria-label="Note"
+      rows={1}
+      maxLength={120}
+      defaultValue={note}
+      enterKeyHint="done"
+      data-no-drag
+      onBlur={(event) => finish(event.currentTarget.value.trim(), false)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.nativeEvent.isComposing) {
+          return;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          finish(event.currentTarget.value.trim(), true);
+        } else if (event.key === "Escape") {
+          finish(null, true);
+        }
+      }}
+    />
+  );
+};
+
 const Entry = ({
   item,
   expanded,
   onOptions,
-  onEdit,
+  onNote,
 }: {
   item: PlanItem;
   expanded: boolean;
   onOptions: (button: HTMLElement) => void;
-  onEdit: () => void;
+  onNote: (note: string) => void;
 }) => {
+  const mainRef = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState(false);
   const optionsRef = useRef<HTMLButtonElement>(null);
   const recipe = isRecipeItem(item) ? item : null;
   const title = titleOf(item);
@@ -98,14 +150,31 @@ const Entry = ({
         >
           {main}
         </Link>
+      ) : editing && !recipe ? (
+        <NoteInput
+          note={title}
+          onDone={(note, byKey) => {
+            if (note && note !== title) {
+              onNote(note);
+            }
+            if (byKey) {
+              flushSync(() => setEditing(false));
+              mainRef.current?.focus();
+            } else {
+              setEditing(false);
+            }
+          }}
+        />
       ) : (
         <button
+          ref={mainRef}
           type="button"
           className={styles.entryMain}
+          aria-label={recipe ? undefined : `Edit ${title}`}
           onClick={() =>
             recipe
               ? optionsRef.current && onOptions(optionsRef.current)
-              : onEdit()
+              : setEditing(true)
           }
         >
           {main}
@@ -158,6 +227,7 @@ export const PlanWeek = () => {
     setOpen(next);
   };
   const close = () => setOpen(null);
+  const change = usePlanChange();
   const reorder = usePlanReorder(days, data);
   // Looked up afresh, so a size picked in the menu shows there too.
   const opened =
@@ -291,7 +361,7 @@ export const PlanWeek = () => {
                       {hydrated && formatDay(date, { day: "numeric" })}
                     </span>
                   </h2>
-                  {items.length > 0 ? (
+                  {items.length > 0 && (
                     <ul className={styles.entries}>
                       {items.map((item) => (
                         <Entry
@@ -303,23 +373,22 @@ export const PlanWeek = () => {
                           onOptions={(anchor) =>
                             show({ view: "menu", date, id: item.id, anchor })
                           }
-                          onEdit={() =>
-                            show({ view: "note", date, id: item.id })
+                          onNote={(note) =>
+                            change({ type: "update", date, id: item.id, note })
                           }
                         />
                       ))}
                     </ul>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.addButton}
-                      aria-label={`Add to ${formatDay(date, { weekday: "long" })}`}
-                      disabled={isPending}
-                      onClick={() => show({ view: "add", date })}
-                    >
-                      <PlusIcon size={18} />
-                    </button>
                   )}
+                  <button
+                    type="button"
+                    className={styles.addButton}
+                    aria-label={`Add to ${formatDay(date, { weekday: "long" })}`}
+                    disabled={isPending}
+                    onClick={() => show({ view: "add", date })}
+                  >
+                    <PlusIcon size={18} />
+                  </button>
                 </section>
               );
             })}
@@ -337,9 +406,7 @@ export const PlanWeek = () => {
           anchor={open.anchor}
           date={open.date}
           item={opened}
-          onEdit={() => show({ ...open, view: "note" })}
           onMove={() => show({ ...open, view: "move" })}
-          onAdd={() => show({ view: "add", date: open.date })}
           onClose={() => setOpen((now) => (now?.view === "menu" ? null : now))}
         />
       )}
@@ -354,9 +421,6 @@ export const PlanWeek = () => {
           onMove={(to) => reorder.move(open.id, open.date, to)}
           onClose={close}
         />
-      )}
-      {sheets && open?.view === "note" && opened && !isRecipeItem(opened) && (
-        <sheets.NoteSheet item={opened} date={open.date} onClose={close} />
       )}
     </div>
   );

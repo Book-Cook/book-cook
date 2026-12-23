@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { MagnifyingGlassIcon, NoteIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import styles from "./Plan.module.css";
-import {
-  newItemId,
-  type PlanItem,
-  type PlanNoteItem,
-  type PlannedRecipe,
-} from "./planApi";
+import { newItemId, type PlanItem, type PlannedRecipe } from "./planApi";
 import { addDays, formatDay, today, weekOf } from "./planDates";
 import { PlanThumb } from "./PlanThumb";
 import { usePlanChange } from "./usePlan";
@@ -255,51 +250,3 @@ export const MoveSheet = ({
     />
   </Sheet>
 );
-
-/** Edits a note, saving as it closes. */
-export const NoteSheet = ({
-  item,
-  date,
-  onClose,
-}: {
-  item: PlanNoteItem;
-  date: string;
-  onClose: () => void;
-}) => {
-  const change = usePlanChange();
-  const [note, setNote] = useState(item.note);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const close = () => {
-    const text = note.trim();
-    if (text && text !== item.note) {
-      change({ type: "update", date, id: item.id, note: text });
-    }
-    onClose();
-  };
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => !open && close()}
-      title="Note"
-      initialFocus={inputRef}
-    >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          close();
-        }}
-      >
-        <SearchBox
-          ref={inputRef}
-          aria-label="Note"
-          value={note}
-          maxLength={120}
-          allowClear={false}
-          onChange={(_event, value) => setNote(value)}
-          contentBefore={<NoteIcon size={16} />}
-          enterKeyHint="done"
-        />
-      </form>
-    </Sheet>
-  );
-};

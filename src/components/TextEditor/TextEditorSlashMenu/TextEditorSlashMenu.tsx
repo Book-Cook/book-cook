@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { clsx } from "clsx";
 import type { LexicalEditor } from "lexical";
 import {
   $getNodeByKey,
@@ -155,7 +154,7 @@ const SlashList = ({ slash, options, onClose }: SlashListProps) => {
           anchor={anchor}
           side="bottom"
           align="start"
-          sideOffset={6}
+          sideOffset={8}
           collisionPadding={8}
         >
           <Popover.Popup
@@ -175,10 +174,8 @@ const SlashList = ({ slash, options, onClose }: SlashListProps) => {
                 ref={index === active ? activeRef : undefined}
                 role="option"
                 aria-selected={index === active}
-                className={clsx(
-                  styles.item,
-                  index === active && styles.selected,
-                )}
+                data-highlighted={index === active || undefined}
+                className={styles.item}
                 // Not on enter: rows also slide under a resting mouse.
                 onMouseMove={() => setActive(index)}
                 onClick={() => apply(option)}

@@ -12,7 +12,7 @@ export function useDeleteSharedUser() {
     },
     onError: (error) => {
       if (error instanceof Error) {
-        console.error("Failed to remove access:", error.message);
+        console.error("Failed to delete access:", error.message);
       }
     },
   });

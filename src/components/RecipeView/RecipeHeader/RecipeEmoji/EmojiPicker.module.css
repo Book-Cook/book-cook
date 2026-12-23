@@ -8,7 +8,7 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--ui-Canvas);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   outline: none;
   transform-origin: var(--transform-origin);
   animation: popIn 140ms var(--ease-out);

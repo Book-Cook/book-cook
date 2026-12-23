@@ -231,9 +231,7 @@ describe("RecipePage new recipe draft", () => {
 const openDeleteDialog = async () => {
   const trigger = await screen.findByRole("button", { name: "Recipe options" });
   await userEvent.click(trigger);
-  fireEvent.click(
-    await screen.findByRole("menuitem", { name: "Delete recipe" }),
-  );
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
   return screen.findByText("Delete this recipe?");
 };
 
@@ -245,7 +243,7 @@ describe("RecipePage delete", () => {
 
     await openDeleteDialog();
     expect(deleteRecipe).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Delete recipe" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/recipes"));
     expect(deleteRecipe).toHaveBeenCalledWith("abc");
@@ -257,7 +255,7 @@ describe("RecipePage delete", () => {
     renderPage();
 
     await openDeleteDialog();
-    await user.click(screen.getByRole("button", { name: "Delete recipe" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByText("Couldn't delete")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();

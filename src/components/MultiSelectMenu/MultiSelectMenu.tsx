@@ -143,6 +143,7 @@ export const MultiSelectMenu = ({
                 role="option"
                 tabIndex={-1}
                 aria-selected={index === active}
+                data-highlighted={index === active || undefined}
                 className={styles.item}
                 onPointerMove={() => setHighlighted(index)}
                 onClick={() => handleAdd(option)}

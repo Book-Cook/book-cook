@@ -34,7 +34,7 @@ interface UseCoverUploadReturn {
   hasImage: boolean;
   setInputRef: (el: HTMLInputElement | null) => void;
   handleFileSelect: (file: File) => Promise<void>;
-  handleRemoveCover: () => Promise<void>;
+  handleDeleteCover: () => Promise<void>;
   internalRef: RefObject<HTMLInputElement | null>;
 }
 
@@ -153,7 +153,7 @@ export function useCoverUpload({
     }
   };
 
-  const handleRemoveCover = async () => {
+  const handleDeleteCover = async () => {
     setUploadState({ status: "confirming" });
     try {
       const res = await fetch(`/api/recipes/${recipeId}`, {
@@ -162,7 +162,7 @@ export function useCoverUpload({
         body: JSON.stringify({ imageURL: "" }),
       });
       if (!res.ok) {
-        throw new Error("Failed to remove cover");
+        throw new Error("Failed to delete cover");
       }
 
       showPhoto("");
@@ -170,7 +170,7 @@ export function useCoverUpload({
     } catch (err) {
       setUploadState({ status: "idle" });
       toast.error(
-        err instanceof Error ? err.message : "Failed to remove cover",
+        err instanceof Error ? err.message : "Failed to delete cover",
       );
     }
   };
@@ -183,7 +183,7 @@ export function useCoverUpload({
     hasImage,
     setInputRef,
     handleFileSelect,
-    handleRemoveCover,
+    handleDeleteCover,
     internalRef,
   };
 }

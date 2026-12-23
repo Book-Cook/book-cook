@@ -1,7 +1,7 @@
-import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
+import { Menu, MenuContent, MenuDeleteItem, MenuTrigger } from "../Menu";
 
 import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 
@@ -23,14 +23,8 @@ export const RecipeOptionsMenu = ({
         <DotsThreeIcon size={18} weight="bold" />
       </button>
     </MenuTrigger>
-    <MenuContent align="end" sideOffset={4}>
-      <MenuItem
-        destructive
-        startIcon={<TrashIcon size={16} />}
-        onSelect={onDelete}
-      >
-        Delete recipe
-      </MenuItem>
+    <MenuContent align="end">
+      <MenuDeleteItem onSelect={onDelete} />
     </MenuContent>
   </Menu>
 );

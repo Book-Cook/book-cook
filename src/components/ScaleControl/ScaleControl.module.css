@@ -7,6 +7,7 @@
 }
 
 .option {
+  flex: 1;
   min-width: 44px;
   height: 36px;
   border: none;
