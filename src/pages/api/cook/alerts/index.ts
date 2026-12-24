@@ -9,6 +9,7 @@ import {
   isCookAlertsConfigured,
   scheduleAlert,
 } from "../../../../server/cookAlerts";
+import { isRateLimited } from "../../../../server/rateLimit";
 import { authOptions } from "../../auth/[...nextauth]";
 
 const scheduleSchema = alertSchema.extend({
@@ -50,6 +51,9 @@ export default async function handler(
     const parsed = scheduleSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ message: "Invalid timer alert." });
+    }
+    if (await isRateLimited("alert", session.user.id)) {
+      return res.status(429).json({ message: "Too many timer alerts." });
     }
     const { delaySeconds, ...alert } = parsed.data;
     const id = await scheduleAlert(alert, delaySeconds);

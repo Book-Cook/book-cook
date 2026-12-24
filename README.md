@@ -52,7 +52,6 @@ Run `yarn dev` and open [localhost:3200](http://localhost:3200).
 <summary>Optional services</summary>
 
 - **Cover uploads:** Configure [Cloudflare R2](src/lib/r2.ts) with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`.
-- **Measurement conversion:** Set `OPENAI_API_KEY`, or use `AI_PROVIDER=gemini` with `GEMINI_API_KEY`.
 - **Timer alerts:** Timers work while the app is open. For background alerts, configure `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, and `QSTASH_NEXT_SIGNING_KEY`. Run `npx web-push generate-vapid-keys` for `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. On iPhone, install the app first.
 
 </details>

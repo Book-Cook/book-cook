@@ -40,3 +40,7 @@
   line-height: var(--type-leading-normal);
   color: var(--ui-TextLabel);
 }
+
+.action {
+  margin-top: var(--space-4);
+}

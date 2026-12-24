@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authOptions } from "../auth/[...nextauth]";
 
+import { isRateLimited } from "../../../server/rateLimit";
 import {
   normaliseSourceUrl,
   readRecipe,
@@ -46,7 +47,9 @@ export default async function handler(
 ) {
   if (req.method !== "POST") {
     res.setHeader("Allow", ["POST"]);
-    return res.status(405).json({ message: `Method ${req.method} not allowed` });
+    return res
+      .status(405)
+      .json({ message: `Method ${req.method} not allowed` });
   }
 
   const session = await getServerSession(req, res, authOptions);
@@ -75,6 +78,12 @@ export default async function handler(
       return res
         .status(200)
         .json({ recipeId: String(existing._id), existing: true });
+    }
+
+    if (await isRateLimited("import", owner)) {
+      return res
+        .status(429)
+        .json({ message: "Too many imports. Try again in an hour." });
     }
 
     const result = await readRecipe({ ...parsed.data, url: sourceUrl });

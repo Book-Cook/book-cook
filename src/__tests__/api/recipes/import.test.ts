@@ -2,6 +2,9 @@
 
 jest.mock("../../../pages/api/auth/[...nextauth]", () => ({ authOptions: {} }));
 jest.mock("src/utils/db", () => ({ getDb: jest.fn() }));
+jest.mock("src/server/rateLimit", () => ({
+  isRateLimited: jest.fn().mockResolvedValue(false),
+}));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 jest.mock("src/server/recipeImport/fetchRecipePage", () => ({
   fetchRecipePage: jest.fn(),
@@ -79,7 +82,10 @@ describe("POST /api/recipes/import", () => {
     await handler(post({ url: "https://x.com/r?utm_source=ig" }), res);
     expect(fetchRecipePage).toHaveBeenCalledWith("https://x.com/r");
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith({ recipeId: "new-id", existing: false });
+    expect(res.json).toHaveBeenCalledWith({
+      recipeId: "new-id",
+      existing: false,
+    });
     expect(recipes.insertOne).toHaveBeenCalledWith(
       expect.objectContaining({
         owner: "u1",
@@ -99,7 +105,10 @@ describe("POST /api/recipes/import", () => {
       { owner: "u1", sourceUrl: "https://x.com/r" },
       expect.anything(),
     );
-    expect(res.json).toHaveBeenCalledWith({ recipeId: "old-id", existing: true });
+    expect(res.json).toHaveBeenCalledWith({
+      recipeId: "old-id",
+      existing: true,
+    });
     expect(recipes.insertOne).not.toHaveBeenCalled();
     expect(fetchRecipePage).not.toHaveBeenCalled();
   });
@@ -114,7 +123,9 @@ describe("POST /api/recipes/import", () => {
     });
     const recipes = mockRecipes();
     servePage(photo);
-    (rehostImage as jest.Mock).mockResolvedValueOnce("https://pub-1.r2.dev/a.jpg");
+    (rehostImage as jest.Mock).mockResolvedValueOnce(
+      "https://pub-1.r2.dev/a.jpg",
+    );
     await handler(post({ url: "https://x.com/r" }), mockRes());
     expect(rehostImage).toHaveBeenCalledWith("https://cdn.x.com/chow.jpg", {
       owner: "u1",

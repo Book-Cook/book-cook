@@ -67,7 +67,7 @@ export function SharingSection(): React.ReactElement {
   };
 
   return (
-    <Section value="sharing" title="Sharing" icon={<UsersIcon size={18} />}>
+    <Section title="Sharing" icon={<UsersIcon />}>
       <SettingItem
         label="Share with another user"
         description="Enter an email address to share your recipe book."

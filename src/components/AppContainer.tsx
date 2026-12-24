@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { SessionProvider, useSession } from "next-auth/react";
 
 import { AppShell } from "./AppShell";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { RecipeSortProvider } from "../context/RecipeSortProvider";
 import { SearchBoxProvider } from "../context/SearchBoxProvider";
 import { useIdleImport, whenIdle } from "../hooks/useIdleImport";
@@ -64,15 +65,20 @@ const WarmUp = (): null => {
 // empty <div id="__next">, so nothing painted until the JS had loaded.
 export const AppContainer: React.FC<{ children?: React.ReactNode }> = ({
   children,
-}) => (
-  <SessionProvider refetchInterval={0} refetchOnWindowFocus={false}>
-    <SessionSync />
-    <WarmUp />
-    <SearchBoxProvider>
-      <RecipeSortProvider>
-        <IdleToast />
-        <AppShell>{children}</AppShell>
-      </RecipeSortProvider>
-    </SearchBoxProvider>
-  </SessionProvider>
-);
+}) => {
+  const { asPath } = useRouter();
+  return (
+    <SessionProvider refetchInterval={0} refetchOnWindowFocus={false}>
+      <SessionSync />
+      <WarmUp />
+      <SearchBoxProvider>
+        <RecipeSortProvider>
+          <IdleToast />
+          <AppShell>
+            <ErrorBoundary resetKey={asPath}>{children}</ErrorBoundary>
+          </AppShell>
+        </RecipeSortProvider>
+      </SearchBoxProvider>
+    </SessionProvider>
+  );
+};

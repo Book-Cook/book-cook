@@ -1,15 +1,9 @@
-import dynamic from "next/dynamic";
+import { useSession } from "next-auth/react";
 
-import { LoadingScreen } from "../components/FallbackScreens";
-
-const SettingsPage = dynamic(
-  () =>
-    import("../components/Settings").then((mod) => ({
-      default: mod.SettingsPage,
-    })),
-  { loading: () => <LoadingScreen />, ssr: false },
-);
+import { Unauthorized } from "../components/FallbackScreens";
+import { SettingsPage } from "../components/Settings";
 
 export default function Settings() {
-  return <SettingsPage />;
+  const { status } = useSession();
+  return status === "unauthenticated" ? <Unauthorized /> : <SettingsPage />;
 }

@@ -50,18 +50,9 @@ const isPrivateAddress = (ip: string) => {
   if (isIP(ip) === 4) {
     return isPrivateIPv4(ip);
   }
-  const lower = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (mapped) {
-    return isPrivateIPv4(mapped[1]);
-  }
-  return (
-    lower === "::" ||
-    lower === "::1" ||
-    lower.startsWith("fc") ||
-    lower.startsWith("fd") ||
-    lower.startsWith("fe80")
-  );
+  // Public IPv6 is 2000::/3. Everything else is private, or an IPv4 address in
+  // disguise ("::ffff:7f00:1" is 127.0.0.1), as 6to4 (2002::) can be too.
+  return !/^[23][0-9a-f]{3}:/i.test(ip) || /^2002:/.test(ip);
 };
 
 /** Only public web addresses: the server must never be pointed at its own network. */

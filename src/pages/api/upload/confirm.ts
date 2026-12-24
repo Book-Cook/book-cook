@@ -9,6 +9,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "src/lib/r2";
+import { MAX_UPLOAD_BYTES } from "src/server/uploadLimits";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -46,12 +47,22 @@ export default async function handler(
   }
 
   // Verify the file actually landed in R2 before moving it
+  let size: number;
   try {
-    await r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    const head = await r2.send(
+      new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }),
+    );
+    size = head.ContentLength ?? 0;
   } catch {
     return res
       .status(400)
       .json({ error: "Upload not found in storage. Please try again." });
+  }
+
+  // The size sent to /presign is only a claim; this is the real one.
+  if (size > MAX_UPLOAD_BYTES) {
+    await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    return res.status(400).json({ error: "File too large (max 10 MB)" });
   }
 
   // Move pending → public (copy then delete)
