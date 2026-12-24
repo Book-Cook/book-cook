@@ -39,7 +39,7 @@ jobs:
           cache: "yarn"
 
       - name: Install project dependencies
-        run: yarn
+        run: yarn install --frozen-lockfile
 
       - name: Cache Next.js build cache
         uses: actions/cache@v4

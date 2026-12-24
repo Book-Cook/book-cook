@@ -28,8 +28,7 @@ type UpdateFields = {
 };
 
 type ResponseData =
-  | { message?: string; error?: string; recipeId?: string }
-  | Recipe;
+  { message?: string; error?: string; recipeId?: string } | Recipe;
 
 export default async function handler(
   req: NextApiRequest,
@@ -138,39 +137,6 @@ export default async function handler(
         return;
       }
 
-      if (session?.user?.email) {
-        // Update the recently viewed recipes for the user
-        // Both writes go in one round trip because the response waits for them.
-        const filter = { email: session.user.email };
-        await db.collection("users").bulkWrite([
-          {
-            updateOne: {
-              filter,
-              // First, remove the recipe id if it exists.
-              update: {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                $pull: { recentlyViewedRecipes: new ObjectId(id) } as any,
-              },
-            },
-          },
-          {
-            updateOne: {
-              filter,
-              update: {
-                // Then, push the recipe id, keeping only the last 10 items.
-                $push: {
-                  recentlyViewedRecipes: {
-                    $each: [new ObjectId(id)],
-                    $slice: -10,
-                  },
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                } as any,
-              },
-            },
-          },
-        ]);
-      }
-
       res.status(200).json(recipe as unknown as Recipe);
     } catch (error) {
       console.error("Failed to retrieve recipe:", error);
@@ -191,6 +157,11 @@ export default async function handler(
       }
 
       const { title, data, tags, imageURL, emoji, isPublic } = parsed.data;
+      if (isPublic !== undefined && !isOwnedByViewer(recipe.owner)) {
+        return res
+          .status(403)
+          .json({ message: "Only the owner can change who sees this recipe" });
+      }
       const setFields: UpdateFields = {};
 
       // Empty text is a real edit: the cook cleared it.
@@ -213,14 +184,13 @@ export default async function handler(
         setFields.tags = tags;
       }
 
-      const updateOperation: { $set?: UpdateFields } = {};
-      if (Object.keys(setFields).length > 0) {
-        updateOperation.$set = setFields;
+      if (Object.keys(setFields).length === 0) {
+        return res.status(400).json({ message: "Nothing to update." });
       }
 
       const result = await recipesCollection.updateOne(
         { _id: new ObjectId(id) },
-        updateOperation,
+        { $set: setFields },
       );
 
       if (result.matchedCount === 0) {

@@ -14,20 +14,12 @@ This Storybook setup uses custom fetch mocking for realistic API simulation in s
 ### Basic Usage
 
 ```typescript
-import { withRecipeMocks } from "./mockApi";
+import { recipeVariants } from "../decorators/withRecipeMocks";
 
 export const MyStory = {
-  decorators: [withRecipeMocks],
+  decorators: [recipeVariants.default()],
 };
 ```
-
-### Available Decorators
-
-- `withRecipeMocks` - Standard recipe data
-- `withHomepageMocks` - Collections and recently viewed recipes
-- `withEmptyMocks` - Empty state for all endpoints
-- `withErrorMocks` - 500 errors for all endpoints
-- `withLoadingMocks` - 2-second delay for loading states
 
 ### Custom API Responses
 
@@ -41,7 +33,7 @@ export const MyStory = {
         response: [customRecipe1, customRecipe2],
         delay: 1000,
       },
-      "/api/user/collections": {
+      "/api/recipes/tags": {
         response: [],
         status: 404,
       },
@@ -52,7 +44,7 @@ export const MyStory = {
 
 ## Example Stories
 
-The `HomePage.stories.tsx` demonstrates all capabilities:
+The `Discover.stories.tsx` demonstrates all capabilities:
 
 - **Default**: Standard mock data
 - **Empty State**: No recipes to display

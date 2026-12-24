@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarBlankIcon,
   CalendarPlusIcon,
@@ -49,8 +49,9 @@ export const RecipeHeader = ({
   const hasStats = (recipe.viewCount ?? 0) > 0 || (recipe.savedCount ?? 0) > 0;
 
   // The title is uncontrolled: it is seeded once, then the DOM owns it so
-  // re-renders never move the caret. A new recipe starts with it focused.
-  useEffect(() => {
+  // re-renders never move the caret. Seeded before the first paint, or the
+  // placeholder flashes. A new recipe starts with it focused.
+  useLayoutEffect(() => {
     const title = titleRef.current;
     if (!title) {
       return;

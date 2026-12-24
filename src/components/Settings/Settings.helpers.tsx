@@ -1,6 +1,4 @@
 import * as React from "react";
-import { Accordion } from "@base-ui/react/accordion";
-import { CaretDownIcon } from "@phosphor-icons/react";
 
 import styles from "./Settings.module.css";
 
@@ -35,28 +33,21 @@ export function SettingItem({
 }
 
 export function Section({
-  value,
   title,
   icon,
   children,
 }: {
-  value: string;
   title: string;
   icon: React.ReactNode;
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <Accordion.Item value={value} className={styles.accordionItem}>
-      <Accordion.Header>
-        <Accordion.Trigger className={styles.accordionTrigger}>
-          <span className={styles.triggerIcon}>{icon}</span>
-          <span className={styles.triggerLabel}>{title}</span>
-          <CaretDownIcon size={14} className={styles.chevron} aria-hidden />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Panel className={styles.accordionContent}>
-        <div className={styles.accordionInner}>{children}</div>
-      </Accordion.Panel>
-    </Accordion.Item>
+    <section>
+      <h2 className={styles.sectionTitle}>
+        {icon}
+        {title}
+      </h2>
+      <div className={styles.sectionRows}>{children}</div>
+    </section>
   );
 }

@@ -40,12 +40,6 @@ export const defaultMocks: ApiMockConfig = {
   "/api/recipes": {
     response: [chocolateChipCookies, thaiGreenCurry, caesarSalad],
   },
-  "/api/user/collections": {
-    response: [chocolateChipCookies, thaiGreenCurry],
-  },
-  "/api/user/recentlyViewed": {
-    response: [caesarSalad, chocolateChipCookies],
-  },
 };
 
 const createFetchMock = (mockConfig: ApiMockConfig) => {
@@ -124,56 +118,3 @@ export const withApiMocks = (mockConfig: ApiMockConfig = defaultMocks) => {
   ApiMockWrapper.displayName = "ApiMockWrapper";
   return ApiMockWrapper;
 };
-
-export const withRecipeMocks = withApiMocks();
-
-export const withHomepageMocks = withApiMocks({
-  "/api/user/collections": {
-    response: [chocolateChipCookies, thaiGreenCurry],
-  },
-  "/api/user/recentlyViewed": {
-    response: [caesarSalad, chocolateChipCookies],
-  },
-});
-
-export const withEmptyMocks = withApiMocks({
-  "/api/recipes": {
-    response: [],
-  },
-  "/api/user/collections": {
-    response: [],
-  },
-  "/api/user/recentlyViewed": {
-    response: [],
-  },
-});
-
-export const withErrorMocks = withApiMocks({
-  "/api/recipes": {
-    response: { error: "Server error" },
-    status: 500,
-  },
-  "/api/user/collections": {
-    response: { error: "Server error" },
-    status: 500,
-  },
-  "/api/user/recentlyViewed": {
-    response: { error: "Server error" },
-    status: 500,
-  },
-});
-
-export const withLoadingMocks = withApiMocks({
-  "/api/recipes": {
-    response: [chocolateChipCookies, thaiGreenCurry, caesarSalad],
-    delay: 999999, // Never resolve to show loading state
-  },
-  "/api/user/collections": {
-    response: [chocolateChipCookies, thaiGreenCurry],
-    delay: 999999, // Never resolve to show loading state
-  },
-  "/api/user/recentlyViewed": {
-    response: [caesarSalad, chocolateChipCookies],
-    delay: 999999, // Never resolve to show loading state
-  },
-});

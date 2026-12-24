@@ -5,6 +5,7 @@ import {
   parseRecipeJsonLd,
   toRecipeMarkdown,
 } from "./parseRecipe";
+import { isFetchableUrl } from "./publicFetch";
 import { normaliseSourceUrl, readRecipe } from "./readRecipe";
 
 import http from "node:http";
@@ -26,6 +27,22 @@ const recipeNode = (extra: Record<string, unknown> = {}) => ({
 const parse = (node: unknown) =>
   parseRecipeJsonLd([JSON.stringify(node)], PAGE);
 
+describe("isFetchableUrl", () => {
+  it.each([
+    "http://127.0.0.1/",
+    "http://[::1]/",
+    "http://[::ffff:127.0.0.1]/",
+    "http://[2002:7f00:1::]/",
+  ])("refuses %s", async (url) => {
+    expect(await isFetchableUrl(url)).toBeNull();
+  });
+
+  it("allows public addresses", async () => {
+    expect(await isFetchableUrl("https://[2606:4700::1111]/")).not.toBeNull();
+    expect(await isFetchableUrl("https://1.1.1.1/")).not.toBeNull();
+  });
+});
+
 describe("parseRecipeJsonLd", () => {
   it("finds the recipe inside a Yoast-style @graph", () => {
     const recipe = parse({
@@ -40,7 +57,10 @@ describe("parseRecipeJsonLd", () => {
 
   it("matches a recipe typed as an array and skips broken blocks", () => {
     const recipe = parseRecipeJsonLd(
-      ["{not json", JSON.stringify(recipeNode({ "@type": ["Recipe", "NewsArticle"] }))],
+      [
+        "{not json",
+        JSON.stringify(recipeNode({ "@type": ["Recipe", "NewsArticle"] })),
+      ],
       PAGE,
     );
     expect(recipe?.title).toBe("Weeknight Pasta");
@@ -58,7 +78,11 @@ describe("parseRecipeJsonLd", () => {
               { "@type": "HowToTip", text: "Taste as you go." },
             ],
           },
-          { "@type": "HowToSection", name: "Noodles", itemListElement: ["Soak."] },
+          {
+            "@type": "HowToSection",
+            name: "Noodles",
+            itemListElement: ["Soak."],
+          },
         ],
       }),
     );
@@ -72,7 +96,10 @@ describe("parseRecipeJsonLd", () => {
     const recipe = parse(
       recipeNode({
         name: "Mac &amp; <b>Cheese</b> &lt;script&gt;",
-        recipeIngredient: ["2 cloves garlic (, finely chopped)", "oil ((or butter))"],
+        recipeIngredient: [
+          "2 cloves garlic (, finely chopped)",
+          "oil ((or butter))",
+        ],
         recipeInstructions: "Boil.\nDrain.",
       }),
     );
@@ -102,7 +129,9 @@ describe("parseRecipeJsonLd", () => {
 
   it("returns null when a page has no usable recipe", () => {
     expect(parse({ "@type": "Article", name: "Not food" })).toBeNull();
-    expect(parse(recipeNode({ recipeIngredient: [], recipeInstructions: [] }))).toBeNull();
+    expect(
+      parse(recipeNode({ recipeIngredient: [], recipeInstructions: [] })),
+    ).toBeNull();
   });
 });
 
@@ -137,7 +166,9 @@ describe("toRecipeMarkdown", () => {
 describe("normaliseSourceUrl", () => {
   it("drops tracking params and the fragment", () => {
     expect(
-      normaliseSourceUrl("https://example.com/r?id=3&utm_source=x&fbclid=y#comments"),
+      normaliseSourceUrl(
+        "https://example.com/r?id=3&utm_source=x&fbclid=y#comments",
+      ),
     ).toBe("https://example.com/r?id=3");
   });
 

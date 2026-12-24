@@ -116,6 +116,17 @@ describe("POST /api/upload/confirm", () => {
     expect(status).toHaveBeenCalledWith(400);
   });
 
+  it("deletes a file larger than the limit", async () => {
+    mockR2Send.mockResolvedValueOnce({ ContentLength: 11 * 1024 * 1024 });
+    const { res, status } = makeRes();
+    await handler(makeReq(), res);
+    expect(status).toHaveBeenCalledWith(400);
+    expect(mockR2Send.mock.calls.map((c) => c[0]._type)).toEqual([
+      "HeadObject",
+      "DeleteObject",
+    ]);
+  });
+
   it("returns 404 if recipe not found or user is not owner", async () => {
     mockGetDb.mockResolvedValue(makeDb(0)); // matchedCount = 0
     const { res, status } = makeRes();

@@ -15,8 +15,10 @@ jest.mock("web-push", () => ({
 jest.mock("../../../pages/api/auth/[...nextauth]", () => ({
   authOptions: {},
 }));
+jest.mock("src/server/rateLimit", () => ({
+  isRateLimited: jest.fn().mockResolvedValue(false),
+}));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
-
 
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";

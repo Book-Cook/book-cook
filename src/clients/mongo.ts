@@ -129,6 +129,21 @@ async function createMongoConnection(): Promise<MongoClient> {
   }
 }
 
+/**
+ * Creates the indexes the app's queries rely on; does nothing once they exist.
+ * The unique one stops two tabs saving the same day from creating it twice.
+ */
+async function ensureIndexes(client: MongoClient): Promise<void> {
+  const db = client.db(dbName);
+  await Promise.all([
+    db.collection("recipes").createIndex({ owner: 1 }),
+    db.collection("users").createIndex({ sharedWithUsers: 1 }),
+    db
+      .collection("mealPlans")
+      .createIndex({ userId: 1, date: 1 }, { unique: true }),
+  ]);
+}
+
 function connect(): Promise<MongoClient> {
   // A rejected promise stays cached for the life of the instance, so a single
   // transient failure would break every later request. Evict it instead.
@@ -138,6 +153,9 @@ function connect(): Promise<MongoClient> {
     }
     throw error;
   });
+  void pending
+    .then(ensureIndexes)
+    .catch((error) => console.error("Failed to create indexes:", error));
   return pending;
 }
 

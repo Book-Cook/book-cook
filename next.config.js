@@ -144,6 +144,20 @@ const withPWA = enablePWA
     })
   : (config) => config;
 
+const SECURITY_HEADERS = [
+  // No script rules: _document's inline scripts would each need a hash.
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+];
+
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
@@ -151,6 +165,7 @@ const withBundleAnalyzer = bundleAnalyzer({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   serverExternalPackages: ["@tanstack/query-core"],
   // Bundle (rather than externalize) this ESM-only package on the server.
   // Externalizing it made every importer an async webpack module, which loses
@@ -163,6 +178,8 @@ const nextConfig = {
     },
   },
   images: {
+    // Every upload gets a new address, so a resized cover never goes stale.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
@@ -171,6 +188,7 @@ const nextConfig = {
       { protocol: "https", hostname: "pub-*.r2.dev" },
     ],
   },
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   redirects: async () => [
     { source: "/meal-plan", destination: "/plan", permanent: true },
   ],
@@ -202,7 +220,6 @@ const nextConfig = {
         // @phosphor-icons/react is deliberately excluded: it sets
         // "type": "module" while its CJS entry is a .js file, so require() of it
         // throws "exports is not defined in ES module scope".
-        "embla-carousel-react",
         "next-auth/react",
       ];
       const isForcedCommonJs = (request) => {

@@ -66,34 +66,19 @@ export const authOptions: NextAuthOptions = {
     async signIn(message) {
       const db = await getDb();
       const users = db.collection("users");
-      const collections = db.collection("collections");
 
       const email = message.user.email;
-      let existingUser = await users.findOne({ email });
+      const existingUser = await users.findOne({ email });
 
       if (!existingUser) {
-        const result = await users.insertOne({
+        await users.insertOne({
           email,
           name: message?.user?.name,
           createdAt: new Date(),
-          recentlyViewedRecipes: [],
           sharedWithUsers: [],
         });
-        existingUser = { _id: result.insertedId, email };
       } else if (!existingUser.name && message.user.name) {
         await users.updateOne({ email }, { $set: { name: message.user.name } });
-      }
-
-      // Check if user already has a collections document
-      const existingCollection = await collections.findOne({
-        userId: existingUser?._id.toString(),
-      });
-
-      if (!existingCollection) {
-        await collections.insertOne({
-          userId: existingUser?._id.toString(),
-          collections: [],
-        });
       }
     },
   },

@@ -32,104 +32,34 @@
   color: var(--ui-TextLabel);
 }
 
-/* -- Sections ---------------------------------------------------------
-   Each accordion item reads as a settings group: a small heading row
-   (the trigger) above a hairline-bordered card holding the rows.       */
+/* -- Sections --------------------------------------------------------- */
 
-.accordion {
+.sections {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
 }
 
-.accordionItem {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Base UI renders the trigger inside an <h3> */
-.accordionItem > h3 {
-  margin: 0;
-}
-
-.accordionTrigger {
+.sectionTitle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) 0;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
+  margin: 0 0 var(--space-3);
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: var(--type-weight-semibold);
   letter-spacing: var(--type-tracking-snug);
   line-height: var(--type-leading-snug);
   color: var(--ui-TextPrimary);
-  text-align: left;
 }
 
-.accordionTrigger:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--ui-PageBackground),
-    0 0 0 4px var(--focus-Ring);
-}
-
-.triggerIcon {
-  display: flex;
-  align-items: center;
-  color: var(--ui-TextLabel);
-  flex-shrink: 0;
-}
-
-.triggerIcon svg {
+.sectionTitle svg {
   width: 16px;
   height: 16px;
+  color: var(--ui-TextLabel);
 }
 
-.triggerLabel {
-  flex: 1;
-}
-
-.chevron {
-  color: var(--ui-TextCaption);
-  flex-shrink: 0;
-  opacity: 0;
-  transition:
-    transform var(--motion-default),
-    opacity var(--motion-fast);
-}
-
-.accordionTrigger:hover .chevron,
-.accordionTrigger:focus-visible .chevron,
-.accordionTrigger:not([data-panel-open]) .chevron {
-  opacity: 1;
-}
-
-.accordionTrigger:not([data-panel-open]) .chevron {
-  transform: rotate(-90deg);
-}
-
-.accordionContent {
-  overflow: hidden;
-}
-
-.accordionContent[data-open] {
-  animation: slideDown 150ms var(--ease-out);
-}
-
-.accordionContent[data-ending-style] {
-  animation: slideUp 120ms ease;
-}
-
-.accordionInner {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+.sectionRows {
   padding: 0 var(--space-4);
   background: var(--ui-Canvas);
   border: 1px solid var(--ui-Divider);
@@ -197,19 +127,6 @@
   width: 100%;
 }
 
-/* Danger zone row spans the full card width */
-.settingItem:has(.dangerZone) {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-4) 0;
-}
-
-.settingItem:has(.dangerZone) .settingControl {
-  width: 100%;
-  justify-content: stretch;
-}
-
 /* -- Controls --------------------------------------------------------- */
 
 /* Segmented control */
@@ -256,87 +173,6 @@
   box-shadow:
     var(--shadow-xs),
     0 0 0 1px var(--ui-Divider);
-}
-
-.select {
-  width: 100%;
-  height: var(--control-height-md);
-  padding: 0 30px 0 var(--space-3);
-  border: 1px solid var(--ui-ControlBorder);
-  border-radius: var(--radius-md);
-  background-color: var(--ui-Canvas);
-  font-size: var(--type-size-sm);
-  font-family: var(--font-sans);
-  color: var(--ui-TextPrimary);
-  cursor: pointer;
-  outline: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23888' viewBox='0 0 256 256'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  transition:
-    border-color var(--motion-fast),
-    box-shadow var(--motion-fast);
-}
-
-.select:hover {
-  border-color: var(--ui-ControlBorderHover);
-}
-
-.select:focus {
-  border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--brand-Primary) 20%, transparent);
-}
-
-.toggle {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.toggleInput {
-  opacity: 0;
-  width: 0;
-  height: 0;
-  position: absolute;
-}
-
-.toggleTrack {
-  position: absolute;
-  inset: 0;
-  background: var(--ui-ControlBorderHover);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: background-color var(--motion-default);
-}
-
-.toggleInput:checked + .toggleTrack {
-  background: var(--brand-Primary);
-}
-
-.toggleInput:focus-visible + .toggleTrack {
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--focus-Ring);
-}
-
-.toggleThumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  background: var(--brand-OnPrimary);
-  border-radius: 50%;
-  transition: transform var(--motion-default);
-  pointer-events: none;
-  box-shadow: var(--shadow-sm);
-}
-
-.toggleInput:checked ~ .toggleThumb {
-  transform: translateX(14px);
 }
 
 .btn {
@@ -399,6 +235,8 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  /* Holds its place until the account is known. */
+  min-height: 36px;
 }
 
 .profileDetails {
@@ -425,43 +263,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* -- Danger Zone ------------------------------------------------------ */
-
-.dangerZone {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-4);
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--danger-Subtle) 55%, transparent);
-  border: 1px solid color-mix(in srgb, var(--danger-Primary) 22%, transparent);
-  border-radius: var(--radius-md);
-}
-
-.dangerTitle {
-  grid-column: 1;
-  margin: 0 0 2px;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-semibold);
-  color: var(--danger-Text);
-}
-
-.dangerDescription {
-  grid-column: 1;
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  line-height: var(--type-leading-snug);
-  color: var(--ui-TextLabel);
-}
-
-.dangerZone > .btn {
-  grid-column: 2;
-  grid-row: 1 / span 2;
 }
 
 /* -- Share ------------------------------------------------------------ */
@@ -562,63 +363,6 @@
   color: var(--danger-Text);
 }
 
-/* -- Slider ----------------------------------------------------------- */
-
-.sliderRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-}
-
-.slider {
-  flex: 1;
-  min-width: 0;
-  accent-color: var(--brand-Primary);
-  cursor: pointer;
-}
-
-.sliderValue {
-  flex-shrink: 0;
-  min-width: 28px;
-  height: var(--control-height-xs);
-  padding: 0 var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-medium);
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-TextPrimary);
-  background: var(--ui-ControlHover);
-  border-radius: var(--radius-xs);
-}
-
-/* -- Animations ------------------------------------------------------- */
-
-@keyframes slideDown {
-  from {
-    height: 0;
-    opacity: 0;
-  }
-  to {
-    height: var(--accordion-panel-height);
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    height: var(--accordion-panel-height);
-    opacity: 1;
-  }
-  to {
-    height: 0;
-    opacity: 0;
-  }
-}
-
 @media (max-width: 600px) {
   .page {
     padding: 0 0 var(--space-10);
@@ -642,23 +386,11 @@
     width: 100%;
     justify-content: flex-start;
   }
-
-  .dangerZone {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dangerZone > .btn {
-    grid-column: 1;
-    grid-row: auto;
-    justify-self: start;
-    margin-top: var(--space-3);
-  }
 }
 
 @media (pointer: coarse) {
   .btn,
-  .shareInput,
-  .select {
+  .shareInput {
     min-height: 44px;
   }
 

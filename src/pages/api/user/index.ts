@@ -1,11 +1,37 @@
+import { DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
 
+import { r2, R2_BUCKET } from "src/lib/r2";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
 import { getMongoClient } from "../../../clients/mongo";
+
+/** Deletes every photo stored for this person. */
+const deletePhotos = async (userId: string): Promise<void> => {
+  for (const folder of ["public", "public/imports", "pending"]) {
+    let more = true;
+    while (more) {
+      const { Contents: files = [], IsTruncated } = await r2.send(
+        new ListObjectsV2Command({
+          Bucket: R2_BUCKET,
+          Prefix: `uploads/${folder}/${userId}/`,
+        }),
+      );
+      if (files.length > 0) {
+        await r2.send(
+          new DeleteObjectsCommand({
+            Bucket: R2_BUCKET,
+            Delete: { Objects: files.map(({ Key }) => ({ Key })), Quiet: true },
+          }),
+        );
+      }
+      more = IsTruncated === true && files.length > 0;
+    }
+  }
+};
 
 type ResponseData = { message: string };
 
@@ -39,6 +65,13 @@ export default async function handler(
           .collection("recipes")
           .deleteMany({ owner: session?.user?.id }, { session: mongoSession });
 
+        // `collections` and `savedRecipes` hold data from retired features.
+        for (const name of ["mealPlans", "collections", "savedRecipes"]) {
+          await db
+            .collection(name)
+            .deleteMany({ userId: session.user.id }, { session: mongoSession });
+        }
+
         // Remove user from any sharedWithUsers arrays
         await db.collection("users").updateMany(
           { sharedWithUsers: session.user?.email },
@@ -56,6 +89,11 @@ export default async function handler(
           throw new Error("User not found");
         }
       });
+
+      // The account is gone either way, so a storage failure only leaves files.
+      await deletePhotos(session.user.id).catch((error) =>
+        console.error("Failed to delete a closed account's photos:", error),
+      );
 
       // Sign out the user (client-side will need to handle this)
       res.status(200).json({ message: "Account deleted successfully" });
