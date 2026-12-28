@@ -394,6 +394,11 @@
     min-height: 44px;
   }
 
+  /* Below 16px iOS Safari zooms the page when the input gains focus. */
+  .shareInput {
+    font-size: var(--type-size-md);
+  }
+
   .radioBtn {
     min-height: 40px;
   }

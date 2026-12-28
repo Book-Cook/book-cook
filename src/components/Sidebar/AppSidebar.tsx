@@ -11,7 +11,6 @@ type AppSidebarProps = {
   forceExpanded?: boolean;
   onNewRecipe: () => void;
   onImportRecipe: () => void;
-  onMenuOpenChange?: (open: boolean) => void;
 };
 
 const loadProfileMenu = () =>
@@ -21,7 +20,6 @@ export const AppSidebar = ({
   forceExpanded,
   onNewRecipe,
   onImportRecipe,
-  onMenuOpenChange,
 }: AppSidebarProps): React.ReactElement => {
   const { data: session } = useSession();
   const router = useRouter();
@@ -37,12 +35,11 @@ export const AppSidebar = ({
         currentPath={router.pathname}
         onNewRecipe={onNewRecipe}
         onImportRecipe={onImportRecipe}
-        onMenuOpenChange={onMenuOpenChange}
       />
       <div className={styles.profileFooter}>
         <LazyMenuRow
           loader={loadProfileMenu}
-          menuProps={{ profileName, profileImage, onMenuOpenChange }}
+          menuProps={{ profileName, profileImage }}
           icon={<Avatar name={profileName} imageURL={profileImage} size="sm" />}
           label={profileName}
         />

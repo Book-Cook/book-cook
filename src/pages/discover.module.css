@@ -144,3 +144,10 @@
     width: auto;
   }
 }
+
+@media (pointer: coarse) {
+  .tagChip {
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
+}

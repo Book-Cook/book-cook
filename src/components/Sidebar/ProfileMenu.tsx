@@ -12,13 +12,11 @@ import { signOutAndClear } from "../../utils/appCache";
 export type ProfileMenuProps = DeferredMenuProps & {
   profileName: string;
   profileImage?: string;
-  onMenuOpenChange?: (open: boolean) => void;
 };
 
 export const ProfileMenu = ({
   profileName,
   profileImage,
-  onMenuOpenChange,
   defaultOpen = false,
   autoFocus = false,
 }: ProfileMenuProps): React.ReactElement => {
@@ -42,7 +40,6 @@ export const ProfileMenu = ({
       );
     }
     setOpen(nextOpen);
-    onMenuOpenChange?.(nextOpen);
   };
 
   useEffect(() => {

@@ -658,7 +658,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--space-3) var(--space-3);
+  padding: 0 var(--space-5) var(--space-3);
 }
 
 .sheetClose {
@@ -680,5 +680,18 @@
   .sheetOverlay,
   .timer[data-ringing="true"] {
     animation: none;
+  }
+}
+
+/* A thumb-sized target that leaves the line spacing alone. */
+@media (pointer: coarse) {
+  .timeChip {
+    position: relative;
+  }
+
+  .timeChip::after {
+    position: absolute;
+    inset: -6px 0;
+    content: "";
   }
 }

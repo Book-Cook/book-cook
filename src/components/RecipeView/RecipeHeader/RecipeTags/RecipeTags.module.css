@@ -70,3 +70,21 @@
   color: var(--ui-TextCaption);
 }
 
+@media (pointer: coarse) {
+  .editableTag {
+    height: 32px;
+    padding-right: 0;
+    gap: 0;
+  }
+
+  .removeBtn {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Below 16px iOS Safari zooms the page when the input gains focus. */
+  .tagInput {
+    font-size: var(--type-size-md);
+    line-height: 32px;
+  }
+}

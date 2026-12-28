@@ -102,6 +102,10 @@
     height: 36px;
     padding: 0 var(--space-3);
   }
+
+  .retry {
+    height: 36px;
+  }
 }
 
 .iconButton {
@@ -122,4 +126,12 @@
 .iconButton[data-popup-open] {
   background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
+}
+
+@media (pointer: coarse) {
+  .iconButton {
+    width: 44px;
+    height: 44px;
+    margin-right: calc(-1 * var(--space-2));
+  }
 }
