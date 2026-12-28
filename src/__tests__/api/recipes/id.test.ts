@@ -18,7 +18,14 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
   (getServerSession as jest.Mock).mockResolvedValue({
     user: { id: viewerId, email: "cook@example.com" },
   });
-  const updateOne = jest.fn().mockResolvedValue({ matchedCount: 1 });
+  const written = jest.fn();
+  const updateOne = (filter: { owner?: string }, update: unknown) => {
+    const matches = (filter.owner ?? OWNER) === OWNER;
+    if (matches) {
+      written(update);
+    }
+    return Promise.resolve({ matchedCount: matches ? 1 : 0 });
+  };
   (getDb as jest.Mock).mockResolvedValue({
     // The recipe, and an owner who shares with every viewer.
     collection: () => ({
@@ -32,15 +39,15 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
     body,
   });
   await handler(req, res);
-  return { status: res._getStatusCode(), updateOne };
+  return { status: res._getStatusCode(), written };
 };
 
 describe("PUT /api/recipes/[id]", () => {
   it("lets someone it is shared with edit it but not make it public", async () => {
     expect((await put("guest", { title: "Soup" })).status).toBe(200);
-    const { status, updateOne } = await put("guest", { isPublic: true });
+    const { status, written } = await put("guest", { isPublic: true });
     expect(status).toBe(403);
-    expect(updateOne).not.toHaveBeenCalled();
+    expect(written).not.toHaveBeenCalled();
   });
 
   it("lets the owner make it public", async () => {

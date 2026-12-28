@@ -31,7 +31,7 @@ export const useRecipeAutosave = ({
   read,
   save,
   skip,
-  delayMs = 800,
+  delayMs = 300,
 }: UseRecipeAutosaveOptions) => {
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const readRef = useRef(read);
