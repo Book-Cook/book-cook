@@ -10,9 +10,11 @@ import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { $getRoot } from "lexical";
 
 import { editorTheme } from "./editorTheme";
 import { SelectAllPlugin, MarkdownPastePlugin } from "./plugins";
+import { $isEmptyDocument } from "./plugins/pasteMarkdown";
 import styles from "./TextEditor.module.css";
 import type { RecipeEditorHandle, TextEditorProps } from "./TextEditor.types";
 import {
@@ -38,6 +40,30 @@ function EditorRefPlugin({
       getMarkdown: () => editor.read(exportRecipeMarkdown),
       focusStart: () =>
         editor.focus(undefined, { defaultSelection: "rootStart" }),
+      pasteIntoEmpty: (clipboard) => {
+        const root = editor.getRootElement();
+        if (!root || !editor.read($isEmptyDocument)) {
+          return false;
+        }
+        root.focus();
+        editor.update(() => $getRoot().selectStart(), { discrete: true });
+        // A clipboard is only readable during its own event, so it is copied.
+        const clipboardData = new DataTransfer();
+        for (const type of ["text/plain", "text/html"]) {
+          const text = clipboard.getData(type);
+          if (text) {
+            clipboardData.setData(type, text);
+          }
+        }
+        root.dispatchEvent(
+          new ClipboardEvent("paste", {
+            clipboardData,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return true;
+      },
     };
     onReady?.();
   }, [editor, editorRef, onReady]);
@@ -66,7 +92,14 @@ function ContentChangePlugin({ onChange }: { onChange: () => void }) {
 }
 
 export const TextEditor: React.FC<TextEditorProps> = (props) => {
-  const { text, viewingMode = "editor", onChange, editorRef, onReady } = props;
+  const {
+    text,
+    viewingMode = "editor",
+    onChange,
+    editorRef,
+    onReady,
+    takeRecipeName,
+  } = props;
   const isEditable = viewingMode === "editor";
 
   const initialConfig = {
@@ -86,7 +119,7 @@ export const TextEditor: React.FC<TextEditorProps> = (props) => {
     <LexicalComposer initialConfig={initialConfig}>
       <div className={styles.container}>
         {isEditable && <SelectAllPlugin />}
-        {isEditable && <MarkdownPastePlugin />}
+        {isEditable && <MarkdownPastePlugin takeRecipeName={takeRecipeName} />}
         {isEditable && <TextEditorPlaceholder />}
         {isEditable && <SlashMenu />}
         <RichTextPlugin

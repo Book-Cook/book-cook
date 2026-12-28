@@ -1,11 +1,22 @@
-import { memo, startTransition, useEffect, useState } from "react";
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { RecipeHeader } from "./RecipeHeader";
+import type { RecipeHeaderHandle } from "./RecipeHeader/RecipeHeader.types";
 import styles from "./RecipeView.module.css";
 import type { RecipeViewProps } from "./RecipeView.types";
 import { loadTextEditor } from "../TextEditor/loadTextEditor";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
-import type { TextEditorProps } from "../TextEditor/TextEditor.types";
+import type {
+  TakeRecipeName,
+  TextEditorProps,
+} from "../TextEditor/TextEditor.types";
 
 /** Strip legacy HTML content so it doesn't render as raw tags in the editor. */
 function normalizeData(data: string): string {
@@ -57,14 +68,23 @@ export const RecipeView = memo(function RecipeView({
   onPlan,
   ...editHandlers
 }: RecipeViewProps) {
+  const headerRef = useRef<RecipeHeaderHandle>(null);
+  const takeRecipeName = useCallback<TakeRecipeName>(
+    (name) => headerRef.current?.takeRecipeName(name) ?? null,
+    [],
+  );
   return (
     <section className={styles.container}>
       <RecipeHeader
+        ref={headerRef}
         recipe={recipe}
         recipeId={recipeId}
         onCook={onCook}
         onPlan={onPlan}
         onTitleSubmit={() => editorRef.current?.focusStart()}
+        onRecipePaste={(clipboard) =>
+          editorRef.current?.pasteIntoEmpty(clipboard) ?? false
+        }
         {...editHandlers}
       />
       <div className={styles.content}>
@@ -73,6 +93,7 @@ export const RecipeView = memo(function RecipeView({
           onChange={onContentChange}
           editorRef={editorRef}
           onReady={onEditorReady}
+          takeRecipeName={takeRecipeName}
         />
       </div>
     </section>

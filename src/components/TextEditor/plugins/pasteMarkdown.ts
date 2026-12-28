@@ -39,6 +39,9 @@ export function $markdownToNodes(markdown: string): LexicalNode[] {
 
 const withoutSpace = (text: string) => text.replace(/\s/g, "");
 
+export const $isEmptyDocument = (): boolean =>
+  withoutSpace($getRoot().getTextContent()) === "";
+
 /** Whether a paste would leave nothing of the current document. */
 export function $replacesDocument(): boolean {
   const selection = $getSelection();
