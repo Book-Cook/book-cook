@@ -9,6 +9,7 @@ import {
   type LexicalNode,
 } from "lexical";
 
+import { endsRecipe, isClutter, isTickBox, resumesRecipe } from "./clutter";
 import { readQuantity } from "./quantity";
 import {
   importRecipeMarkdown,
@@ -25,6 +26,8 @@ export type Block =
       bold: boolean;
       /** Stands alone even if it follows a numbered item. */
       own?: boolean;
+      /** Had a tick box, as only ingredients and steps do. */
+      ticked?: boolean;
     }
   | { type: "paragraph"; text: string; bold: boolean };
 
@@ -100,7 +103,8 @@ const tableBlocks = (table: TableNode): Block[] => {
   });
 };
 
-const TYPED_BULLET = /^(?:[•◦▪‣·*–—-]|\[[ x]?\]|[☐□])\s+/i;
+const TYPED_BULLET = /^(?:[•◦▪‣·*–—-]|\[[ x]?\]|[▢☐□◻⬜])\s+/i;
+const TICKED = /^[▢☐□◻⬜]\s/;
 const TYPED_NUMBER = /^\d{1,2}[.)]\s+(?=\D|\d)/;
 
 /** Text pasted from elsewhere often has typed bullets instead of a list. */
@@ -116,6 +120,7 @@ const paragraphBlock = (text: string, bold: boolean): Block => {
         depth: 0,
         text: text.slice(marker[0].length),
         bold,
+        ticked: TICKED.test(text),
       }
     : { type: "paragraph", text, bold };
 };
@@ -145,6 +150,37 @@ const toBlocks = (nodes: LexicalNode[]): Block[] => {
   return out;
 };
 
+/** Joins a tick box to the line it belongs to and drops what the site added. */
+const withoutClutter = (blocks: Block[]): Block[] => {
+  const out: Block[] = [];
+  let ticked = false;
+  let ended = false;
+  for (const block of blocks) {
+    if (block.type === "heading" || resumesRecipe(block.text)) {
+      ended = false;
+    } else if (
+      ended ||
+      (block.type === "paragraph" && endsRecipe(block.text))
+    ) {
+      ended = true;
+      continue;
+    }
+    if (block.type !== "heading" && isTickBox(block.text)) {
+      ticked = true;
+      continue;
+    }
+    if (block.type === "heading" || !isClutter(block.text)) {
+      out.push(
+        ticked && block.type === "paragraph"
+          ? { ...block, type: "item", ordered: false, depth: 0, ticked }
+          : block,
+      );
+    }
+    ticked = false;
+  }
+  return out;
+};
+
 /** Reads the markdown exactly as the editor does, so both see the same document. */
 export const readBlocks = (markdown: string): Block[] => {
   const editor = createEditor({
@@ -155,5 +191,5 @@ export const readBlocks = (markdown: string): Block[] => {
     },
   });
   editor.update(() => importRecipeMarkdown(markdown), { discrete: true });
-  return editor.read(() => toBlocks($getRoot().getChildren()));
+  return withoutClutter(editor.read(() => toBlocks($getRoot().getChildren())));
 };

@@ -269,6 +269,20 @@ const MEASURES = new Set([
   "pints",
 ]);
 
+/** An amount with a measure and what follows it, or null for a bare count. */
+const splitMeasure = (line: string) => {
+  const quantity = readQuantity(line);
+  if (!quantity?.unit || !MEASURES.has(quantity.unit)) {
+    return null;
+  }
+  const end = line.toLowerCase().indexOf(quantity.unit, quantity.end);
+  const at = end + quantity.unit.length;
+  return {
+    amount: line.slice(0, at).trim(),
+    rest: line.slice(at).replace(/^[\s.]*(?:of\s+)?/i, ""),
+  };
+};
+
 /**
  * Splits a line into its amount ("200g", "1½ cups") and the rest, for an
  * aligned list. A bracketed second measure straight after the amount
@@ -286,10 +300,19 @@ export const splitAmount = (line: string) => {
     unit && quantity.unit && MEASURES.has(quantity.unit)
       ? unit.end
       : quantity.end;
+  const shown = line.slice(0, end).trim().replace(APPROXIMATE, "~");
   const rest = line.slice(end).replace(/^[\s.]*(?:of\s+)?/i, "");
+  const slash = /^\/\s*/.exec(rest);
+  if (slash) {
+    // "100g / 1 stick butter" gives the same amount twice.
+    const other = splitMeasure(rest.slice(slash[0].length));
+    if (other) {
+      return { amount: shown, alt: other.amount, rest: other.rest };
+    }
+  }
   const aside = /^\(([^()]*\d[^()]*)\)\s*/.exec(rest);
   return {
-    amount: line.slice(0, end).trim().replace(APPROXIMATE, "~"),
+    amount: shown,
     alt: aside ? aside[1].trim() : "",
     rest: aside ? rest.slice(aside[0].length) : rest,
   };
@@ -312,6 +335,9 @@ export const amountFirst = (line: string): string => {
     return line;
   }
   const name = found[1].trim();
+  if (/^optional$/i.test(name)) {
+    return `${found[2].trim()}, optional`;
+  }
   const { amount, alt, rest } = splitAmount(found[2]);
   const altQuantity = alt ? readQuantity(alt) : null;
   // "(8 oz)" is the amount again; "(70% cocoa)" describes the ingredient.
