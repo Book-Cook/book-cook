@@ -10,7 +10,6 @@ export * from "./Input";
 export * from "./SearchBox";
 export * from "./Tag";
 export * from "./Avatar";
-export * from "./Toast";
 export * from "./AppShell";
 export * from "./Auth";
 export * from "./ConfirmDialog";
