@@ -30,6 +30,18 @@ function normalizeData(data: string): string {
     .trim();
 }
 
+/** A clipboard is only readable during its own event. */
+const copyClipboard = (clipboard: DataTransfer): DataTransfer => {
+  const copy = new DataTransfer();
+  for (const type of ["text/plain", "text/html"]) {
+    const text = clipboard.getData(type);
+    if (text) {
+      copy.setData(type, text);
+    }
+  }
+  return copy;
+};
+
 /**
  * Shows the recipe text at once, then swaps in the editor. Even when the editor
  * is already downloaded, building it takes longer than a tap should.
@@ -70,9 +82,37 @@ export const RecipeView = memo(function RecipeView({
 }: RecipeViewProps) {
   const headerRef = useRef<RecipeHeaderHandle>(null);
   const takeRecipeName = useCallback<TakeRecipeName>(
-    (name) => headerRef.current?.takeRecipeName(name) ?? null,
+    (name) =>
+      headerRef.current?.takeRecipeName(name) ?? {
+        isTitle: false,
+        release: () => undefined,
+      },
     [],
   );
+  // A recipe pasted before the editor has loaded waits for it.
+  const waitingPaste = useRef<DataTransfer | null>(null);
+  const onRecipePaste = (clipboard: DataTransfer): boolean => {
+    const copy = copyClipboard(clipboard);
+    if (editorRef.current) {
+      return editorRef.current.pasteIntoEmpty(copy);
+    }
+    if (recipe.data?.trim()) {
+      return false;
+    }
+    waitingPaste.current = copy;
+    return true;
+  };
+  const onReady = useCallback(() => {
+    onEditorReady();
+    // After the rest of the editor has started, or the change goes unnoticed.
+    setTimeout(() => {
+      if (waitingPaste.current) {
+        editorRef.current?.pasteIntoEmpty(waitingPaste.current);
+        waitingPaste.current = null;
+      }
+    });
+  }, [editorRef, onEditorReady]);
+
   return (
     <section className={styles.container}>
       <RecipeHeader
@@ -82,9 +122,7 @@ export const RecipeView = memo(function RecipeView({
         onCook={onCook}
         onPlan={onPlan}
         onTitleSubmit={() => editorRef.current?.focusStart()}
-        onRecipePaste={(clipboard) =>
-          editorRef.current?.pasteIntoEmpty(clipboard) ?? false
-        }
+        onRecipePaste={onRecipePaste}
         {...editHandlers}
       />
       <div className={styles.content}>
@@ -92,7 +130,7 @@ export const RecipeView = memo(function RecipeView({
           text={normalizeData(recipe.data ?? "")}
           onChange={onContentChange}
           editorRef={editorRef}
-          onReady={onEditorReady}
+          onReady={onReady}
           takeRecipeName={takeRecipeName}
         />
       </div>
