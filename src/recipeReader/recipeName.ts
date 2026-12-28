@@ -16,6 +16,10 @@ const TALKS =
 const COUNTS =
   /^\d[\d\s–-]*\p{L}+(?:\s+\p{L}+)?$|:\s*\d|\d\s*(?:minutes?|hours?)\s+(?:mins?|hrs?)\b/iu;
 
+/** "7 Layer Dip", which only looks like a count. */
+const COUNTED_DISH =
+  /^\d+[\s-]+(?:ingredients?|layer|bean|egg|cheese|minute|hour|step|pot|pan|day|spice|grain)\s+(?!yolks?$|whites?$)\p{L}/iu;
+
 /** Part of a dish or a kind of food: a heading or a category, not a name. */
 const PART =
   /^(?:the |for the )?(?:sauces?|dressings?|salads?|fillings?|toppings?|doughs?|batters?|crusts?|frostings?|icings?|glazes?|marinades?|garnish(?:es)?|cakes?|cookies|muffins|cupcakes|breads?|pies?|soups?|sandwich(?:es)?|chicken|beef|pork|lamb|fish|seafood|turkey|pasta|rice|vegetables?|vegetarian|vegan|desserts?|appetizers?|snacks?|sides?|drinks?|breakfast|brunch|lunch|dinner)$/i;
@@ -44,7 +48,7 @@ const couldBeName = (line: string): boolean => {
     !/[:,]$/.test(line) &&
     !(/\.$/.test(line) && words.length > 6) &&
     !isFact(line) &&
-    !COUNTS.test(line) &&
+    (!COUNTS.test(line) || COUNTED_DISH.test(line)) &&
     !PART.test(line) &&
     !NOT_A_NAME.test(line) &&
     !isRating(line) &&
@@ -55,12 +59,19 @@ const couldBeName = (line: string): boolean => {
 /**
  * The line above the ingredients that names the dish, or undefined unless
  * there is no doubt. A site's name or a category can sit next to the real
- * name, so between two the one the rest of the recipe talks about wins.
+ * name, so between two the one the rest of the recipe talks about wins. A line
+ * alone above an "Ingredients" label (`isLabelled`) has nothing to be
+ * confused with.
  */
 export const findName = (
   before: string[],
   recipe: string[],
+  isLabelled = false,
 ): string | undefined => {
+  const [only, ...others] = before.filter((line) => !isFact(line));
+  if (isLabelled && only && others.length === 0 && couldBeName(only)) {
+    return only;
+  }
   const candidates = before.slice(0, 4).filter(couldBeName).slice(0, 3);
   const scored = candidates.map((line) => {
     const rest = new Set(

@@ -50,7 +50,14 @@ describe("tidyRecipeText", () => {
       ["Love and Lemons", "Garlic Shrimp Bake", "This shrimp bake is quick."],
       "Garlic Shrimp Bake",
     ],
-    ["nothing when only an author is left", ["Suzy Karadsheh"], undefined],
+    ["nothing when only an author is left", ["By Suzy Karadsheh"], undefined],
+    [
+      "a lone line the recipe never repeats",
+      ["Pad Thai", "Serves 4"],
+      "Pad Thai",
+    ],
+    ["a lone counted name", ["7 Layer Dip"], "7 Layer Dip"],
+    ["bold italics", ["***Pad Thai***"], "Pad Thai"],
     [
       "nothing between two likely names",
       ["Shrimp House", "Shrimp Supper"],

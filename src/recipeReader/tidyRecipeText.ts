@@ -4,8 +4,16 @@ import { readSections, sectionLabel } from "./readRecipeText";
 import { findFormattedName, findName, withoutMarkup } from "./recipeName";
 
 /** Formatting the writer chose; tidying would throw it away. */
-const FORMATTED =
-  /^\s*#{1,6}\s|^\||^\s*```|^={3,}\s*$|(?:^|\s)(?:\*\*|__)[^\s*_][^*_\n]*(?:\*\*|__)|\[[^\][]+\]\(/m;
+const FORMATTED = /^\s*#{1,6}\s|^\||^\s*```|^={3,}\s*$|\[[^\][]+\]\(/m;
+
+const isFormatted = (text: string): boolean =>
+  FORMATTED.test(text) ||
+  text
+    .split("\n")
+    .some(
+      (line) =>
+        /(?:^|\s)[*_]{2,3}[^\s*_]/.test(line) && /[^\s*_][*_]{2,3}/.test(line),
+    );
 
 const compact = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}½⅓⅔¼¾⅛]/gu, "");
@@ -122,7 +130,7 @@ const readFormatted = (pasted: string): TidyRecipe | null => {
  * paste can be left exactly as it was.
  */
 export const tidyRecipeText = (text: string): TidyRecipe | null => {
-  if (FORMATTED.test(text)) {
+  if (isFormatted(text)) {
     return readFormatted(text.replace(/\r\n?/g, "\n").replace(INVISIBLE, ""));
   }
   const blocks = readBlocks(
@@ -187,10 +195,14 @@ export const tidyRecipeText = (text: string): TidyRecipe | null => {
   if (!keepsEverything(blocks, tidied) || !readsTheSame(blocks, tidied)) {
     return null;
   }
-  const name = findName(before, [
-    ...ingredients.map(({ block }) => block.text),
-    ...steps.map(({ text: step }) => step),
-  ]);
+  const name = findName(
+    before,
+    [
+      ...ingredients.map(({ block }) => block.text),
+      ...steps.map(({ text: step }) => step),
+    ],
+    blocks.some(({ text: line }) => /^ingredients?\W*$/i.test(line)),
+  );
   if (!name) {
     return { markdown: tidied };
   }
