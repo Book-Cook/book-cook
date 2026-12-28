@@ -1,114 +1,80 @@
+/* Sonner still places, stacks and swipes the toasts; only the look is ours. */
+
 .toaster {
   font-family: var(--font-sans);
 }
 
 .toast {
-  --toast-accent: var(--brand-Primary);
+  --line: 20px;
+
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 10px var(--space-3);
+  box-sizing: border-box;
+  width: var(--width);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
   background: var(--ui-Canvas);
-  border: none;
-  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
   color: var(--ui-TextPrimary);
-  box-shadow: var(--shadow-md);
-  font-size: var(--type-size-xs);
-  letter-spacing: var(--type-tracking-snug);
+  font-size: var(--type-size-sm);
+  line-height: var(--line);
 }
 
 .content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
 .title {
   font-weight: var(--type-weight-medium);
-  line-height: var(--type-leading-snug);
+  overflow-wrap: anywhere;
 }
 
-.description {
-  color: var(--ui-TextLabel);
-  font-size: 12px;
-  line-height: var(--type-leading-snug);
+/* The icon and the close button stay level with the first line. */
+.icon,
+.closeButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--toast-accent);
+  height: var(--line);
 }
 
-.actionButton,
-.cancelButton {
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  height: var(--control-height-xs);
-  padding: 0 var(--space-2);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: var(--type-weight-medium);
-  border: 1px solid transparent;
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color var(--motion-fast),
-    border-color var(--motion-fast),
-    color var(--motion-fast),
-    box-shadow var(--motion-fast);
+.success .icon {
+  color: var(--success-Primary);
 }
 
-.actionButton {
-  background: var(--brand-Primary);
-  color: var(--brand-OnPrimary);
+.error .icon {
+  color: var(--danger-Primary);
 }
 
-.actionButton:hover {
-  background: var(--brand-Hover);
-}
-
-.actionButton:focus-visible,
-.cancelButton:focus-visible,
-.closeButton:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--focus-Ring);
-}
-
-.cancelButton {
-  background: transparent;
-  border-color: var(--ui-ControlBorder);
-  color: var(--ui-TextSecondary);
-}
-
-.cancelButton:hover {
-  background: var(--ui-ControlHover);
-}
-
+/* Sonner renders this first; it belongs at the end of the row. */
 .closeButton {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: var(--ui-Canvas);
-  box-shadow:
-    var(--shadow-sm),
-    0 0 0 1px var(--ui-ControlBorder);
+  position: relative;
+  order: 1;
+  width: 24px;
+  height: 24px;
+  margin: -2px -4px -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--ui-TextLabel);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
-  outline: none;
   transition:
     background-color var(--motion-fast),
     color var(--motion-fast);
+}
+
+/* A comfortable tap target without a bigger button. */
+.closeButton::before {
+  position: absolute;
+  inset: -10px;
+  content: "";
 }
 
 .closeButton:hover {
@@ -116,31 +82,12 @@
   color: var(--ui-TextPrimary);
 }
 
-.typeDefault {
-  --toast-accent: var(--ui-TextLabel);
+.toaster .toast:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
 }
 
-.typeSuccess {
-  --toast-accent: var(--success-Primary);
-}
-
-.typeError {
-  --toast-accent: var(--danger-Primary);
-}
-
-.typeInfo,
-.typeLoading {
-  --toast-accent: var(--brand-Text);
-}
-
-.typeWarning {
-  --toast-accent: var(--ui-TextSecondary);
-}
-
-@media (pointer: coarse) {
-  .actionButton,
-  .cancelButton {
-    height: 36px;
-    padding: 0 var(--space-3);
-  }
+.toaster .toast:focus-visible {
+  box-shadow: var(--shadow-lg);
 }

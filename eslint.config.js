@@ -167,6 +167,13 @@ export default config(
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "sonner",
+              importNames: ["toast"],
+              message: "Use toast from src/utils/toast, so toasts all match.",
+            },
+          ],
           patterns: [
             { group: ["node_modules/*"] },
             {

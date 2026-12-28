@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { toast } from "sonner";
 
 import { server } from "src/mocks/server";
+import { toast } from "src/utils/toast";
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 
-jest.mock("sonner", () => ({
+jest.mock("src/utils/toast", () => ({
   toast: {
     error: jest.fn(),
     success: jest.fn(),

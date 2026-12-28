@@ -1,56 +1,43 @@
-import { clsx } from "clsx";
+import {
+  CheckCircleIcon,
+  WarningCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { Toaster } from "sonner";
-import type { ToasterProps, ToastClassnames } from "sonner";
 
 import styles from "./Toast.module.css";
-import type { ToastProps } from "./Toast.types";
 
-const baseClassNames: ToastClassnames = {
-  toast: styles.toast,
-  title: styles.title,
-  description: styles.description,
-  actionButton: styles.actionButton,
-  cancelButton: styles.cancelButton,
-  closeButton: styles.closeButton,
-  icon: styles.icon,
-  content: styles.content,
-  success: styles.typeSuccess,
-  error: styles.typeError,
-  warning: styles.typeWarning,
-  info: styles.typeInfo,
-  loading: styles.typeLoading,
-  default: styles.typeDefault,
+const icons = {
+  success: <CheckCircleIcon size={18} weight="fill" />,
+  error: <WarningCircleIcon size={18} weight="fill" />,
+  close: <XIcon size={14} />,
 };
 
-const baseToastOptions: NonNullable<ToasterProps["toastOptions"]> = {
+const toastOptions = {
   unstyled: true,
-  classNames: baseClassNames,
+  closeButtonAriaLabel: "Dismiss",
+  classNames: {
+    toast: styles.toast,
+    title: styles.title,
+    icon: styles.icon,
+    content: styles.content,
+    closeButton: styles.closeButton,
+    success: styles.success,
+    error: styles.error,
+  },
 };
 
-/**
- * Toast host configured for Book Cook styles.
- */
-export const Toast = ({
-  className,
-  toastOptions,
-  closeButton = true,
-  ...props
-}: ToastProps) => {
-  const mergedToastOptions: NonNullable<ToasterProps["toastOptions"]> = {
-    ...baseToastOptions,
-    ...toastOptions,
-    classNames: {
-      ...baseToastOptions.classNames,
-      ...toastOptions?.classNames,
-    },
-  };
-
-  return (
-    <Toaster
-      {...props}
-      closeButton={closeButton}
-      toastOptions={mergedToastOptions}
-      className={clsx(styles.toaster, className)}
-    />
-  );
+const mobileOffset = {
+  bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
 };
+
+/** Where every toast appears. Show one with `toast` from `src/utils/toast`. */
+export const Toast = () => (
+  <Toaster
+    closeButton
+    icons={icons}
+    toastOptions={toastOptions}
+    mobileOffset={mobileOffset}
+    className={styles.toaster}
+  />
+);
