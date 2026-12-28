@@ -97,7 +97,9 @@
   border-radius: var(--radius-pill);
   border: none;
   background: var(--ui-Canvas);
-  box-shadow: var(--shadow-sm), 0 0 0 1px var(--ui-ControlBorder);
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px var(--ui-ControlBorder);
   color: var(--ui-TextLabel);
   display: inline-flex;
   align-items: center;
@@ -133,4 +135,12 @@
 
 .typeWarning {
   --toast-accent: var(--ui-TextSecondary);
+}
+
+@media (pointer: coarse) {
+  .actionButton,
+  .cancelButton {
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
 }

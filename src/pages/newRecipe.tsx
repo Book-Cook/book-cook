@@ -6,7 +6,7 @@ export default function NewRecipe() {
   const router = useRouter();
 
   React.useEffect(() => {
-    void router.push("/recipes");
+    void router.replace("/recipes");
   }, [router]);
 
   return null;

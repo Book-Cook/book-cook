@@ -37,7 +37,8 @@
 
 .control:focus-within {
   border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 20%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 .control.disabled {
@@ -58,7 +59,8 @@
 
 .control.invalid:focus-within {
   border-color: var(--danger-Primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-Primary) 20%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--danger-Primary) 20%, transparent);
 }
 
 .icon {
@@ -171,6 +173,12 @@
   .sizeSm,
   .sizeMd {
     min-height: 40px;
+  }
+
+  /* Below 16px iOS Safari zooms the page when the input gains focus. */
+  .sizeSm .input,
+  .sizeMd .input {
+    font-size: var(--type-size-md);
   }
 }
 

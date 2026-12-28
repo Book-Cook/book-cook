@@ -27,7 +27,6 @@ export const AppShell = ({ children }: AppShellProps) => {
   const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 640px)");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   // `key` remounts the dialog so each import starts fresh.
   const [importDialog, setImportDialog] = useState<{
     key: number;
@@ -138,12 +137,8 @@ export const AppShell = ({ children }: AppShellProps) => {
       {/* Backdrop */}
       <div
         className={styles.backdrop}
-        data-open={drawerOpen && !menuOpen ? "true" : "false"}
-        onClick={() => {
-          if (!menuOpen) {
-            setDrawerOpen(false);
-          }
-        }}
+        data-open={drawerOpen ? "true" : "false"}
+        onClick={() => setDrawerOpen(false)}
         aria-hidden="true"
       />
 
@@ -156,7 +151,6 @@ export const AppShell = ({ children }: AppShellProps) => {
           forceExpanded={isMobile}
           onNewRecipe={handleNewRecipe}
           onImportRecipe={() => openImport()}
-          onMenuOpenChange={setMenuOpen}
         />
       </div>
 

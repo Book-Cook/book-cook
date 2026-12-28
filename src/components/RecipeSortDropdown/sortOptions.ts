@@ -1,10 +1,10 @@
 export type SortOption = { value: string; label: string };
 
 export const RECIPE_SORT_OPTIONS: SortOption[] = [
-  { value: "dateNewest", label: "Sort by date (newest)" },
-  { value: "dateOldest", label: "Sort by date (oldest)" },
-  { value: "ascTitle", label: "Sort by title (ascending)" },
-  { value: "descTitle", label: "Sort by title (descending)" },
+  { value: "dateNewest", label: "Newest" },
+  { value: "dateOldest", label: "Oldest" },
+  { value: "ascTitle", label: "Title A–Z" },
+  { value: "descTitle", label: "Title Z–A" },
 ];
 
 export type RecipeSortDropdownProps = {

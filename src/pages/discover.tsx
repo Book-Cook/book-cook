@@ -62,7 +62,7 @@ export default function DiscoverPage() {
         </PageTitle>
         <BodyText className={discoverStyles.count}>
           {recipes.length > 0
-            ? `${recipes.length} recipes found${recipesData?.hasMore ? " (showing first 20)" : ""}`
+            ? `${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"} found${recipesData?.hasMore ? " (showing first 20)" : ""}`
             : "Find amazing recipes from the community"}
         </BodyText>
 

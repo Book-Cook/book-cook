@@ -16,7 +16,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  max-height: calc(100vh - 80px);
+  max-height: calc(100dvh - 80px);
   overflow: auto;
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
@@ -31,8 +31,14 @@
   outline: none;
 }
 
-.content[data-close-button] {
-  padding-right: 52px;
+/* A form wraps the body and footer, so it repeats the spacing between them. */
+.content > form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.content[data-close-button] .header {
+  padding-right: 28px;
 }
 
 .content[data-open] {
@@ -152,5 +158,10 @@
     right: var(--space-2);
     height: 44px;
     width: 44px;
+  }
+
+  /* Sits in the half the on-screen keyboard leaves free. */
+  .content:has(input) {
+    top: 30dvh;
   }
 }

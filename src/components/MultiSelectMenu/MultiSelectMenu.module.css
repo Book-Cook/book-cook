@@ -74,10 +74,18 @@
   opacity: 1;
 }
 
-/* Below 16px iOS Safari zooms the page when the input gains focus. */
-@media (max-width: 640px) {
+@media (pointer: coarse) {
+  .inputControl {
+    height: 40px;
+  }
+
+  /* Below 16px iOS Safari zooms the page when the input gains focus. */
   .input {
-    font-size: 16px;
+    font-size: var(--type-size-md);
+  }
+
+  .input::placeholder {
+    font-size: var(--type-size-sm);
   }
 }
 

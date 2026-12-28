@@ -87,6 +87,7 @@
     gap: 8px;
     flex: 1;
     justify-content: center;
+    align-self: stretch;
   }
 
   .mobileLogoText {
@@ -127,14 +128,18 @@
     height: 100dvh;
     z-index: 200;
     transform: translateX(-100%);
+    /* Keeps a closed drawer out of reach of the keyboard and screen readers. */
+    visibility: hidden;
     transition:
       transform 0.28s var(--ease-out),
+      visibility 0.28s,
       box-shadow 0.28s var(--ease-out);
   }
 
   /* Shadow only while open; a closed drawer's shadow leaks onto the page. */
   .sidebarWrap[data-open="true"] {
     transform: translateX(0);
+    visibility: visible;
     box-shadow: var(--shadow-lg);
   }
 

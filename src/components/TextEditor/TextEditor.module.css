@@ -18,6 +18,13 @@
   box-sizing: border-box;
 }
 
+/* Below 16px iOS Safari zooms the page when the input gains focus. */
+@media (pointer: coarse) {
+  .input {
+    font-size: var(--type-size-md);
+  }
+}
+
 .ol,
 .ul {
   list-style-position: outside;
@@ -107,11 +114,16 @@
 
 /* A blank line between blocks is already a full empty line, so the block
    beside it drops its own margin rather than stacking the two. */
-.input > .paragraph:has(> br:only-child) + :is(.heading, .list, .quote, .hr, .table) {
+.input
+  > .paragraph:has(> br:only-child)
+  + :is(.heading, .list, .quote, .hr, .table) {
   margin-top: 0;
 }
 
-.input > :is(.heading, .list, .quote, .hr, .table):has(+ .paragraph > br:only-child) {
+.input
+  > :is(.heading, .list, .quote, .hr, .table):has(
+    + .paragraph > br:only-child
+  ) {
   margin-bottom: 0;
 }
 

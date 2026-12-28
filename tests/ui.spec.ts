@@ -496,10 +496,7 @@ test.describe("Recipes page (authenticated)", () => {
     await trigger.click();
     const listbox = page.getByRole("listbox");
     await expect(listbox).toBeVisible({ timeout: 3000 });
-    await page
-      .getByRole("option", { name: /sort by title \(ascending\)/i })
-      .first()
-      .click();
+    await page.getByRole("option", { name: "Title A–Z" }).first().click();
     // Count label should update -- it shows "N recipes in your collection"
     await expect(page.getByText(/recipe.*in your collection/i)).toBeVisible({
       timeout: 5000,

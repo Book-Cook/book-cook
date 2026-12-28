@@ -10,13 +10,11 @@ import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 export type NewRecipeMenuProps = DeferredMenuProps & {
   onNewRecipe: () => void;
   onImportRecipe: () => void;
-  onMenuOpenChange?: (open: boolean) => void;
 };
 
 export const NewRecipeMenu = ({
   onNewRecipe,
   onImportRecipe,
-  onMenuOpenChange,
   defaultOpen = false,
   autoFocus = false,
 }: NewRecipeMenuProps): React.ReactElement => {
@@ -26,17 +24,12 @@ export const NewRecipeMenu = ({
   // shouldn't jump back to this row. Escape still returns it.
   const pickedRef = useRef(false);
 
-  const handleOpenChange = (nextOpen: boolean): void => {
-    setOpen(nextOpen);
-    onMenuOpenChange?.(nextOpen);
-  };
-
   useEffect(() => {
     if (autoFocus || defaultOpen) {
       triggerRef.current?.focus({ preventScroll: true });
     }
     if (defaultOpen) {
-      handleOpenChange(true);
+      setOpen(true);
     }
     // Runs once on mount, replaying what happened to the placeholder row.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,7 +41,7 @@ export const NewRecipeMenu = ({
   };
 
   return (
-    <Menu open={open} onOpenChange={handleOpenChange}>
+    <Menu open={open} onOpenChange={setOpen}>
       <MenuTrigger>
         <SidebarItem
           ref={triggerRef}

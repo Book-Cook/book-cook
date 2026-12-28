@@ -40,3 +40,11 @@
     grid-template-columns: 112px minmax(0, 1fr);
   }
 }
+
+/* Matches a row holding touch-sized tags, so its label stays level with them. */
+@media (pointer: coarse) {
+  .propertyLabel.propertyLabel,
+  .propertyValue.propertyValue {
+    min-height: 40px;
+  }
+}

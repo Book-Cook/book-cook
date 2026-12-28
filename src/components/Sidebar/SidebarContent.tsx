@@ -9,7 +9,6 @@ type SidebarContentProps = {
   currentPath: string;
   onNewRecipe: () => void;
   onImportRecipe: () => void;
-  onMenuOpenChange?: (open: boolean) => void;
 };
 
 type NavItem = {
@@ -31,7 +30,6 @@ export const SidebarContent = ({
   currentPath,
   onNewRecipe,
   onImportRecipe,
-  onMenuOpenChange,
 }: SidebarContentProps) => {
   const router = useRouter();
 
@@ -39,7 +37,7 @@ export const SidebarContent = ({
     <nav aria-label="Main navigation">
       <LazyMenuRow
         loader={loadNewRecipeMenu}
-        menuProps={{ onNewRecipe, onImportRecipe, onMenuOpenChange }}
+        menuProps={{ onNewRecipe, onImportRecipe }}
         icon={<SidebarIcon name="newRecipe" />}
         label="New recipe"
       />

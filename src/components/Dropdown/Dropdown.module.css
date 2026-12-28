@@ -108,3 +108,9 @@
   display: inline-flex;
   color: var(--brand-Text);
 }
+
+@media (pointer: coarse) {
+  .sizeMd {
+    height: 40px;
+  }
+}
