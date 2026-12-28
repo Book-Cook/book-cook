@@ -15,7 +15,10 @@
   flex-direction: column;
   width: min(100%, 520px);
   max-height: 88dvh;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(
+    env(safe-area-inset-bottom, 0px),
+    var(--keyboard-inset, 0px)
+  );
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--ui-Canvas);
   color: var(--ui-TextPrimary);
@@ -26,8 +29,17 @@
   animation: sheetIn 220ms var(--ease-out);
 }
 
+.searchable {
+  height: 88dvh;
+}
+
 @media (min-width: 641px) {
+  .searchable {
+    height: auto;
+  }
+
   .sheet {
+    padding-bottom: 0;
     top: 12vh;
     bottom: auto;
     max-height: 76vh;
@@ -87,6 +99,11 @@
 .close:focus-visible {
   outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;
+}
+
+.search {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-5) var(--space-3);
 }
 
 .body {

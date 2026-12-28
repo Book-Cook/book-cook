@@ -86,6 +86,7 @@ export const AddToDaySheet = ({
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim(), 200);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // Typing is the quick way in with a keyboard; on a phone the keyboard
   // would cover the list, which is usually what's wanted.
   const [finePointer] = useState(
@@ -133,33 +134,39 @@ export const AddToDaySheet = ({
         day: "numeric",
       })}
       initialFocus={finePointer ? searchRef : undefined}
+      bodyRef={listRef}
+      search={
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (recipes.length > 0 && (answered || onDevice)) {
+              const [first] = recipes;
+              add({
+                id: newItemId(),
+                recipeId: first._id,
+                scale: 1,
+                recipe: summaryOf(first),
+              });
+            } else if (note) {
+              addNote(note);
+            }
+          }}
+        >
+          <SearchBox
+            ref={searchRef}
+            placeholder="Search recipes or write a note"
+            aria-label="Search recipes or write a note"
+            value={search}
+            onChange={(_event, value) => {
+              setSearch(value);
+              listRef.current?.scrollTo({ top: 0 });
+            }}
+            contentBefore={<MagnifyingGlassIcon size={16} />}
+            enterKeyHint="done"
+          />
+        </form>
+      }
     >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (recipes.length > 0 && (answered || onDevice)) {
-            const [first] = recipes;
-            add({
-              id: newItemId(),
-              recipeId: first._id,
-              scale: 1,
-              recipe: summaryOf(first),
-            });
-          } else if (note) {
-            addNote(note);
-          }
-        }}
-      >
-        <SearchBox
-          ref={searchRef}
-          placeholder="Search recipes or write a note"
-          aria-label="Search recipes or write a note"
-          value={search}
-          onChange={(_event, value) => setSearch(value)}
-          contentBefore={<MagnifyingGlassIcon size={16} />}
-          enterKeyHint="done"
-        />
-      </form>
       <div className={styles.pickList}>
         {note ? (
           <button

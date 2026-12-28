@@ -34,7 +34,8 @@
 .input:focus {
   outline: none;
   border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 20%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 /* Native search clear button duplicates our own */
@@ -113,5 +114,12 @@
   .input {
     height: 40px;
     font-size: var(--type-size-md);
+  }
+
+  /* A thumb-sized target around the small mark. */
+  .clearButton::after {
+    position: absolute;
+    inset: -10px;
+    content: "";
   }
 }
