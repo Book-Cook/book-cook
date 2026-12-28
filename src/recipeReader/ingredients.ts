@@ -5,7 +5,7 @@ import { words, type Word } from "./words";
  * Words that describe an ingredient rather than name it. Leaving them out is
  * what lets "1 large onion, finely chopped" be found in "add the onion".
  */
-const NOT_NAMES = new Set(
+export const NOT_NAMES = new Set(
   [
     "a an the of some few",
     "large small medium big extra fresh freshly dried dry ground whole",
