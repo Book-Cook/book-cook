@@ -392,7 +392,6 @@
 .pickList {
   display: flex;
   flex-direction: column;
-  margin: calc(-1 * var(--space-2)) 0 0;
 }
 
 .pickRow {
