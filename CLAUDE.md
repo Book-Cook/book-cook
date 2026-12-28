@@ -69,6 +69,7 @@ git checkout -- yarn.lock   # the install rewrites it; do not commit that
 │   │   ├── RecipeCard/
 │   │   ├── RecipePage/
 │   │   └── ...
+│   ├── recipeReader/       # The only code that reads ingredients, amounts and steps from recipe text
 │   ├── clientToServer/     # API client wrappers
 │   │   ├── fetch/          # GET requests
 │   │   ├── post/           # POST requests
