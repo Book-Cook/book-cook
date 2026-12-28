@@ -95,7 +95,14 @@ const kindOf = (heading: string): Kind =>
     .map(kindOfSubject)
     .find((kind) => kind !== "other") ?? "other";
 
+/** "Easy 3 Ingredient Pancakes" is a dish. */
+const COUNTED_INGREDIENTS =
+  /\b(?:\d+|two|three|four|five|six|seven)[\s-]+ingredients?\s+\p{L}/iu;
+
 const kindOfSubject = (subject: string): Kind => {
+  if (COUNTED_INGREDIENTS.test(subject)) {
+    return "other";
+  }
   const found = words(subject);
   const has = (set: Set<string>) => found.some(({ word }) => set.has(word));
   if (has(REMARK_HEADINGS) || TIPS.test(subject.trim())) {

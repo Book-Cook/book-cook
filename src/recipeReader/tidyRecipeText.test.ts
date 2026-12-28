@@ -50,13 +50,32 @@ describe("tidyRecipeText", () => {
       ["Love and Lemons", "Garlic Shrimp Bake", "This shrimp bake is quick."],
       "Garlic Shrimp Bake",
     ],
-    ["nothing when only an author is left", ["Suzy Karadsheh"], undefined],
+    ["nothing when only an author is left", ["By Suzy Karadsheh"], undefined],
+    [
+      "a lone line the recipe never repeats",
+      ["Pad Thai", "Serves 4"],
+      "Pad Thai",
+    ],
+    ["a lone counted name", ["7 Layer Dip"], "7 Layer Dip"],
+    ["bold italics", ["***Pad Thai***"], "Pad Thai"],
     [
       "nothing between two likely names",
       ["Shrimp House", "Shrimp Supper"],
       undefined,
     ],
     ["a lone heading", ["# Garlic Shrimp", "## Ingredients"], "Garlic Shrimp"],
+    ["a bold line", ["**Garlic Shrimp**", "*Serves: 4*"], "Garlic Shrimp"],
+    [
+      "a heading below an AI chat's greeting",
+      ["Sure! Here's a recipe:", "---", "## 🍤 Garlic Shrimp", "**So good**"],
+      "Garlic Shrimp",
+    ],
+    ["a counted name", ["**3 Ingredient Shrimp**"], "3 Ingredient Shrimp"],
+    [
+      "nothing between a plain line and a bold one",
+      ["Shrimp House", "**Shrimp Supper**"],
+      undefined,
+    ],
   ])("names the recipe after %s", (_description, top, name) => {
     const text = [
       ...top,
