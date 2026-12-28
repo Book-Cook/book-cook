@@ -146,22 +146,12 @@ export default async function handler(
     // Update a specific recipe
     // Sharing, updating tags, and other fields
     try {
-      const recipe = await canUpdateOrDelete(id);
-      if (recipe === undefined) {
-        return;
-      }
-
       const parsed = putBodySchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ message: "Invalid request body." });
       }
 
       const { title, data, tags, imageURL, emoji, isPublic } = parsed.data;
-      if (isPublic !== undefined && !isOwnedByViewer(recipe.owner)) {
-        return res
-          .status(403)
-          .json({ message: "Only the owner can change who sees this recipe" });
-      }
       const setFields: UpdateFields = {};
 
       // Empty text is a real edit: the cook cleared it.
@@ -186,6 +176,30 @@ export default async function handler(
 
       if (Object.keys(setFields).length === 0) {
         return res.status(400).json({ message: "Nothing to update." });
+      }
+
+      // Nearly every save is the owner's: check and write in one trip.
+      if (session?.user?.id) {
+        const own = await recipesCollection.updateOne(
+          { _id: new ObjectId(id), owner: session.user.id },
+          { $set: setFields },
+        );
+        if (own.matchedCount > 0) {
+          return res
+            .status(200)
+            .json({ message: "Recipe updated successfully" });
+        }
+      }
+
+      const recipe = await canUpdateOrDelete(id);
+      if (recipe === undefined) {
+        return;
+      }
+
+      if (isPublic !== undefined && !isOwnedByViewer(recipe.owner)) {
+        return res
+          .status(403)
+          .json({ message: "Only the owner can change who sees this recipe" });
       }
 
       const result = await recipesCollection.updateOne(

@@ -7,6 +7,9 @@ type SendOptions = {
 
 const KEEPALIVE_MAX_BYTES = 60_000;
 
+/** Saves run one at a time, so one lost to a dead connection must give up. */
+const TIMEOUT_MS = 15_000;
+
 const send = async (
   url: string,
   method: "POST" | "PUT",
@@ -19,6 +22,7 @@ const send = async (
     headers: { "Content-Type": "application/json" },
     body: json,
     keepalive: keepalive && json.length < KEEPALIVE_MAX_BYTES,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`Failed to save recipe (${response.status})`);
