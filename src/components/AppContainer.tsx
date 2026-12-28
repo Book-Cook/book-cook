@@ -7,6 +7,7 @@ import { AppShell } from "./AppShell";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { RecipeSortProvider } from "../context/RecipeSortProvider";
 import { SearchBoxProvider } from "../context/SearchBoxProvider";
+import { useAppUpdates } from "../hooks/useAppUpdates";
 import { useIdleImport, whenIdle } from "../hooks/useIdleImport";
 import { clearSignedInState, setSignedInHint } from "../utils/appCache";
 import { hasSignedInHint } from "../utils/signedInHint";
@@ -67,6 +68,7 @@ export const AppContainer: React.FC<{ children?: React.ReactNode }> = ({
   children,
 }) => {
   const { asPath } = useRouter();
+  useAppUpdates();
   return (
     <SessionProvider refetchInterval={0} refetchOnWindowFocus={false}>
       <SessionSync />
