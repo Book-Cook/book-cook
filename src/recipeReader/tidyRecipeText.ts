@@ -1,11 +1,11 @@
 import { readBlocks, type Block } from "./blocks";
 import { isFact, startsWithAmount } from "./lines";
 import { readSections, sectionLabel } from "./readRecipeText";
-import { findName } from "./recipeName";
+import { findFormattedName, findName, withoutMarkup } from "./recipeName";
 
 /** Formatting the writer chose; tidying would throw it away. */
 const FORMATTED =
-  /^#{1,6}\s|^\||^```|(?:^|\s)(?:\*\*|__)[^\s*_][^*_\n]*(?:\*\*|__)|\[[^\][]+\]\(/m;
+  /^\s*#{1,6}\s|^\||^\s*```|^={3,}\s*$|(?:^|\s)(?:\*\*|__)[^\s*_][^*_\n]*(?:\*\*|__)|\[[^\][]+\]\(/m;
 
 const compact = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}½⅓⅔¼¾⅛]/gu, "");
@@ -48,21 +48,71 @@ export type TidyRecipe = {
   };
 };
 
-/** Formatted text stays as written, but a lone "# Heading" on top names it. */
-const readFormatted = (text: string): TidyRecipe | null => {
-  const [first, ...rest] = text.trim().split("\n");
-  const name = /^#\s+(\S.*)$/
-    .exec(first)?.[1]
-    .replace(/\*\*|__/g, "")
-    .trim();
-  const markdown = rest.join("\n").trim();
-  if (!name || sectionLabel(name) || /^#\s/m.test(markdown)) {
+/** Left in text by word processors and chat apps. */
+const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
+
+const RULE = /^\s*(?:[-*_]\s*){3,}$/;
+const UNDERLINE = /^\s*(?:={3,}|-{3,})\s*$/;
+const LIST_ITEM = /^\s*(?:[-*+•]|\d+[.)])\s/;
+
+/** AI chats hand markdown over inside one big code block. */
+const withoutFence = (text: string): string =>
+  /^\s*```(?:markdown|md|text)?[ \t]*\n([\s\S]*?)\n```\s*$/i.exec(text)?.[1] ??
+  text;
+
+/** Formatted text stays as written; only the line that names it moves out. */
+const readFormatted = (pasted: string): TidyRecipe | null => {
+  const text = withoutFence(pasted);
+  const { ingredients, steps } = readSections(readBlocks(text));
+  if (ingredients.length < 2 || steps.length === 0) {
     return null;
   }
-  const { ingredients, steps } = readSections(readBlocks(markdown));
-  return ingredients.length > 1 && steps.length > 0
-    ? { markdown: text, named: { name, markdown } }
-    : null;
+  const lines = text.split("\n");
+  const labels = lines.flatMap((line, at) => {
+    const label = withoutMarkup(line).replace(/^[^\p{L}\p{N}]+/u, "");
+    return !LIST_ITEM.test(line) && sectionLabel(label) ? [{ at, label }] : [];
+  });
+  const written = new Set(ingredients.map(({ block }) => compact(block.text)));
+  const firstIngredient = lines.findIndex((line) =>
+    written.has(compact(withoutMarkup(line.replace(LIST_ITEM, "")))),
+  );
+  const start = Math.min(
+    labels[0]?.at ?? lines.length,
+    firstIngredient < 0 ? lines.length : firstIngredient,
+  );
+  const found = findFormattedName(
+    lines.slice(0, start),
+    [
+      ...ingredients.map(({ block }) => block.text),
+      ...steps.map(({ text: step }) => step),
+    ],
+    labels[0]?.at === start &&
+      labels.filter(({ label }) => /^ingredients?\W*$/i.test(label)).length < 2,
+  );
+  // A second "# Heading" that isn't "# Steps" could be a second recipe.
+  const isOneRecipe = !lines.some(
+    (line, at) =>
+      at >= start && /^#\s/.test(line) && !labels.some((one) => one.at === at),
+  );
+  if (!found || !isOneRecipe) {
+    return text === pasted ? null : { markdown: text };
+  }
+  const rest = lines.slice(found.at + 1);
+  if (UNDERLINE.test(rest[0] ?? "")) {
+    rest.shift();
+  }
+  const before = lines.slice(0, found.at);
+  const isTop = before.every((line) => !line.trim() || RULE.test(line));
+  while (isTop && rest.length > 0 && (!rest[0].trim() || RULE.test(rest[0]))) {
+    rest.shift();
+  }
+  return {
+    markdown: text,
+    named: {
+      name: found.name,
+      markdown: [...(isTop ? [] : before), ...rest].join("\n").trim(),
+    },
+  };
 };
 
 /**
@@ -73,7 +123,7 @@ const readFormatted = (text: string): TidyRecipe | null => {
  */
 export const tidyRecipeText = (text: string): TidyRecipe | null => {
   if (FORMATTED.test(text)) {
-    return readFormatted(text.replace(/\r\n?/g, "\n"));
+    return readFormatted(text.replace(/\r\n?/g, "\n").replace(INVISIBLE, ""));
   }
   const blocks = readBlocks(
     text.replace(/\r\n?/g, "\n").replace(REPEATED_UNIT, "$1"),
