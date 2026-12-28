@@ -8,14 +8,16 @@ export type RecipeEditorHandle = {
   getMarkdown: () => string;
   focusStart: () => void;
   /** Pastes at the start of an empty document; false if it has text. */
-  pasteIntoEmpty: (clipboard: DataTransfer) => boolean;
+  pasteIntoEmpty: (clipboardData: DataTransfer) => boolean;
 };
 
-/**
- * Offers the name of a recipe that was pasted whole. Returns null if it is not
- * wanted; otherwise a function that puts back what was there before.
- */
-export type TakeRecipeName = (name: string) => (() => void) | null;
+/** Offers the name of a recipe that was pasted whole. */
+export type TakeRecipeName = (name: string) => {
+  /** The name is shown as the title, so the text can do without it. */
+  isTitle: boolean;
+  /** Puts back what was there before. */
+  release: () => void;
+};
 
 export type TextEditorProps = {
   /** Initial markdown; later changes are ignored. */

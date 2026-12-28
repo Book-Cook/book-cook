@@ -40,21 +40,13 @@ function EditorRefPlugin({
       getMarkdown: () => editor.read(exportRecipeMarkdown),
       focusStart: () =>
         editor.focus(undefined, { defaultSelection: "rootStart" }),
-      pasteIntoEmpty: (clipboard) => {
+      pasteIntoEmpty: (clipboardData) => {
         const root = editor.getRootElement();
         if (!root || !editor.read($isEmptyDocument)) {
           return false;
         }
         root.focus();
         editor.update(() => $getRoot().selectStart(), { discrete: true });
-        // A clipboard is only readable during its own event, so it is copied.
-        const clipboardData = new DataTransfer();
-        for (const type of ["text/plain", "text/html"]) {
-          const text = clipboard.getData(type);
-          if (text) {
-            clipboardData.setData(type, text);
-          }
-        }
         root.dispatchEvent(
           new ClipboardEvent("paste", {
             clipboardData,

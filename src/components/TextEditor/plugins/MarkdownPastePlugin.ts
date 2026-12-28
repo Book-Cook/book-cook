@@ -19,6 +19,10 @@ import { importRecipeMarkdown } from "../textEditorConfig";
 
 const $documentText = (): string => $getRoot().getTextContent();
 
+/** Only paragraphs: no headings, lists, links or bold. */
+const isPlainHtml = (html: string): boolean =>
+  html !== "" && !/<(?!\/|(?:p|span|br|div|meta)\b)/i.test(html);
+
 /** A paste whose name was moved out, so undo and redo can move it too. */
 type NamedPaste = {
   name: string;
@@ -49,7 +53,7 @@ export function MarkdownPastePlugin({
           paste.release?.();
           paste.release = null;
         } else if (text === paste.tidied && !paste.release) {
-          paste.release = takeRecipeName?.(paste.name) ?? null;
+          paste.release = takeRecipeName?.(paste.name).release ?? null;
         }
       }),
     [editor, takeRecipeName],
@@ -64,7 +68,11 @@ export function MarkdownPastePlugin({
 
       // Copies made inside a Lexical editor carry full node data — let Lexical
       // restore it rather than degrading it to markdown text.
-      if (Array.from(clipboardData.types).includes(LEXICAL_CLIPBOARD_TYPE)) {
+      // Plain lines have nothing to lose, so those are still tidied.
+      if (
+        Array.from(clipboardData.types).includes(LEXICAL_CLIPBOARD_TYPE) &&
+        !isPlainHtml(clipboardData.getData("text/html"))
+      ) {
         return;
       }
 
@@ -91,8 +99,10 @@ export function MarkdownPastePlugin({
         }
       };
       const name = tidied?.named?.name;
-      const release = name ? (takeRecipeName?.(name) ?? null) : null;
-      const markdown = release ? tidied?.named?.markdown : tidied?.markdown;
+      const taken = name ? takeRecipeName?.(name) : undefined;
+      const markdown = taken?.isTitle
+        ? tidied?.named?.markdown
+        : tidied?.markdown;
       if (markdown === undefined || markdown === text) {
         editor.update(paste);
         return;
@@ -103,8 +113,13 @@ export function MarkdownPastePlugin({
       const pasted = editor.read($documentText);
       editor.update(() => importRecipeMarkdown(markdown), entry);
       named.current =
-        name && release
-          ? { name, pasted, tidied: editor.read($documentText), release }
+        name && taken
+          ? {
+              name,
+              pasted,
+              tidied: editor.read($documentText),
+              release: taken.release,
+            }
           : null;
     };
 

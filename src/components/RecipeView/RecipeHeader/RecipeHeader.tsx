@@ -21,6 +21,11 @@ import { formatDate } from "../../../utils/formatDate";
 import { Button } from "../../Button";
 
 const DEFAULT_EMOJI = "🍲";
+/** Given by the app, not chosen: the second is the API's own default. */
+const DEFAULT_EMOJIS = [DEFAULT_EMOJI, "🍽️"];
+
+const isUntitled = (title: string): boolean =>
+  /^(?:untitled(?: recipe)?)?$/i.test(title.trim());
 
 const hostnameOf = (url?: string) => {
   if (!url) {
@@ -84,12 +89,12 @@ export const RecipeHeader = ({
   useImperativeHandle(ref, () => ({
     takeRecipeName: (name) => {
       const title = titleRef.current?.textContent?.trim() ?? "";
-      if (title && title.toLowerCase() !== name.toLowerCase()) {
-        return null;
-      }
-      const picked =
-        currentEmoji.current === DEFAULT_EMOJI ? dishEmoji(name) : undefined;
-      if (!title) {
+      const previousEmoji = currentEmoji.current;
+      const fillsTitle = isUntitled(title);
+      const picked = DEFAULT_EMOJIS.includes(previousEmoji)
+        ? dishEmoji(fillsTitle ? name : title)
+        : undefined;
+      if (fillsTitle) {
         changeTitle(name);
       }
       if (picked) {
@@ -100,13 +105,17 @@ export const RecipeHeader = ({
         titleRef.current?.scrollIntoView({ block: "center" }),
       );
       // Whatever the cook has changed since is theirs and stays.
-      return () => {
-        if (!title && titleRef.current?.textContent === name) {
-          changeTitle("");
+      const release = (): void => {
+        if (fillsTitle && titleRef.current?.textContent === name) {
+          changeTitle(title);
         }
         if (picked && currentEmoji.current === picked) {
-          changeEmoji(DEFAULT_EMOJI);
+          changeEmoji(previousEmoji);
         }
+      };
+      return {
+        isTitle: fillsTitle || title.toLowerCase() === name.toLowerCase(),
+        release,
       };
     },
   }));
@@ -142,7 +151,7 @@ export const RecipeHeader = ({
             const { clipboardData, currentTarget } = event;
             // Several lines are a recipe, not its title.
             if (
-              !currentTarget.textContent?.trim() &&
+              isUntitled(currentTarget.textContent ?? "") &&
               clipboardData.getData("text/plain").trim().includes("\n") &&
               onRecipePaste(clipboardData)
             ) {
