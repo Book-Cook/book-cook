@@ -37,8 +37,12 @@ export const startsWithVerb = (text: string): boolean =>
 const FACTS =
   /^(?:(?:prep|cook|cooking|baking|total|active|resting)\s+time|total|serves|servings?|yields?|makes|calories|source|temp|temperature|time|steep(?=:)|[\p{L}]+\s+(?:setting|level|temperature))\b/iu;
 
+/** "Prep: 10 minutes", "Protein: 4", "Servings8". Not "Sugar: 100g". */
+const LABELLED_FACT =
+  /^(?:(?:prep|cook|chill|rest|resting|marinating|rising|proofing|cooling|additional|freezing|inactive)\s*:\s*\d+\s*(?:h|m|d)|(?:cals?|kcal|protein|carbs?|carbohydrates|fat|fib(?:er|re)|servings?|serving size|yield)\s*:?\s*\d)/i;
+
 export const isFact = (text: string): boolean =>
-  FACTS.test(text) && /\d/.test(text);
+  /\d/.test(text) && (FACTS.test(text) || LABELLED_FACT.test(text));
 
 export const wordsIn = (text: string): string[] =>
   text.match(/[\p{L}'’]+/gu) ?? [];

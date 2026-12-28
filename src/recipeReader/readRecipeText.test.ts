@@ -1,5 +1,5 @@
 import { findDurations } from "./durations";
-import { scaleLine, splitAmount } from "./quantity";
+import { ingredientAt, scaleLine, splitAmount } from "./quantity";
 import { partAt, readRecipeText } from "./readRecipeText";
 import { beefBolognese } from "../mocks/data/recipes/beefBolognese";
 
@@ -9,6 +9,67 @@ const stepIngredients = (markdown: string, step: number) => {
 };
 
 describe("readRecipeText", () => {
+  it("reads only the recipe from text copied off a recipe site", () => {
+    const recipe = readRecipeText(
+      [
+        "Weeknight Noodles",
+        "4.93 from 156 votes",
+        "Print Rate Pin Save",
+        "Prep: 10 minutes mins",
+        "Servings8 people",
+        "Protein: 4",
+        "Cook Mode Prevent your screen from going dark",
+        "Ingredients",
+        "US CustomaryMetric",
+        "1x2x3x",
+        "1/2 tsp salt",
+        "Soy sauce",
+        "100g / 1 stick butter",
+        "optional: 1 tbsp honey",
+        "For the Topping",
+        "2 eggs",
+        "GARNISH",
+        "1 lime",
+        "For serving:",
+        "Jasmine rice",
+        "Instructions",
+        "▢",
+        "Melt the butter.",
+        "Nutrition Facts",
+        "Sodium",
+        "mg",
+      ].join("\n"),
+    );
+
+    expect(recipe.ingredients).toEqual([
+      { text: "1/2 tsp salt", group: undefined },
+      { text: "Soy sauce", group: undefined },
+      { text: "100g / 1 stick butter", group: undefined },
+      { text: "1 tbsp honey, optional", group: undefined },
+      { text: "2 eggs", group: "For the Topping" },
+      { text: "1 lime", group: "GARNISH" },
+      { text: "Jasmine rice", group: "For serving" },
+    ]);
+    expect(recipe.steps.map(({ text }) => text)).toEqual(["Melt the butter."]);
+    expect(ingredientAt("100g / 1 stick butter", 2)).toEqual({
+      amount: "200g",
+      alt: "2 sticks",
+      rest: "butter",
+    });
+  });
+
+  it("knows a title from an ingredient by the tick boxes beside it", () => {
+    const recipe = readRecipeText(
+      "Ingredients\n▢\n2 cups rice\nCaramelized Onions\n▢\nOil\n▢\n3 onions",
+    );
+
+    expect(recipe.ingredients).toEqual([
+      { text: "2 cups rice", group: undefined },
+      { text: "Oil", group: "Caramelized Onions" },
+      { text: "3 onions", group: "Caramelized Onions" },
+    ]);
+  });
+
   it("reads ingredients, steps and notes from a recipe's headings", () => {
     const recipe = readRecipeText(beefBolognese.data);
 

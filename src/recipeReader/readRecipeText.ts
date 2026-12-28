@@ -152,6 +152,61 @@ const isListTitle = (blocks: Block[], at: number): boolean => {
   );
 };
 
+/** What the parts of a dish are called. None is an ingredient by itself. */
+const COMPONENTS = new Set(
+  [
+    "filling salad topping marinade ganache crust frosting",
+    "icing glaze buttercream garnish vinaigrette crumble streusel batter base",
+    "assembly brine meatball ingredient wash",
+  ]
+    .join(" ")
+    .split(" "),
+);
+
+/** Titles alone, but "soy sauce" and "pizza dough" are ingredients. */
+const LONE_COMPONENTS = new Set([
+  "sauce",
+  "dressing",
+  "dough",
+  "rub",
+  "seasoning",
+]);
+
+/**
+ * "For the Sauce" or "Filling" above more ingredients, with no colon to say
+ * it is a title. Where a site ticks its ingredients, the unticked lines are.
+ */
+const isBareTitle = (blocks: Block[], at: number): boolean => {
+  const block = blocks[at];
+  const next = blocks[at + 1];
+  if (
+    block.type !== "paragraph" ||
+    next === undefined ||
+    next.type === "heading" ||
+    /[,.;!?]/.test(block.text) ||
+    wordsIn(block.text).length > 8 ||
+    startsWithAmount(block.text)
+  ) {
+    return false;
+  }
+  if (next.type === "item" && next.ticked) {
+    return true;
+  }
+  if (/^(?:for|to)\s+(?:the\s+)?\p{L}/iu.test(block.text)) {
+    return true;
+  }
+  const title = withoutAsides(block.text).replace(/\s+optional$/i, "");
+  if (title.length > 3 && title === title.toUpperCase()) {
+    return next.text !== next.text.toUpperCase();
+  }
+  const name = words(title);
+  const last = name[name.length - 1]?.word;
+  return (
+    startsWithAmount(next.text) &&
+    (COMPONENTS.has(last) || (name.length === 1 && LONE_COMPONENTS.has(last)))
+  );
+};
+
 type Heading = { text: string; level: number };
 
 // Typed headings sit below any real one; one that names a section ("Method:")
@@ -336,6 +391,7 @@ const readSections = (blocks: Block[]) => {
   // steps ("## Sauce") names a group within it instead.
   const stack: Section[] = [];
   let looseGroup: string | undefined;
+  let bareGroup: string | undefined;
   // A list item titling the sub-points under it, until they end.
   let title: { text: string; until: number } | undefined;
 
@@ -343,6 +399,7 @@ const readSections = (blocks: Block[]) => {
   let isAmountOfStep = false;
 
   const openSection = ({ text, level }: Heading, at: number) => {
+    bareGroup = undefined;
     let sibling: Section | undefined;
     while (stack.length > 0 && stack[stack.length - 1].level >= level) {
       sibling = stack.pop();
@@ -357,11 +414,16 @@ const readSections = (blocks: Block[]) => {
     // "Sauce ingredients" beside other ingredients is a group of them.
     let isGroup =
       kind === (sibling?.kind ?? parent) && wordsIn(text).length > 1;
+    // "For serving" is more to buy, whichever level it was written at.
+    const isIngredientsAside =
+      kind === "aside" &&
+      (parent === "ingredients" || sibling?.kind === "ingredients") &&
+      /^for\b/i.test(text);
     if (
       (kind === "other" && (parent === "ingredients" || parent === "steps")) ||
-      (kind === "aside" && parent === "ingredients" && /^for\b/i.test(text))
+      isIngredientsAside
     ) {
-      kind = parent;
+      kind = isIngredientsAside ? "ingredients" : parent;
       isGroup = true;
     } else if (
       kind === "other" &&
@@ -411,6 +473,10 @@ const readSections = (blocks: Block[]) => {
     if (block.type === "heading") {
       return;
     }
+    if (section?.kind === "ingredients" && isBareTitle(blocks, at)) {
+      bareGroup = block.text;
+      return;
+    }
     if (!listsAmounts && isListTitle(blocks, at)) {
       title = {
         text: block.text.replace(/\s*:$/, ""),
@@ -435,7 +501,10 @@ const readSections = (blocks: Block[]) => {
       block: own,
       at,
       group:
-        (isPoint ? title?.text : undefined) ?? section?.group ?? looseGroup,
+        (isPoint ? title?.text : undefined) ??
+        bareGroup ??
+        section?.group ??
+        looseGroup,
     };
     if (section?.kind === "ingredients") {
       if (!isFact(block.text)) {
