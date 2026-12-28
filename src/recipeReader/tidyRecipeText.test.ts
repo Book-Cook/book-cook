@@ -19,7 +19,7 @@ describe("tidyRecipeText", () => {
       "Keeps for 2 days.",
     ].join("\n");
 
-    expect(tidyRecipeText(copied)?.split("\n\n")).toEqual([
+    expect(tidyRecipeText(copied)?.markdown.split("\n\n")).toEqual([
       "Garlic Shrimp",
       "Prep: 5 minutes · Serves: 6 people",
       "# Ingredients",
@@ -37,10 +37,39 @@ describe("tidyRecipeText", () => {
     expect(
       tidyRecipeText(
         "shrimp pasta: 1 lb shrimp, 3 cloves garlic, minced, salt and 8 oz pasta. Boil the pasta. Cook the shrimp.",
-      ),
+      )?.markdown,
     ).toContain(
       "- 1 lb shrimp\n- 3 cloves garlic, minced\n- salt\n- 8 oz pasta",
     );
+  });
+
+  it.each([
+    ["the line on top", ["Garlic Shrimp"], "Garlic Shrimp"],
+    [
+      "the name below a site's",
+      ["Love and Lemons", "Garlic Shrimp Bake", "This shrimp bake is quick."],
+      "Garlic Shrimp Bake",
+    ],
+    ["nothing when only an author is left", ["Suzy Karadsheh"], undefined],
+    [
+      "nothing between two likely names",
+      ["Shrimp House", "Shrimp Supper"],
+      undefined,
+    ],
+    ["a lone heading", ["# Garlic Shrimp", "## Ingredients"], "Garlic Shrimp"],
+  ])("names the recipe after %s", (_description, top, name) => {
+    const text = [
+      ...top,
+      "Ingredients",
+      "1 lb shrimp",
+      "4 tbsp butter",
+      "Instructions",
+      "Melt the butter.",
+      "Cook the shrimp for 5 minutes.",
+    ].join("\n");
+    const named = tidyRecipeText(text)?.named;
+    expect(named?.name).toBe(name);
+    expect(named?.markdown ?? "").not.toContain("Garlic Shrimp");
   });
 
   it.each([

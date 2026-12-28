@@ -1,6 +1,7 @@
 import { readBlocks, type Block } from "./blocks";
 import { isFact, startsWithAmount } from "./lines";
 import { readSections, sectionLabel } from "./readRecipeText";
+import { findName } from "./recipeName";
 
 /** Formatting the writer chose; tidying would throw it away. */
 const FORMATTED =
@@ -37,15 +38,42 @@ const REPEATED_UNIT =
 const plain = (text: string) =>
   text.replace(/^(\s*)([#>*+-]|\d+\.)(?=\s)/, "$1\\$2");
 
+export type TidyRecipe = {
+  markdown: string;
+  /** Set only when there is no doubt what the recipe is called. */
+  named?: {
+    name: string;
+    /** The recipe without that line, for when the name is shown elsewhere. */
+    markdown: string;
+  };
+};
+
+/** Formatted text stays as written, but a lone "# Heading" on top names it. */
+const readFormatted = (text: string): TidyRecipe | null => {
+  const [first, ...rest] = text.trim().split("\n");
+  const name = /^#\s+(\S.*)$/
+    .exec(first)?.[1]
+    .replace(/\*\*|__/g, "")
+    .trim();
+  const markdown = rest.join("\n").trim();
+  if (!name || sectionLabel(name) || /^#\s/m.test(markdown)) {
+    return null;
+  }
+  const { ingredients, steps } = readSections(readBlocks(markdown));
+  return ingredients.length > 1 && steps.length > 0
+    ? { markdown: text, named: { name, markdown } }
+    : null;
+};
+
 /**
  * A pasted recipe as Book Cook writes one: ingredients in a list, steps
  * numbered, without what the website put around them. Returns null unless the
  * text is clearly a whole recipe and nothing in it would be lost, so the
  * paste can be left exactly as it was.
  */
-export const tidyRecipeText = (text: string): string | null => {
+export const tidyRecipeText = (text: string): TidyRecipe | null => {
   if (FORMATTED.test(text)) {
-    return null;
+    return readFormatted(text.replace(/\r\n?/g, "\n"));
   }
   const blocks = readBlocks(
     text.replace(/\r\n?/g, "\n").replace(REPEATED_UNIT, "$1"),
@@ -106,7 +134,17 @@ export const tidyRecipeText = (text: string): string | null => {
     out.push(`# ${heading}`, ...lines.map(plain));
   }
   const tidied = out.join("\n\n");
-  return keepsEverything(blocks, tidied) && readsTheSame(blocks, tidied)
-    ? tidied
-    : null;
+  if (!keepsEverything(blocks, tidied) || !readsTheSame(blocks, tidied)) {
+    return null;
+  }
+  const name = findName(before, [
+    ...ingredients.map(({ block }) => block.text),
+    ...steps.map(({ text: step }) => step),
+  ]);
+  if (!name) {
+    return { markdown: tidied };
+  }
+  const rest = [...out];
+  rest.splice(rest.indexOf(plain(name)), 1);
+  return { markdown: tidied, named: { name, markdown: rest.join("\n\n") } };
 };

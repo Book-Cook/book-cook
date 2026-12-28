@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarBlankIcon,
   CalendarPlusIcon,
@@ -10,6 +10,7 @@ import {
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 import { RecipeEmoji } from "./RecipeEmoji";
+import { dishEmoji } from "./RecipeEmoji/dishEmoji";
 import styles from "./RecipeHeader.module.css";
 import type { RecipeHeaderProps } from "./RecipeHeader.types";
 import { RecipePropertyRow } from "./RecipePropertyRow";
@@ -18,6 +19,8 @@ import { RecipeTags } from "./RecipeTags";
 
 import { formatDate } from "../../../utils/formatDate";
 import { Button } from "../../Button";
+
+const DEFAULT_EMOJI = "🍲";
 
 const hostnameOf = (url?: string) => {
   if (!url) {
@@ -39,8 +42,10 @@ export const RecipeHeader = ({
   onTagsChange,
   onCook,
   onPlan,
+  onRecipePaste,
+  ref,
 }: RecipeHeaderProps) => {
-  const [emoji, setEmoji] = useState(recipe.emoji || "🍲");
+  const [emoji, setEmoji] = useState(recipe.emoji || DEFAULT_EMOJI);
   const [tags, setTags] = useState(recipe.tags ?? []);
   // The emoji is the fallback for a missing or unloadable photo.
   const [photoShown, setPhotoShown] = useState(Boolean(recipe.imageURL));
@@ -63,6 +68,49 @@ export const RecipeHeader = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const changeEmoji = (next: string): void => {
+    setEmoji(next);
+    onEmojiChange(next);
+  };
+  const changeTitle = (next: string): void => {
+    if (titleRef.current) {
+      titleRef.current.textContent = next;
+    }
+    onTitleChange(next);
+  };
+  const currentEmoji = useRef(emoji);
+  currentEmoji.current = emoji;
+
+  useImperativeHandle(ref, () => ({
+    takeRecipeName: (name) => {
+      const title = titleRef.current?.textContent?.trim() ?? "";
+      if (title && title.toLowerCase() !== name.toLowerCase()) {
+        return null;
+      }
+      const picked =
+        currentEmoji.current === DEFAULT_EMOJI ? dishEmoji(name) : undefined;
+      if (!title) {
+        changeTitle(name);
+      }
+      if (picked) {
+        changeEmoji(picked);
+      }
+      // The paste scrolls to its own text; show what it filled in up here.
+      requestAnimationFrame(() =>
+        titleRef.current?.scrollIntoView({ block: "center" }),
+      );
+      // Whatever the cook has changed since is theirs and stays.
+      return () => {
+        if (!title && titleRef.current?.textContent === name) {
+          changeTitle("");
+        }
+        if (picked && currentEmoji.current === picked) {
+          changeEmoji(DEFAULT_EMOJI);
+        }
+      };
+    },
+  }));
+
   return (
     <header className={styles.header}>
       {recipeId && (
@@ -77,10 +125,7 @@ export const RecipeHeader = ({
           <RecipeEmoji
             emoji={emoji}
             getTitle={() => titleRef.current?.textContent ?? ""}
-            onEmojiChange={(next) => {
-              setEmoji(next);
-              onEmojiChange(next);
-            }}
+            onEmojiChange={changeEmoji}
           />
         )}
         <h1
@@ -93,6 +138,17 @@ export const RecipeHeader = ({
           onInput={(event) =>
             onTitleChange(event.currentTarget.textContent ?? "")
           }
+          onPaste={(event) => {
+            const { clipboardData, currentTarget } = event;
+            // Several lines are a recipe, not its title.
+            if (
+              !currentTarget.textContent?.trim() &&
+              clipboardData.getData("text/plain").trim().includes("\n") &&
+              onRecipePaste(clipboardData)
+            ) {
+              event.preventDefault();
+            }
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
