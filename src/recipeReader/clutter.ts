@@ -5,7 +5,7 @@
 const CLUTTER = [
   // Tick boxes, step numbers and vote counts on lines of their own.
   /^[^\p{L}½⅓⅔¼¾⅛]*$/u,
-  /^(?:units?\b.{0,12})?(?:scale:?\s*)?(?:(?:\d*[./]?\d+|[½¼])\s*x\s*)+(?:custom|\?)?$/i,
+  /^(?:units?\b.{0,12})?(?:scale:?\s*)?(?:(?:\d+(?:[./]\d+)?|[½¼])\s*x\s*)+(?:custom|\?)?$/i,
   /^(?:\d[\d.,]*\s*k?\s*)?(?:shares?|pinterest|facebook|twitter|whatsapp|email|\s)+$/i,
   /^\d[\d.,]*k$/i,
   /^(?=.*(?:metric|customary))(?:us|customary|metric|cups?|units?|[\s:/|–-])+$/i,
@@ -15,7 +15,7 @@ const CLUTTER = [
   /^(?:no ratings yet|(?:rate|leave) (?:this|a) .*)$/i,
   /^by:?\s+\p{Lu}[\p{L}.'’-]*(?:\s+[\p{L}.'’-]+){0,4}$/u,
   /^add\b.*\b(?:favou?rites|trusted source|google)$/i,
-  /^(?=.*\b(?:print|pin|save|saved|rate|review|share|jump|video)\b)(?:print|pin|save|saved|savesaved|rate|review|share|email|jump|to|this|the|recipe|video|remove|ads|ww|points|comments?|facebook|[\s!|•·])+$/i,
+  /^(?=.*\b(?:print|pin|save|saved|rate|review|share|jump|video)\b)(?:print|pin|save|saved|rate|review|share|email|jump|to|this|the|recipe|video|remove|ads|ww|points|comments?|facebook|[\s!|•·])+$/i,
   /^(?:course|cuisine|author|keywords?|category|diet|difficulty|method type)\s*:/i,
 ];
 
