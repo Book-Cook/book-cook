@@ -37,6 +37,20 @@ export function $markdownToNodes(markdown: string): LexicalNode[] {
   return nodes;
 }
 
+const withoutSpace = (text: string) => text.replace(/\s/g, "");
+
+/** Whether a paste would leave nothing of the current document. */
+export function $replacesDocument(): boolean {
+  const selection = $getSelection();
+  // A selection counts the blank lines between blocks differently.
+  const rootText = withoutSpace($getRoot().getTextContent());
+  return (
+    rootText === "" ||
+    ($isRangeSelection(selection) &&
+      withoutSpace(selection.getTextContent()) === rootText)
+  );
+}
+
 /**
  * Inserts pasted markdown at the current selection.
  *
@@ -45,18 +59,12 @@ export function $markdownToNodes(markdown: string): LexicalNode[] {
  * line breaks, lists and headings survive the paste.
  */
 export function $insertPastedMarkdown(markdown: string): void {
-  const selection = $getSelection();
-  const rootText = $getRoot().getTextContent().trim();
-  const isEmptyOrFullySelected =
-    rootText === "" ||
-    ($isRangeSelection(selection) &&
-      selection.getTextContent().trim() === rootText);
-
-  if (isEmptyOrFullySelected) {
+  if ($replacesDocument()) {
     importRecipeMarkdown(markdown);
     return;
   }
 
+  const selection = $getSelection();
   if (!$isRangeSelection(selection)) {
     return;
   }

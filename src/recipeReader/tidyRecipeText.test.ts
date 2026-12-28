@@ -1,0 +1,56 @@
+import { tidyRecipeText } from "./tidyRecipeText";
+
+describe("tidyRecipeText", () => {
+  it("writes a copied web recipe as lists, without the website around it", () => {
+    const copied = [
+      "Garlic Shrimp",
+      "Prep:5 minutes mins",
+      "Serves:6 people",
+      "Print",
+      "Ingredients",
+      "1 lb shrimp",
+      "Kosher salt",
+      "For the sauce:",
+      "4 tbsp butter",
+      "Instructions",
+      "Melt the butter.",
+      "Cook the shrimp for 5 minutes.",
+      "Notes",
+      "Keeps for 2 days.",
+    ].join("\n");
+
+    expect(tidyRecipeText(copied)?.split("\n\n")).toEqual([
+      "Garlic Shrimp",
+      "Prep: 5 minutes · Serves: 6 people",
+      "# Ingredients",
+      "- 1 lb shrimp\n- Kosher salt",
+      "## For the sauce",
+      "- 4 tbsp butter",
+      "# Steps",
+      "1. Melt the butter.\n2. Cook the shrimp for 5 minutes.",
+      "# Notes",
+      "Keeps for 2 days.",
+    ]);
+  });
+
+  it("splits a recipe written as one text message", () => {
+    expect(
+      tidyRecipeText(
+        "shrimp pasta: 1 lb shrimp, 3 cloves garlic, minced, salt and 8 oz pasta. Boil the pasta. Cook the shrimp.",
+      ),
+    ).toContain(
+      "- 1 lb shrimp\n- 3 cloves garlic, minced\n- salt\n- 8 oz pasta",
+    );
+  });
+
+  it.each([
+    ["a letter", "Dear Sam, we met 3 people, 2 dogs, 4 cats. It was fun."],
+    ["a single step", "Add 1 cup flour, 2 eggs, 3 tbsp butter and mix."],
+    [
+      "text with its own headings",
+      "## Dough\n1 cup flour\n2 eggs\n## Method\nMix the dough.",
+    ],
+  ])("leaves %s alone", (_description, text) => {
+    expect(tidyRecipeText(text)).toBeNull();
+  });
+});
