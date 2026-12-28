@@ -164,7 +164,19 @@ export default config(
       "object-shorthand": "warn",
       "no-unused-expressions": "error",
       "no-implicit-coercion": "warn",
-      "no-restricted-imports": ["error", { patterns: ["node_modules/*"] }],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["node_modules/*"] },
+            {
+              group: ["**/recipeReader/*"],
+              message:
+                "Import from recipeReader itself, so recipe text is read in one place.",
+            },
+          ],
+        },
+      ],
       "@typescript-eslint/explicit-module-boundary-types": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",

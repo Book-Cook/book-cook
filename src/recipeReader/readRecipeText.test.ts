@@ -1,17 +1,16 @@
 import { findDurations } from "./durations";
 import { scaleLine, splitAmount } from "./quantity";
-import { partAt, readCookRecipe } from "./readCookRecipe";
-
-import { beefBolognese } from "../../../mocks/data/recipes/beefBolognese";
+import { partAt, readRecipeText } from "./readRecipeText";
+import { beefBolognese } from "../mocks/data/recipes/beefBolognese";
 
 const stepIngredients = (markdown: string, step: number) => {
-  const recipe = readCookRecipe(markdown);
+  const recipe = readRecipeText(markdown);
   return recipe.steps[step].ingredients.map((i) => recipe.ingredients[i].text);
 };
 
-describe("readCookRecipe", () => {
+describe("readRecipeText", () => {
   it("reads ingredients, steps and notes from a recipe's headings", () => {
-    const recipe = readCookRecipe(beefBolognese.data);
+    const recipe = readRecipeText(beefBolognese.data);
 
     expect(recipe.ingredients).toHaveLength(15);
     expect(recipe.steps).toHaveLength(11);
@@ -65,7 +64,7 @@ describe("readCookRecipe", () => {
   });
 
   it("reads a recipe pasted without headings or lists", () => {
-    const recipe = readCookRecipe(
+    const recipe = readRecipeText(
       [
         "2,200g Yukon Gold potatoes",
         "4,000g water + 48g kosher salt",
@@ -89,7 +88,7 @@ describe("readCookRecipe", () => {
   });
 
   it("reads bold headings, amounts written last and glued step labels", () => {
-    const recipe = readCookRecipe(
+    const recipe = readRecipeText(
       [
         "### Formula & Ingredients",
         "**Yield: 2 servings**",
@@ -122,7 +121,7 @@ describe("readCookRecipe", () => {
   });
 
   it("keeps the groups of an imported recipe", () => {
-    const recipe = readCookRecipe(
+    const recipe = readRecipeText(
       [
         "Serves 4 · 1 hr",
         "# Ingredients",
@@ -151,7 +150,7 @@ describe("readCookRecipe", () => {
   });
 
   it("puts sub-points under their step", () => {
-    const recipe = readCookRecipe(
+    const recipe = readRecipeText(
       "## Method\n1. Make the dough\n    - Knead 10 minutes\n2. Bake",
     );
 
@@ -160,7 +159,7 @@ describe("readCookRecipe", () => {
   });
 
   it("reads a document without headings as numbered steps after bullets", () => {
-    const recipe = readCookRecipe(
+    const recipe = readRecipeText(
       "- 2 eggs\n- 1 cup milk\n\n1. Whisk the eggs\n2. Add milk",
     );
 
@@ -175,7 +174,7 @@ describe("readCookRecipe", () => {
   });
 
   it("marks times inside a step's text", () => {
-    const [step] = readCookRecipe(
+    const [step] = readRecipeText(
       "# Steps\n1. Simmer for 2-3 hours, stirring",
     ).steps;
 
@@ -189,7 +188,7 @@ describe("readCookRecipe", () => {
 
 describe("partAt", () => {
   const doubled = (step: string) => {
-    const [{ parts }] = readCookRecipe(
+    const [{ parts }] = readRecipeText(
       `## Ingredients\n\n- 4 eggs\n- 500g flour\n- 200ml milk\n\n## Steps\n\n1. ${step}`,
     ).steps;
     return parts.map((part) => partAt(part, 2)).join("");

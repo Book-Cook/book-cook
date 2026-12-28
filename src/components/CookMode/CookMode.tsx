@@ -9,8 +9,6 @@ import {
 
 import styles from "./CookMode.module.css";
 import { IngredientList, IngredientRow } from "./IngredientList";
-import { partAt, readCookRecipe } from "./recipe/readCookRecipe";
-import type { CookRecipe, CookStep, StepPart } from "./recipe/readCookRecipe";
 import { primeAlerts, useTimerAlerts } from "./timerAlerts";
 import { TimerDock } from "./TimerDock";
 import {
@@ -25,6 +23,9 @@ import { signatureOf, useCookSession } from "./useCookSession";
 import type { CookTimer } from "./useCookSession";
 import { useWakeLock } from "./useWakeLock";
 import { formatScale, ScaleControl } from "../ScaleControl/ScaleControl";
+
+import { partAt, readRecipeText } from "../../recipeReader";
+import type { ParsedRecipe, ParsedStep, StepPart } from "../../recipeReader";
 
 export type CookModeProps = {
   /** Keys the saved progress; a recipe's progress is kept per recipe. */
@@ -140,7 +141,7 @@ const StepText = ({
 };
 
 /** Offsets of a step's sub-points, counted on from the end of its own text. */
-const detailStarts = ({ text, details }: CookStep): number[] => {
+const detailStarts = ({ text, details }: ParsedStep): number[] => {
   let at = text.length;
   return details.map((detail) => {
     const start = at;
@@ -150,7 +151,7 @@ const detailStarts = ({ text, details }: CookStep): number[] => {
 };
 
 /** Amounts that stay the same at any size, such as "40g" balls. */
-const fixedAmountsIn = ({ parts, detailParts }: CookStep): string[] => [
+const fixedAmountsIn = ({ parts, detailParts }: ParsedStep): string[] => [
   ...new Set(
     [parts, ...detailParts]
       .flat()
@@ -163,7 +164,7 @@ const fixedAmountsIn = ({ parts, detailParts }: CookStep): string[] => [
   ),
 ];
 
-const stepsUsing = (recipe: CookRecipe) => {
+const stepsUsing = (recipe: ParsedRecipe) => {
   const uses = new Map<number, number[]>();
   recipe.steps.forEach((step, index) => {
     for (const ingredient of step.ingredients) {
@@ -190,7 +191,7 @@ export const CookMode = ({
   initialScale = 1,
   onClose,
 }: CookModeProps) => {
-  const recipe = useMemo(() => readCookRecipe(markdown), [markdown]);
+  const recipe = useMemo(() => readRecipeText(markdown), [markdown]);
   const signature = useMemo(
     () =>
       signatureOf([
@@ -214,7 +215,7 @@ export const CookMode = ({
   const firstPage = recipe.ingredients.length > 0 ? 0 : 1;
   const lastPage = stepCount + 1;
   const page = Math.min(Math.max(session.page, firstPage), lastPage);
-  const step: CookStep | undefined = recipe.steps[page - 1];
+  const step: ParsedStep | undefined = recipe.steps[page - 1];
   const uses = useMemo(() => stepsUsing(recipe), [recipe]);
 
   const anyRunning = session.timers.some(({ endsAt }) => endsAt !== null);

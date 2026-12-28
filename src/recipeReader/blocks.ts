@@ -10,11 +10,10 @@ import {
 } from "lexical";
 
 import { readQuantity } from "./quantity";
-
 import {
   importRecipeMarkdown,
   recipeEditorNodes,
-} from "../../TextEditor/textEditorConfig";
+} from "../components/TextEditor/textEditorConfig";
 
 export type Block =
   | { type: "heading"; level: number; text: string }
@@ -146,10 +145,10 @@ const toBlocks = (nodes: LexicalNode[]): Block[] => {
   return out;
 };
 
-/** Reads the markdown exactly as the editor does, so cook mode sees the same document. */
+/** Reads the markdown exactly as the editor does, so both see the same document. */
 export const readBlocks = (markdown: string): Block[] => {
   const editor = createEditor({
-    namespace: "CookMode",
+    namespace: "RecipeReader",
     nodes: recipeEditorNodes,
     onError: (error: Error) => {
       throw error;

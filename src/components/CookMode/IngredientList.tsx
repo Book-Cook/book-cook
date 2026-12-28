@@ -1,11 +1,12 @@
 import { CheckIcon } from "@phosphor-icons/react";
 
 import styles from "./CookMode.module.css";
-import { ingredientAt } from "./recipe/quantity";
-import type { CookIngredient } from "./recipe/readCookRecipe";
+
+import { ingredientAt } from "../../recipeReader";
+import type { ParsedIngredient } from "../../recipeReader";
 
 type IngredientRowProps = {
-  ingredient: CookIngredient;
+  ingredient: ParsedIngredient;
   scale: number;
   checked: boolean;
   onToggle: () => void;
@@ -48,7 +49,7 @@ export const IngredientRow = ({
 };
 
 type IngredientListProps = {
-  ingredients: CookIngredient[];
+  ingredients: ParsedIngredient[];
   scale: number;
   checked: number[];
   onToggle: (index: number) => void;

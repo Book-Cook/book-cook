@@ -18,7 +18,7 @@ import { amountFirst, scaleLine } from "./quantity";
 import { findStepAmounts, type StepAmount } from "./stepAmounts";
 import { words } from "./words";
 
-export type CookIngredient = { text: string; group?: string };
+export type ParsedIngredient = { text: string; group?: string };
 
 /** A piece of a step's text: plain, an ingredient it uses, an amount or a time. */
 export type StepPart =
@@ -27,7 +27,7 @@ export type StepPart =
   | { kind: "amount"; text: string; fixed: boolean }
   | { kind: "time"; text: string; duration: Duration };
 
-export type CookStep = {
+export type ParsedStep = {
   /** The name a step is written with, "Simmer: …". */
   title?: string;
   text: string;
@@ -40,12 +40,12 @@ export type CookStep = {
   ingredients: number[];
 };
 
-export type CookNote = { heading: string; lines: string[] };
+export type ParsedNote = { heading: string; lines: string[] };
 
-export type CookRecipe = {
-  ingredients: CookIngredient[];
-  steps: CookStep[];
-  notes: CookNote[];
+export type ParsedRecipe = {
+  ingredients: ParsedIngredient[];
+  steps: ParsedStep[];
+  notes: ParsedNote[];
 };
 
 type Kind = "ingredients" | "steps" | "aside" | "other";
@@ -499,13 +499,14 @@ const readSections = (blocks: Block[]) => {
   };
 };
 
-/** Turns a recipe document into what cook mode walks through. */
-export const readCookRecipe = (markdown: string): CookRecipe => {
+/** Turns a recipe document into its ingredients, steps and notes. */
+export const readRecipeText = (markdown: string): ParsedRecipe => {
   const sections = readSections(readBlocks(markdown));
   const ingredients = sections.ingredients.flatMap(({ block, group }) =>
-    splitCombined(amountFirst(block.text)).map(
-      (text): CookIngredient => ({ text, group }),
-    ),
+    splitCombined(amountFirst(block.text)).map((text): ParsedIngredient => ({
+      text,
+      group,
+    })),
   );
   const match = createIngredientMatcher(ingredients.map(({ text }) => text));
   const read = (text: string) => {
@@ -518,7 +519,7 @@ export const readCookRecipe = (markdown: string): CookRecipe => {
     );
     return { mentions, parts };
   };
-  const steps = sections.steps.map((raw): CookStep => {
+  const steps = sections.steps.map((raw): ParsedStep => {
     const { title, text } = splitTitle(raw.text);
     const own = read(text);
     const details = raw.details.map(read);
