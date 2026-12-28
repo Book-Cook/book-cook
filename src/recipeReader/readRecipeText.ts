@@ -252,13 +252,20 @@ const headingAt = (blocks: Block[], at: number): Heading | null => {
       next !== undefined &&
       (!(next.type === "paragraph" && next.bold) ||
         (NUMBERED.test(text) && !NUMBERED.test(next.text)));
-    const isLoneName = isKnown && !withoutAsides(text).includes(" ");
+    const isLoneName =
+      (isKnown && !withoutAsides(text).includes(" ")) ||
+      /^\p{L}+(?:['’]s)? notes?$/iu.test(text);
     if (!hasColon && !isBoldTitle && !isLoneName) {
       return null;
     }
   }
   return { text, level: isKnown ? TYPED_SECTION : TYPED_GROUP };
 };
+
+/** "Ingredients", "Method:" or "Step 2": says where a section starts. */
+export const sectionLabel = (text: string): boolean =>
+  /^step\s*\d+\W*$/i.test(text) ||
+  (wordsIn(text).length <= 3 && kindOf(text.replace(/\s*:$/, "")) !== "other");
 
 /** What an unexplained heading beside the ingredients or steps holds. */
 const kindOfContent = (blocks: Block[], from: number): Kind => {
@@ -378,11 +385,13 @@ const toSteps = (lines: Line[]): RawStep[] => {
  * Sorts the document's lines into sections. Headings decide what each line
  * is; where they are missing, what the line says does.
  */
-const readSections = (blocks: Block[]) => {
+export const readSections = (blocks: Block[]) => {
   let ingredients: Line[] = [];
   let steps: Line[] = [];
   const loose: Line[] = [];
   const asides: Line[] = [];
+  // "Serves 4" among the ingredients.
+  const facts: Line[] = [];
   // Above every heading.
   const opening: Line[] = [];
   const notes: { heading: string; lines: Line[] }[] = [];
@@ -507,9 +516,7 @@ const readSections = (blocks: Block[]) => {
         looseGroup,
     };
     if (section?.kind === "ingredients") {
-      if (!isFact(block.text)) {
-        ingredients.push(line);
-      }
+      (isFact(block.text) ? facts : ingredients).push(line);
     } else if (section?.kind === "steps") {
       steps.push(line);
     } else {
@@ -557,6 +564,10 @@ const readSections = (blocks: Block[]) => {
   return {
     ingredients,
     steps: toSteps(steps),
+    /** What the recipe says before it starts: its name, an introduction. */
+    before: [...opening, ...facts]
+      .filter((line) => !borrowed.has(line))
+      .map(({ block }) => block.text),
     notes: notes
       .map(({ heading, lines }) => ({
         heading,

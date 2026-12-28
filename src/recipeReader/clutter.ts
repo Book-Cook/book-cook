@@ -14,6 +14,7 @@ const CLUTTER = [
   /^\d(?:\.\d+)?\s*(?:stars?\s*)?(?:from|out of|\/)\s*[\d,]+\s*(?:votes?|reviews?|ratings?|stars?)\b.*$/i,
   /^(?:no ratings yet|(?:rate|leave) (?:this|a) .*)$/i,
   /^by:?\s+\p{Lu}[\p{L}.'’-]*(?:\s+[\p{L}.'’-]+){0,4}$/u,
+  /^(?:please enable javascript|(?:post |title |email )*permalink|send!?$|(?:name|email)\s*\*$|.*\b(?:to your inbox|email this post)\b)/i,
   /^add\b.*\b(?:favou?rites|trusted source|google)$/i,
   /^(?=.*\b(?:print|pin|save|saved|rate|review|share|jump|video)\b)(?:print|pin|save|saved|rate|review|share|email|jump|to|this|the|recipe|video|remove|ads|ww|points|comments?|facebook|[\s!|•·])+$/i,
   /^(?:course|cuisine|author|keywords?|category|diet|difficulty|method type)\s*:/i,

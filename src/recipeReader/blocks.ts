@@ -11,6 +11,7 @@ import {
 
 import { endsRecipe, isClutter, isTickBox, resumesRecipe } from "./clutter";
 import { readQuantity } from "./quantity";
+import { splitRun } from "./runs";
 import {
   importRecipeMarkdown,
   recipeEditorNodes,
@@ -125,6 +126,31 @@ const paragraphBlock = (text: string, bold: boolean): Block => {
     : { type: "paragraph", text, bold };
 };
 
+const lineBlocks = (text: string, bold: boolean, isFirst: boolean): Block[] => {
+  const run = splitRun(text);
+  if (!run) {
+    return [paragraphBlock(text, bold)];
+  }
+  const lines: Block[] = run.items.map((item) => ({
+    type: "item",
+    ordered: false,
+    depth: 0,
+    text: item,
+    bold: false,
+  }));
+  if (run.title) {
+    // The first line names the dish; a later one names a part of it.
+    const text = isFirst ? run.title : `${run.title}:`;
+    lines.unshift({ type: "paragraph", text, bold });
+  }
+  // The method usually follows on the same line, one sentence per step.
+  const steps = run.rest?.split(/(?<=[.!?])\s+(?=\p{L})/u) ?? [];
+  return [
+    ...lines,
+    ...steps.map((step): Block => ({ type: "paragraph", text: step, bold })),
+  ];
+};
+
 const toBlocks = (nodes: LexicalNode[]): Block[] => {
   const out: Block[] = [];
   for (const node of nodes) {
@@ -142,7 +168,7 @@ const toBlocks = (nodes: LexicalNode[]): Block[] => {
       const bold = isAllBold(node.getChildren());
       for (const line of node.getTextContent().split("\n")) {
         if (clean(line)) {
-          out.push(paragraphBlock(clean(line), bold));
+          out.push(...lineBlocks(clean(line), bold, out.length === 0));
         }
       }
     }

@@ -4,6 +4,7 @@
  */
 export { ingredientAt } from "./quantity";
 export { partAt, readRecipeText } from "./readRecipeText";
+export { tidyRecipeText } from "./tidyRecipeText";
 export type {
   ParsedIngredient,
   ParsedRecipe,
