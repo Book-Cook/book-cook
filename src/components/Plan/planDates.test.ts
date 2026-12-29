@@ -10,6 +10,7 @@ describe("planDates", () => {
   it("names both months when a week crosses one", () => {
     expect(formatWeek("2025-12-29")).toMatch(/Dec 29 – Jan 4/);
     expect(formatWeek("2026-03-02")).toMatch(/Mar 2 – 8/);
+    expect(formatWeek("2026-03-08", "2026-03-08")).toBe("Mar 8");
   });
 
   it("rejects impossible days", () => {

@@ -50,8 +50,13 @@ export const formatDay = (
 };
 
 /** "Dec 14 – 20", or "Dec 28 – Jan 3" across a month. */
-export const formatWeek = (start: string): string => {
-  const end = addDays(start, 6);
+export const formatWeek = (
+  start: string,
+  end: string = addDays(start, 6),
+): string => {
+  if (start === end) {
+    return formatDay(start, { month: "short", day: "numeric" });
+  }
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
   return `${formatDay(start, { month: "short", day: "numeric" })} – ${formatDay(
     end,
