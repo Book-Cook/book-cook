@@ -23,6 +23,7 @@ import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { HttpError } from "../../utils/fetchJson";
 import { isBlankRecipe } from "../../utils/isBlankRecipe";
+import { DEFAULT_EMOJI } from "../../utils/recipeEmoji";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
 const loadConfirmDialog = () =>
@@ -36,8 +37,6 @@ const loadAddToPlan = () =>
  * Untitled Recipe behind; the first words or tag create the recipe.
  */
 const NEW_RECIPE_ID = "new";
-
-const DEFAULT_EMOJI = "🍲";
 
 const createDraft = (): Recipe => ({
   _id: "",

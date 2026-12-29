@@ -2,6 +2,7 @@ import type { Filter, SortDirection, Db } from "mongodb";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { getDb } from "src/utils/db";
+import { withDishEmoji } from "src/utils/recipeEmoji";
 
 interface PublicRecipeDocument {
   _id: string;
@@ -108,7 +109,7 @@ const handleGetRequest = async (
     // Add caching headers for better performance
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
     res.status(200).json({
-      recipes,
+      recipes: recipes.map(withDishEmoji),
       totalCount,
       hasMore: offsetNum + limitNum < totalCount,
     });

@@ -66,15 +66,18 @@
   padding: 0 var(--space-2) var(--space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding: var(--space-2) 0;
   scrollbar-width: none;
+}
+
+.spacer {
+  grid-column: 1 / -1;
 }
 
 .option {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: var(--emoji-row);
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
@@ -127,7 +130,6 @@
   }
 
   .option {
-    height: 48px;
     font-size: 26px;
   }
 }

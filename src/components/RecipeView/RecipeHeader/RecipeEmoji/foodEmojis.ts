@@ -1,8 +1,11 @@
-export type FoodEmoji = {
+export type EmojiOption = {
   emoji: string;
   name: string;
-  /** Lowercase words it can be found by, including those of its name. */
-  words: string[];
+  /**
+   * What it can be found by, name included: lowercase, a space before each
+   * word so that one search tells whether any word starts with the text typed.
+   */
+  words: string;
 };
 
 // One per line: emoji, name, then extra search words after a "|". Kept in
@@ -159,15 +162,20 @@ const LINES = `
 🎄 Christmas|holiday tree
 🎉 Party|celebration appetizer`;
 
-const parseLine = (line: string): FoodEmoji => {
-  const [title, extra = ""] = line.split("|");
-  const space = title.indexOf(" ");
-  const name = title.slice(space + 1);
-  return {
-    emoji: title.slice(0, space),
-    name,
-    words: `${name} ${extra}`.toLowerCase().split(" "),
-  };
-};
+/** Reads lines of "emoji name|extra search words". */
+export const parseEmojis = (lines: string): EmojiOption[] =>
+  lines
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [title, extra = ""] = line.split("|");
+      const space = title.indexOf(" ");
+      const name = title.slice(space + 1);
+      return {
+        emoji: title.slice(0, space),
+        name,
+        words: ` ${name} ${extra}`.toLowerCase(),
+      };
+    });
 
-export const FOOD_EMOJIS: FoodEmoji[] = LINES.trim().split("\n").map(parseLine);
+export const FOOD_EMOJIS: EmojiOption[] = parseEmojis(LINES);

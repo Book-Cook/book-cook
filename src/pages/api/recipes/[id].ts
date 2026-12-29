@@ -12,11 +12,12 @@ const putBodySchema = z.object({
   data: z.string().optional(),
   tags: z.array(z.string().max(200)).optional(),
   imageURL: z.string().max(2000).optional(),
-  emoji: z.string().max(10).optional(),
+  emoji: z.string().max(MAX_EMOJI_LENGTH).optional(),
   isPublic: z.boolean().optional(),
 });
 
 import { getDb } from "../../../utils/db";
+import { MAX_EMOJI_LENGTH, withDishEmoji } from "../../../utils/recipeEmoji";
 
 type UpdateFields = {
   title?: string;
@@ -137,7 +138,7 @@ export default async function handler(
         return;
       }
 
-      res.status(200).json(recipe as unknown as Recipe);
+      res.status(200).json(withDishEmoji(recipe) as unknown as Recipe);
     } catch (error) {
       console.error("Failed to retrieve recipe:", error);
       res.status(500).json({ error: "Failed to load recipe" });

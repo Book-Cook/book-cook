@@ -55,7 +55,12 @@ export const EmojiPopup = ({
         initialFocus={canHover ? searchRef : undefined}
       >
         <div className={styles.sheet}>
-          <EmojiPicker {...picker} columns={7} searchRef={searchRef} />
+          <EmojiPicker
+            {...picker}
+            columns={7}
+            rowHeight={48}
+            searchRef={searchRef}
+          />
         </div>
       </Sheet>
     );
@@ -89,7 +94,12 @@ export const EmojiPopup = ({
             initialFocus={canHover ? searchRef : popupRef}
             finalFocus={false}
           >
-            <EmojiPicker {...picker} columns={8} searchRef={searchRef} />
+            <EmojiPicker
+              {...picker}
+              columns={8}
+              rowHeight={36}
+              searchRef={searchRef}
+            />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
