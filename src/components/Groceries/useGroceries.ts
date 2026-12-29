@@ -12,6 +12,7 @@ import {
   type GroceryOp,
   type GroceryState,
   MAX_OPS,
+  NO_GROCERIES,
 } from "src/utils/groceryOps";
 
 /**
@@ -25,10 +26,16 @@ const URL = "/api/groceries";
 
 const RETRY_MS = 15 * 1000;
 
-const EMPTY: SavedGroceries = { ticks: [], extras: [], unsent: [] };
+const EMPTY: SavedGroceries = { ...NO_GROCERIES, unsent: [] };
+
+/** A device may still hold a list from before there was a pantry. */
+const complete = (data?: Partial<SavedGroceries>): SavedGroceries => ({
+  ...EMPTY,
+  ...data,
+});
 
 const saved = (queryClient: QueryClient): SavedGroceries =>
-  queryClient.getQueryData<SavedGroceries>(KEY) ?? EMPTY;
+  complete(queryClient.getQueryData<SavedGroceries>(KEY));
 
 const send = (ops: GroceryOp[]): Promise<GroceryState> =>
   fetchJson<GroceryState>(URL, {
@@ -56,7 +63,10 @@ const exchange = async (queryClient: QueryClient): Promise<SavedGroceries> => {
   const unsent = saved(queryClient).unsent.slice(ops.length);
   const now = Date.now();
   return {
-    ...unsent.reduce((next, op) => applyGroceryOp(next, op, now), state),
+    ...unsent.reduce<GroceryState>(
+      (next, op) => applyGroceryOp(next, op, now),
+      complete(state),
+    ),
     unsent,
   };
 };
@@ -86,19 +96,23 @@ export const useGroceries = (enabled: boolean) => {
   const query = useQuery({
     ...groceriesQueryOptions(queryClient),
     enabled,
+    select: complete,
     refetchOnWindowFocus: true,
     refetchInterval: ({ state }) =>
       state.data && state.data.unsent.length > 0 ? RETRY_MS : false,
   });
   const change = (...ops: GroceryOp[]): void => {
     const now = Date.now();
-    queryClient.setQueryData<SavedGroceries>(KEY, (old = EMPTY) => ({
-      ...ops.reduce<GroceryState>(
-        (state, op) => applyGroceryOp(state, op, now),
-        old,
-      ),
-      unsent: [...old.unsent, ...ops],
-    }));
+    queryClient.setQueryData<SavedGroceries>(KEY, (data) => {
+      const old = complete(data);
+      return {
+        ...ops.reduce<GroceryState>(
+          (state, op) => applyGroceryOp(state, op, now),
+          old,
+        ),
+        unsent: [...old.unsent, ...ops],
+      };
+    });
     void sendGroceries(queryClient);
   };
   return { ...query, change };

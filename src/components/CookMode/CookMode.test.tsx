@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { CookMode } from "./CookMode";
 
+jest.mock("./UsedUp", () => ({ UsedUp: () => null }));
+
 const markdown = `## Ingredients
 
 - 2 cups flour

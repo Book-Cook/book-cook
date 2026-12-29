@@ -22,6 +22,11 @@ const opSchema = z.discriminatedUnion("type", [
     text: z.string().trim().min(1).max(MAX_ITEM_LENGTH),
   }),
   z.object({ type: z.literal("remove"), id }),
+  z.object({
+    type: z.literal("stock"),
+    items: z.array(z.object({ food, name: food, from: id.optional() })).max(50),
+  }),
+  z.object({ type: z.literal("use"), foods: z.array(food).max(50) }),
 ]);
 
 const bodySchema = z.object({ ops: z.array(z.unknown()).max(MAX_OPS) });

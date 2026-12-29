@@ -9,6 +9,8 @@ const paths = {
   plan: "M17 11h30a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H17A10 10 0 0 1 7 47V21A10 10 0 0 1 17 11ZM19 5v12m26-12v12M8 27h48M22 41a1 1 0 0 1 0 2a1 1 0 0 1 0-2Z",
   groceries:
     "M5 25h54l-6 26a7 7 0 0 1-7 5H18a7 7 0 0 1-7-5ZM17 25 29 7M47 25 35 7M25 36v9m14-9v9",
+  pantry:
+    "M21 5h22a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8H21a8 8 0 0 1-8-8V13a8 8 0 0 1 8-8ZM13 27h38M23 14v4m0 18v9",
 };
 
 /** Inline in the static page so the sidebar can paint before hydration. */

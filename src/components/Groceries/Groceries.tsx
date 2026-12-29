@@ -1,12 +1,17 @@
-import { useState } from "react";
-import { CheckIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
-import { MAX_ITEM_LENGTH } from "src/utils/groceryOps";
+import { NO_GROCERIES } from "src/utils/groceryOps";
+import { AddItem } from "./AddItem";
 import styles from "./Groceries.module.css";
-import { groceryList, type GroceryRow, recipePurchases } from "./groceryList";
+import {
+  groceryList,
+  type GroceryRow,
+  recipePurchases,
+  toggleRow,
+} from "./groceryList";
 import { useGroceries } from "./useGroceries";
 import { isRecipeItem, newItemId } from "../Plan/planApi";
 import { addDays, fromIsoDate, weekStartOf } from "../Plan/planDates";
@@ -22,54 +27,6 @@ import {
 import { useHydrated } from "../../hooks/useHydrated";
 
 const RECIPE_STALE_MS = 5 * 60 * 1000;
-const MAX_PASTED = 50;
-
-/** A pasted list is one item per line, without its bullets or check boxes. */
-const itemsIn = (text: string): string[] =>
-  text
-    .split(/\r?\n/)
-    .map((line) =>
-      line
-        .replace(/^\s*(?:[-*•◦▪☐☑✓]\s*)+(?:\[[ x]?\]\s*)?/i, "")
-        .trim()
-        .slice(0, MAX_ITEM_LENGTH),
-    )
-    .filter(Boolean)
-    .slice(0, MAX_PASTED);
-
-const AddItem = ({ onAdd }: { onAdd: (items: string[]) => void }) => {
-  const [text, setText] = useState("");
-  return (
-    <form
-      className={styles.add}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onAdd(itemsIn(text));
-        setText("");
-      }}
-    >
-      <PlusIcon size={18} aria-hidden="true" />
-      <input
-        className={styles.addInput}
-        aria-label="Add an item"
-        placeholder="Add an item"
-        autoComplete="off"
-        enterKeyHint="done"
-        maxLength={MAX_ITEM_LENGTH}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onPaste={(event) => {
-          const items = itemsIn(event.clipboardData.getData("text/plain"));
-          if (items.length > 1) {
-            event.preventDefault();
-            onAdd(items);
-          }
-        }}
-      />
-    </form>
-  );
-};
-
 const Row = ({
   row,
   onToggle,
@@ -168,6 +125,7 @@ export const Groceries = () => {
       ({ isPending, fetchStatus, isError }) =>
         isPending && !isError && fetchStatus !== "paused",
     );
+  const { change, data: state = NO_GROCERIES } = groceries;
   const planFailed = !isLoading && !plan.data;
   const sections = isLoading
     ? []
@@ -177,10 +135,9 @@ export const Groceries = () => {
           scale,
           text: textOf(recipeId) ?? "",
         })),
-        groceries.data ?? { ticks: [], extras: [] },
+        state,
         fromIsoDate(now).setHours(0, 0, 0, 0),
       );
-  const { change } = groceries;
 
   const retry = () => {
     for (const query of [plan, groceries, ...recipes]) {
@@ -234,12 +191,7 @@ export const Groceries = () => {
                 <Row
                   key={row.key}
                   row={row}
-                  onToggle={() =>
-                    change({
-                      type: row.done ? "untick" : "tick",
-                      items: row.items,
-                    })
-                  }
+                  onToggle={() => change(...toggleRow(row, state.pantry))}
                   onRemove={() =>
                     change(
                       ...row.typed.map((id) => ({

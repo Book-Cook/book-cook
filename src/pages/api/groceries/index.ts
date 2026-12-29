@@ -19,13 +19,14 @@ const KEEP_TYPED_MS = 2 * DAY_MS;
 
 const MAX_DOCS = 5000;
 
-/** One per tick and per typed item, so two devices never overwrite each other. */
+/** One per tick, typed item and pantry item, so two devices never overwrite each other. */
 type GroceryDoc = {
   /** Starts with the cook's id, which also makes it the index to read by. */
   _id: string;
   userId: string;
   text?: string;
-  entry: string;
+  /** The meal or typed item. For the pantry, the one it was bought for. */
+  entry?: string;
   food?: string;
   scale?: number;
   at: number;
@@ -39,6 +40,9 @@ const tickId = (userId: string, entry: string, food: string): string =>
 
 const typedId = (userId: string, id: string): string => `${userId}/typed/${id}`;
 
+const pantryId = (userId: string, food: string): string =>
+  `${userId}/pantry/${food}`;
+
 const docsOf = async (userId: string): Promise<GroceryDoc[]> =>
   (await groceries())
     // "0" is the character after "/".
@@ -49,12 +53,19 @@ const docsOf = async (userId: string): Promise<GroceryDoc[]> =>
 
 const stateOf = (docs: GroceryDoc[]): GroceryState => ({
   ticks: docs.flatMap(({ entry, food, scale, at }) =>
-    food !== undefined && scale !== undefined
+    entry !== undefined && food !== undefined && scale !== undefined
       ? [{ entry, food, scale, at }]
       : [],
   ),
-  extras: docs.flatMap(({ entry, text }) =>
-    text !== undefined ? [{ id: entry, text }] : [],
+  extras: docs.flatMap(({ entry, food, text }) =>
+    entry !== undefined && food === undefined && text !== undefined
+      ? [{ id: entry, text }]
+      : [],
+  ),
+  pantry: docs.flatMap(({ entry, food, text, at }) =>
+    food !== undefined && text !== undefined
+      ? [{ food, name: text, ...(entry && { from: entry }), at }]
+      : [],
   ),
 });
 
@@ -96,6 +107,25 @@ const writesFor = (
         remove(typedId(userId, op.id)),
         remove(tickId(userId, op.id, TYPED_FOOD)),
       ];
+    case "stock":
+      return op.items.map(({ food, name, from }) => {
+        const { updateOne } = upsert(pantryId(userId, food), {
+          food,
+          text: name,
+          at: now,
+        });
+        return {
+          updateOne: {
+            ...updateOne,
+            update: {
+              ...updateOne.update,
+              ...(from && { $setOnInsert: { entry: from } }),
+            },
+          },
+        };
+      });
+    case "use":
+      return op.foods.map((food) => remove(pantryId(userId, food)));
   }
 };
 
@@ -105,8 +135,8 @@ const withoutOld = async (
   now: number,
 ): Promise<GroceryDoc[]> => {
   const oldTicks = docs.filter(
-    ({ food, at }) =>
-      food !== undefined &&
+    ({ food, scale, at }) =>
+      scale !== undefined &&
       now - at > (food === TYPED_FOOD ? KEEP_TYPED_MS : KEEP_TICKS_MS),
   );
   if (oldTicks.length === 0) {
@@ -118,7 +148,7 @@ const withoutOld = async (
       .filter(
         (doc) =>
           oldTicks.includes(doc) ||
-          (doc.text !== undefined && bought.has(doc.entry)),
+          (doc.food === undefined && bought.has(doc.entry)),
       )
       .map(({ _id }) => _id),
   );

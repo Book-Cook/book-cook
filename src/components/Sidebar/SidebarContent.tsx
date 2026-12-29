@@ -26,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Groceries",
     icon: <SidebarIcon name="groceries" />,
   },
+  { href: "/pantry", label: "Pantry", icon: <SidebarIcon name="pantry" /> },
 ];
 
 const loadNewRecipeMenu = () =>

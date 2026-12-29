@@ -67,16 +67,22 @@ const plainText = (text: string): string =>
 const wordsOf = (text: string): string[] =>
   words(text).map(({ word }) => word.replace(/ie$/, "y"));
 
-type Index = { wordings: Map<string, Entry>; longest: number };
+type Index = {
+  wordings: Map<string, Entry>;
+  names: Map<string, Food>;
+  longest: number;
+};
 
 const buildIndex = (): Index => {
   const wordings = new Map<string, Entry>();
+  const names = new Map<string, Food>();
   let longest = 0;
   const add = (aisle: Aisle, list: string): void => {
     for (const line of list.trim().split("\n")) {
       const [name, rest] = line.split(":");
-      const [names, dried] = rest.split("=");
-      for (const wording of names.split(",")) {
+      names.set(wordsOf(plainText(name)).join(" "), { name, aisle });
+      const [spellings, dried] = rest.split("=");
+      for (const wording of spellings.split(",")) {
         const key = wordsOf(plainText(wording));
         longest = Math.max(longest, key.length);
         wordings.set(key.join(" "), {
@@ -92,7 +98,7 @@ const buildIndex = (): Index => {
     add(aisle as Aisle, list);
   }
   add("Produce", HERBS);
-  return { wordings, longest };
+  return { wordings, names, longest };
 };
 
 // Built on first use, so pages that never ask don't pay for it.
@@ -235,6 +241,13 @@ const afterAmount = (text: string): string => {
   const more = /^[^,(]{0,20}?(?:\bplus|\+) (?=[\d½¼¾⅓⅔⅛])/.exec(rest);
   return more ? afterAmount(rest.slice(more[0].length)) : rest;
 };
+
+/**
+ * The food with exactly this name. "Apricots" in a recipe may be dried ones,
+ * but on a shopping list they are what they say.
+ */
+export const foodNamed = (name: string): Food | undefined =>
+  getIndex().names.get(wordsOf(plainText(name)).join(" "));
 
 /**
  * The foods an ingredient line asks for: usually one, two for "salt and

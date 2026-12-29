@@ -5,7 +5,13 @@ import {
   readRecipeText,
   totalToBuy,
 } from "src/recipeReader";
-import { type GroceryState, TYPED_FOOD } from "src/utils/groceryOps";
+import {
+  type GroceryOp,
+  type GroceryState,
+  MAX_ITEM_LENGTH,
+  type PantryItem,
+  TYPED_FOOD,
+} from "src/utils/groceryOps";
 
 export type PlannedMeal = { entry: string; scale: number; text: string };
 
@@ -18,12 +24,18 @@ export type GroceryRow = {
   items: { entry: string; food: string; scale: number }[];
   /** The typed items in it. */
   typed: string[];
+  /** Goes in the pantry once bought; typed "paper towels" don't. */
+  isFood: boolean;
+  /** There is some at home, though maybe not enough. */
+  atHome: boolean;
 };
 
 export type GrocerySection = { aisle: string; rows: GroceryRow[] };
 
+export const AT_HOME = "Check at home";
+
 /** The order of a walk through the shop. Tap water and ice aren't bought. */
-const AISLES: Purchase["aisle"][] = [
+export const AISLES: Purchase["aisle"][] = [
   "Produce",
   "Bakery",
   "Meat & fish",
@@ -62,7 +74,14 @@ type Need = {
   typed: boolean;
 };
 
-const rowOf = (key: string, needs: Need[], ticks: Map<string, number>) => {
+const isTyped = ({ typed }: Need): boolean => typed;
+
+const rowOf = (
+  key: string,
+  needs: Need[],
+  ticks: Map<string, number>,
+  pantry: Set<string>,
+): GroceryRow => {
   const left = needs
     .map((need) => ({
       ...need,
@@ -89,7 +108,15 @@ const rowOf = (key: string, needs: Need[], ticks: Map<string, number>) => {
         needs.map(({ entry, food, scale }) => [entry, { entry, food, scale }]),
       ).values(),
     ],
-    typed: needs.filter(({ typed }) => typed).map(({ entry }) => entry),
+    typed: needs.filter(isTyped).map(({ entry }) => entry),
+    isFood: !needs.every(isTyped) || needs[0].purchase.aisle !== "Other",
+    // What was typed in, or bought for only some of these meals, is wanted
+    // whatever is at home.
+    atHome:
+      pantry.has(key) &&
+      !needs.some(
+        ({ entry, food, typed }) => typed || ticks.has(`${entry}/${food}`),
+      ),
   };
 };
 
@@ -99,7 +126,7 @@ const rowOf = (key: string, needs: Need[], ticks: Map<string, number>) => {
  */
 export const groceryList = (
   meals: PlannedMeal[],
-  { ticks, extras }: GroceryState,
+  { ticks, extras, pantry }: GroceryState,
   today: number,
 ): GrocerySection[] => {
   const over = new Set(
@@ -142,7 +169,8 @@ export const groceryList = (
   const aisleOf = ({ purchase, typed }: Need): Purchase["aisle"] =>
     // Someone who types "ice" does want to buy it.
     purchase.aisle === "Tap" && typed ? "Other" : purchase.aisle;
-  return AISLES.map((aisle) => ({
+  const home = new Set(pantry.map(({ food }) => food));
+  const sections = AISLES.map((aisle) => ({
     aisle,
     rows: [...byFood]
       .map(([key, same]) => ({
@@ -150,7 +178,51 @@ export const groceryList = (
         same: same.filter((need) => aisleOf(need) !== "Tap"),
       }))
       .filter(({ same }) => same.length > 0 && aisleOf(same[0]) === aisle)
-      .map(({ key, same }) => rowOf(key, same, scales))
+      .map(({ key, same }) => rowOf(key, same, scales, home))
       .sort((a, b) => a.name.localeCompare(b.name)),
-  })).filter(({ rows }) => rows.length > 0);
+  }));
+  return [
+    ...sections.map(({ aisle, rows }) => ({
+      aisle,
+      rows: rows.filter(({ atHome }) => !atHome),
+    })),
+    {
+      aisle: AT_HOME,
+      rows: sections.flatMap(({ rows }) => rows.filter(({ atHome }) => atHome)),
+    },
+  ].filter(({ rows }) => rows.length > 0);
+};
+
+/** Buying puts a food in the pantry; taking that back takes it out again. */
+export const toggleRow = (
+  { key, name, done, items, isFood }: GroceryRow,
+  pantry: PantryItem[],
+): GroceryOp[] => {
+  if (!done) {
+    return [
+      { type: "tick", items },
+      ...(isFood
+        ? [
+            {
+              type: "stock" as const,
+              items: [
+                {
+                  food: key,
+                  name: name.slice(0, MAX_ITEM_LENGTH),
+                  from: items[0].entry,
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+  }
+  const boughtHere = pantry.some(
+    ({ food, from }) =>
+      food === key && items.some(({ entry }) => entry === from),
+  );
+  return [
+    { type: "untick", items },
+    ...(boughtHere ? [{ type: "use" as const, foods: [key] }] : []),
+  ];
 };
