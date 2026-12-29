@@ -1,5 +1,5 @@
 import type { Aisle } from "./foodList";
-import { foodsIn } from "./foods";
+import { foodNamed, foodsIn } from "./foods";
 import { formatAmount, PLURALS, readQuantity, splitAmount } from "./quantity";
 import { words } from "./words";
 
@@ -210,13 +210,21 @@ const nameIn = (rest: string, isList: boolean): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** A whole paragraph may be written as an ingredient. */
+const MAX_KEY = 150;
+
 const asWritten = (line: string): Purchase => {
   const { amounts, rest } = readLine(line);
   const name = capitalised(nameIn(rest, amounts.length === 0) || line.trim());
   const key = words(name)
     .map(({ word }) => word)
     .join(" ");
-  return { key: `other:${key || name}`, name, aisle: "Other", amounts };
+  return {
+    key: `other:${key || name}`.slice(0, MAX_KEY),
+    name,
+    aisle: "Other",
+    amounts,
+  };
 };
 
 /**
@@ -246,9 +254,9 @@ export const purchasesIn = (line: string): Purchase[] => {
 export const purchaseTyped = (text: string): Purchase => {
   const written = asWritten(text);
   const foods = foodsIn(text);
-  return foods.length === 1
-    ? { ...written, key: foods[0].name, aisle: foods[0].aisle }
-    : written;
+  const food =
+    foodNamed(written.name) ?? (foods.length === 1 ? foods[0] : undefined);
+  return food ? { ...written, key: food.name, aisle: food.aisle } : written;
 };
 
 const isRound = (value: number): boolean =>

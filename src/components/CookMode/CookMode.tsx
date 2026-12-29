@@ -21,6 +21,7 @@ import {
 } from "./timers";
 import { signatureOf, useCookSession } from "./useCookSession";
 import type { CookTimer } from "./useCookSession";
+import { UsedUp } from "./UsedUp";
 import { useWakeLock } from "./useWakeLock";
 import { formatScale, ScaleControl } from "../ScaleControl/ScaleControl";
 
@@ -517,6 +518,7 @@ export const CookMode = ({
                       {emoji}
                     </span>
                     <p className={styles.doneTitle}>Enjoy your meal</p>
+                    <UsedUp markdown={markdown} />
                     {recipe.notes.map((note) => (
                       <section key={note.heading} className={styles.note}>
                         <h2 className={styles.sectionLabel}>{note.heading}</h2>

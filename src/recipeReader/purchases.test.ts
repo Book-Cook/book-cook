@@ -37,4 +37,5 @@ it("keeps what someone typed, in the aisle it belongs to", () => {
     key: "Eggs",
     aisle: "Dairy & eggs",
   });
+  expect(purchaseTyped("3 apricots").key).toBe("Apricots");
 });

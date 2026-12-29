@@ -24,7 +24,7 @@
 
 <!-- Sample covers: Pexels photos 1279330, 1640777, 376464, 2097090, 17302314, 8081573. -->
 
-Paste a recipe link or write your own in Markdown. Choose **Add to plan** to set the day and batch size. **Groceries** adds up what the week needs, and works without a signal.
+Paste a recipe link or write your own in Markdown. Choose **Add to plan** to set the day and batch size. **Groceries** adds up what the week needs, and works without a signal. What you tick off goes into your **Pantry**; when you finish cooking, tap what ran out.
 
 **Start cooking** shows the ingredients for each step, already scaled. Tap a duration like **5 minutes** to start a timer.
 

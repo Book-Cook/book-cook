@@ -26,7 +26,7 @@ describe("SidebarContent", () => {
     push.mockClear();
   });
 
-  it("renders New recipe, Recipes, Plan and Groceries", () => {
+  it("renders New recipe, Recipes, Plan, Groceries and Pantry", () => {
     renderContent("/recipes");
 
     expect(
@@ -37,7 +37,7 @@ describe("SidebarContent", () => {
       "page",
     );
     expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(4);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
   });
 
   it("navigates from the nav items", () => {

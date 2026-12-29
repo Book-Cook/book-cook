@@ -19,6 +19,7 @@ const PAGE_SHELLS = [
   RECIPE_SHELL,
   "/plan",
   "/groceries",
+  "/pantry",
   "/import",
   "/newRecipe",
   "/settings",

@@ -56,14 +56,15 @@ git checkout -- yarn.lock   # the install rewrites it; do not commit that
 │   │   ├── _app.tsx
 │   │   ├── _document.tsx
 │   │   ├── api/            # API routes
-│   │   ├── collections.tsx
 │   │   ├── groceries.tsx
+│   │   ├── pantry.tsx
 │   │   ├── recipes/
 │   │   └── settings.tsx
 │   ├── components/         # UI components
 │   │   ├── Animation/
 │   │   ├── Editor/
 │   │   ├── Groceries/      # The shopping list, always worked out from the plan
+│   │   ├── Pantry/         # What is at home; saved and synced with Groceries
 │   │   ├── Plan/
 │   │   ├── RecipeCard/
 │   │   ├── RecipePage/
