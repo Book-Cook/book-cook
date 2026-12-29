@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getDb } from "src/utils/db";
 import { isBlankRecipe } from "src/utils/isBlankRecipe";
+import { MAX_EMOJI_LENGTH, withDishEmoji } from "src/utils/recipeEmoji";
 import { authOptions } from "../auth/[...nextauth]";
 
 const getQuerySchema = z.object({
@@ -154,7 +155,7 @@ const handleGetRequest = async (
     // just-deleted recipe, and s-maxage let a CDN share one user's list.
     res.setHeader("Cache-Control", "private, no-cache");
     res.status(200).json({
-      recipes,
+      recipes: recipes.map(withDishEmoji),
       totalCount,
       hasMore: offsetNum + limitNum < totalCount,
     });
@@ -191,7 +192,10 @@ const handlePostRequest = async (
         ? tags.filter((t) => typeof t === "string")
         : [],
       createdAt: new Date(),
-      emoji: typeof emoji === "string" && emoji ? emoji.slice(0, 10) : "🍽️",
+      emoji:
+        typeof emoji === "string" && emoji
+          ? emoji.slice(0, MAX_EMOJI_LENGTH)
+          : "🍽️",
       imageURL: "",
     };
 

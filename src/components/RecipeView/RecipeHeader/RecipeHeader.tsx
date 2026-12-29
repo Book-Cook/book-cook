@@ -10,7 +10,6 @@ import {
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 import { RecipeEmoji } from "./RecipeEmoji";
-import { dishEmoji } from "./RecipeEmoji/dishEmoji";
 import styles from "./RecipeHeader.module.css";
 import type { RecipeHeaderProps } from "./RecipeHeader.types";
 import { RecipePropertyRow } from "./RecipePropertyRow";
@@ -18,11 +17,13 @@ import { RecipeStats } from "./RecipeStats";
 import { RecipeTags } from "./RecipeTags";
 
 import { formatDate } from "../../../utils/formatDate";
+import {
+  asPicked,
+  DEFAULT_EMOJI,
+  dishEmoji,
+  isDefaultEmoji,
+} from "../../../utils/recipeEmoji";
 import { Button } from "../../Button";
-
-const DEFAULT_EMOJI = "🍲";
-/** Given by the app, not chosen: the second is the API's own default. */
-const DEFAULT_EMOJIS = [DEFAULT_EMOJI, "🍽️"];
 
 const isUntitled = (title: string): boolean =>
   /^(?:untitled(?: recipe)?)?$/i.test(title.trim());
@@ -77,45 +78,45 @@ export const RecipeHeader = ({
     setEmoji(next);
     onEmojiChange(next);
   };
+  const shownEmoji = useRef(emoji);
+  // Follows the title until the cook picks one.
+  const isEmojiPicked = useRef(
+    !isDefaultEmoji(emoji) && emoji !== dishEmoji(recipe.title),
+  );
+  const titleChanged = (next: string): void => {
+    onTitleChange(next);
+    const suited = dishEmoji(next) ?? DEFAULT_EMOJI;
+    if (!isEmojiPicked.current && suited !== shownEmoji.current) {
+      shownEmoji.current = suited;
+      changeEmoji(suited);
+    }
+  };
   const changeTitle = (next: string): void => {
     if (titleRef.current) {
       titleRef.current.textContent = next;
     }
-    onTitleChange(next);
+    titleChanged(next);
   };
-  const currentEmoji = useRef(emoji);
-  currentEmoji.current = emoji;
 
   useImperativeHandle(ref, () => ({
     takeRecipeName: (name) => {
       const title = titleRef.current?.textContent?.trim() ?? "";
-      const previousEmoji = currentEmoji.current;
       const fillsTitle = isUntitled(title);
-      const picked = DEFAULT_EMOJIS.includes(previousEmoji)
-        ? dishEmoji(fillsTitle ? name : title)
-        : undefined;
       if (fillsTitle) {
         changeTitle(name);
-      }
-      if (picked) {
-        changeEmoji(picked);
       }
       // The paste scrolls to its own text; show what it filled in up here.
       requestAnimationFrame(() =>
         titleRef.current?.scrollIntoView({ block: "center" }),
       );
-      // Whatever the cook has changed since is theirs and stays.
-      const release = (): void => {
-        if (fillsTitle && titleRef.current?.textContent === name) {
-          changeTitle(title);
-        }
-        if (picked && currentEmoji.current === picked) {
-          changeEmoji(previousEmoji);
-        }
-      };
       return {
         isTitle: fillsTitle || title.toLowerCase() === name.toLowerCase(),
-        release,
+        // Whatever the cook has changed since is theirs and stays.
+        release: () => {
+          if (fillsTitle && titleRef.current?.textContent === name) {
+            changeTitle(title);
+          }
+        },
       };
     },
   }));
@@ -134,7 +135,10 @@ export const RecipeHeader = ({
           <RecipeEmoji
             emoji={emoji}
             getTitle={() => titleRef.current?.textContent ?? ""}
-            onEmojiChange={changeEmoji}
+            onEmojiChange={(next) => {
+              isEmojiPicked.current = true;
+              changeEmoji(asPicked(next));
+            }}
           />
         )}
         <h1
@@ -145,7 +149,7 @@ export const RecipeHeader = ({
           spellCheck
           aria-label="Recipe title"
           onInput={(event) =>
-            onTitleChange(event.currentTarget.textContent ?? "")
+            titleChanged(event.currentTarget.textContent ?? "")
           }
           onPaste={(event) => {
             const { clipboardData, currentTarget } = event;

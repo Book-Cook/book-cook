@@ -10,6 +10,7 @@ import {
 } from "src/server/mealPlan";
 import { getDb } from "src/utils/db";
 import { applyPlanOp, datesOf } from "src/utils/mealPlanOps";
+import { withDishEmoji } from "src/utils/recipeEmoji";
 import { authOptions } from "../auth/[...nextauth]";
 
 const ALLOWED_METHODS = ["GET", "POST"];
@@ -52,7 +53,9 @@ const recipeSummaries = async (
     .project({ title: 1, emoji: 1, imageURL: 1 })
     .toArray();
   return new Map(
-    recipes.map(({ _id, ...recipe }) => [String(_id), recipe] as const),
+    recipes.map(
+      ({ _id, ...recipe }) => [String(_id), withDishEmoji(recipe)] as const,
+    ),
   );
 };
 
