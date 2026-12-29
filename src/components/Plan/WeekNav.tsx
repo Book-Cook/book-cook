@@ -6,31 +6,28 @@ import {
 import { useRouter } from "next/router";
 
 import styles from "./Plan.module.css";
-import {
-  addDays,
-  formatWeek,
-  isIsoDate,
-  today,
-  weekStartOf,
-} from "./planDates";
+import { addDays, formatWeek, isIsoDate, weekStartOf } from "./planDates";
+import { useToday } from "./useToday";
 
 import { useHydrated } from "../../hooks/useHydrated";
 
 /** The Monday of the week in the address, or of this week. */
 export const useWeek = (): string => {
   const { week } = useRouter().query;
-  return weekStartOf(isIsoDate(week) ? week : today());
+  const now = useToday();
+  return weekStartOf(isIsoDate(week) ? week : now);
 };
 
 type WeekNavProps = {
   week: string;
-  /** Stops at this week, where the past is of no use. */
+  /** Starts today, where the past is of no use. */
   futureOnly?: boolean;
 };
 
 export const WeekNav = ({ week, futureOnly = false }: WeekNavProps) => {
   const router = useRouter();
-  const thisWeek = weekStartOf(today());
+  const now = useToday();
+  const thisWeek = weekStartOf(now);
   // The page's HTML is made at build time, so its dates belong to that week.
   const hydrated = useHydrated();
 
@@ -58,7 +55,7 @@ export const WeekNav = ({ week, futureOnly = false }: WeekNavProps) => {
       <span className={styles.weekLabel} aria-live="polite">
         {hydrated &&
           (week === thisWeek ? (
-            formatWeek(week)
+            formatWeek(futureOnly ? now : week, addDays(week, 6))
           ) : (
             <button
               type="button"

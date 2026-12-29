@@ -9,8 +9,9 @@ import styles from "./Groceries.module.css";
 import { groceryList, type GroceryRow, recipePurchases } from "./groceryList";
 import { useGroceries } from "./useGroceries";
 import { isRecipeItem, newItemId } from "../Plan/planApi";
-import { addDays, fromIsoDate, today, weekStartOf } from "../Plan/planDates";
+import { addDays, fromIsoDate, weekStartOf } from "../Plan/planDates";
 import { usePlanRange } from "../Plan/usePlan";
+import { useToday } from "../Plan/useToday";
 import { useWeek, WeekNav } from "../Plan/WeekNav";
 import { PageTitle } from "../Typography";
 
@@ -110,7 +111,7 @@ export const Groceries = () => {
   const queryClient = useQueryClient();
   const hydrated = useHydrated();
   const signedIn = useSession().status !== "unauthenticated";
-  const now = today();
+  const now = useToday();
   const thisWeek = weekStartOf(now);
   const asked = useWeek();
   const week = asked < thisWeek ? thisWeek : asked;

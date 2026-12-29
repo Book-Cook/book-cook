@@ -7,11 +7,12 @@ import { flushSync } from "react-dom";
 
 import styles from "./Plan.module.css";
 import { isRecipeItem, type PlanItem } from "./planApi";
-import { formatDay, today, weekOf, weekStartOf } from "./planDates";
+import { formatDay, weekOf, weekStartOf } from "./planDates";
 import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
 import { PlanThumb } from "./PlanThumb";
 import { prefetchAround, usePlanChange, usePlanRange } from "./usePlan";
 import { usePlanReorder } from "./usePlanReorder";
+import { useToday } from "./useToday";
 import { useWeek, WeekNav } from "./WeekNav";
 import { EarlySlot } from "../EarlySlot";
 import { formatScale } from "../ScaleControl/ScaleControl";
@@ -186,7 +187,7 @@ const Entry = ({
 /** A week of meals, Monday first, one list per day. */
 export const PlanWeek = () => {
   const queryClient = useQueryClient();
-  const now = today();
+  const now = useToday();
   const thisWeek = weekStartOf(now);
   const week = useWeek();
   const days = weekOf(week);
