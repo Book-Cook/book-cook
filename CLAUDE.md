@@ -57,9 +57,7 @@ git checkout -- yarn.lock   # the install rewrites it; do not commit that
 │   │   ├── _document.tsx
 │   │   ├── api/            # API routes
 │   │   ├── collections.tsx
-│   │   ├── discover.tsx
-│   │   ├── meal-plan.tsx
-│   │   ├── pantry.tsx
+│   │   ├── groceries.tsx
 │   │   ├── recipes/
 │   │   └── settings.tsx
 │   ├── components/         # UI components

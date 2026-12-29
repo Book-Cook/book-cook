@@ -19,7 +19,6 @@ const PAGE_SHELLS = [
   RECIPE_SHELL,
   "/plan",
   "/groceries",
-  "/discover",
   "/import",
   "/newRecipe",
   "/settings",
@@ -192,6 +191,7 @@ const nextConfig = {
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   redirects: async () => [
     { source: "/meal-plan", destination: "/plan", permanent: true },
+    { source: "/discover", destination: "/recipes", permanent: true },
   ],
 
   webpack: (config, options) => {

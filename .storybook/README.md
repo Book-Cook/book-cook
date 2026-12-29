@@ -42,16 +42,6 @@ export const MyStory = {
 };
 ```
 
-## Example Stories
-
-The `Discover.stories.tsx` demonstrates all capabilities:
-
-- **Default**: Standard mock data
-- **Empty State**: No recipes to display
-- **Loading State**: Shows skeleton loading with 2s delay
-- **Error State**: API failures handled gracefully
-- **Custom Scenarios**: Specific data combinations
-
 ## Benefits
 
 ✅ **Simple**: No service workers or complex setup  

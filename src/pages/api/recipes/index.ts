@@ -69,7 +69,7 @@ const handleGetRequest = async (
 
     // 2. Define visibility conditions.
     // My Recipes shows only recipes the user owns or that have been
-    // explicitly shared with them — public recipes belong on the Discover page.
+    // explicitly shared with them.
     const visibilityConditions: VisibilityCondition[] = [];
 
     if (session?.user?.id) {
