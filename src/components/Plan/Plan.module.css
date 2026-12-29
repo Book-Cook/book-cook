@@ -19,6 +19,11 @@
   margin: 0;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+}
+
 /* The arrows' icons, not their tap areas, line up with the page edge. */
 .weekNav {
   margin-right: calc(-1 * var(--space-3));
@@ -63,6 +68,11 @@
   color: var(--ui-TextLabel);
 }
 
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* Away from this week, the dates are the way back. */
 .weekReset {
   display: inline-flex;
@@ -88,7 +98,7 @@
 }
 
 @media (hover: hover) {
-  .iconButton:hover,
+  .iconButton:not(:disabled):hover,
   .addButton:hover,
   .pickRow:hover,
   .quickNote:hover,
