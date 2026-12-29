@@ -21,6 +21,11 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { href: "/recipes", label: "Recipes", icon: <SidebarIcon name="recipes" /> },
   { href: "/plan", label: "Plan", icon: <SidebarIcon name="plan" /> },
+  {
+    href: "/groceries",
+    label: "Groceries",
+    icon: <SidebarIcon name="groceries" />,
+  },
 ];
 
 const loadNewRecipeMenu = () =>

@@ -65,7 +65,8 @@ git checkout -- yarn.lock   # the install rewrites it; do not commit that
 │   ├── components/         # UI components
 │   │   ├── Animation/
 │   │   ├── Editor/
-│   │   ├── MealPlan/
+│   │   ├── Groceries/      # The shopping list, always worked out from the plan
+│   │   ├── Plan/
 │   │   ├── RecipeCard/
 │   │   ├── RecipePage/
 │   │   └── ...

@@ -107,7 +107,7 @@ export const formatAmount = (value: number, asFraction: boolean): string => {
 };
 
 // Units that read wrongly once an amount crosses one: "2 cup", "½ cups".
-const PLURALS: Record<string, string> = {
+export const PLURALS: Record<string, string> = {
   gram: "grams",
   litre: "litres",
   liter: "liters",

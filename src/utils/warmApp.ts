@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { NextRouter } from "next/router";
 
 import { recipeTextsQueryOptions } from "../clientToServer/fetch/recipeTexts";
+import { sendGroceries } from "../components/Groceries/useGroceries";
 import { planQueryOptions } from "../components/Plan/planApi";
 import { addDays, today, weekStartOf } from "../components/Plan/planDates";
 
@@ -25,8 +26,11 @@ export const warmApp = async (
     // the editor download.
     router.prefetch("/recipes/new"),
     router.prefetch("/plan"),
+    router.prefetch("/groceries"),
     router.prefetch("/recipes"),
     queryClient.prefetchQuery(planQueryOptions(week, addDays(week, 6))),
+    // Ticked off in a shop without signal, last time.
+    sendGroceries(queryClient),
   ]);
   // Last, as it is the largest. Refreshed once per app open.
   await queryClient.prefetchQuery(recipeTextsQueryOptions);

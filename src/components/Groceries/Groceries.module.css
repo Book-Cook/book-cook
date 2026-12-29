@@ -1,0 +1,207 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header > :first-child {
+  margin: 0;
+}
+
+/* Lines up with the rows: the plus sits above the check circles. */
+.add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 48px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--ui-Surface);
+  color: var(--ui-TextLabel);
+}
+
+.add:focus-within {
+  outline: 2px solid var(--focus-Ring);
+}
+
+/* Below 16px iOS zooms the page in on focus. */
+.addInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: max(16px, var(--type-size-md));
+}
+
+.addInput::placeholder {
+  color: var(--ui-TextCaption);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.aisle {
+  margin: 0 0 var(--space-1);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+}
+
+.rows {
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: var(--type-size-md);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.row:active {
+  background: var(--ui-ControlHover);
+}
+
+.check {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--ui-ControlBorderHover);
+  border-radius: var(--radius-pill);
+  color: var(--brand-OnPrimary);
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  flex-shrink: 0;
+  max-width: 45%;
+  color: var(--ui-TextSecondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.row[aria-checked="true"] .check {
+  border-color: var(--success-Primary);
+  background: var(--success-Primary);
+}
+
+.row[aria-checked="true"] .name,
+.row[aria-checked="true"] .amount {
+  color: var(--ui-TextCaption);
+}
+
+.row[aria-checked="true"] .name {
+  text-decoration: line-through;
+}
+
+.remove {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-TextCaption);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+}
+
+.link {
+  color: var(--ui-TextPrimary);
+  text-underline-offset: 3px;
+}
+
+.retry {
+  flex-shrink: 0;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ui-ControlBorder);
+  border-radius: var(--radius-md);
+  background: var(--ui-Canvas);
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .row:hover,
+  .remove:hover {
+    background: var(--ui-ControlHover);
+  }
+
+  .retry:hover {
+    border-color: var(--ui-ControlBorderHover);
+  }
+}
+
+.row:focus-visible,
+.remove:focus-visible,
+.retry:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
+}

@@ -66,7 +66,12 @@ export default async function handler(
           .deleteMany({ owner: session?.user?.id }, { session: mongoSession });
 
         // `collections` and `savedRecipes` hold data from retired features.
-        for (const name of ["mealPlans", "collections", "savedRecipes"]) {
+        for (const name of [
+          "mealPlans",
+          "groceries",
+          "collections",
+          "savedRecipes",
+        ]) {
           await db
             .collection(name)
             .deleteMany({ userId: session.user.id }, { session: mongoSession });

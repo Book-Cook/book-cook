@@ -1,0 +1,105 @@
+import {
+  type QueryClient,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import { fetchJson } from "src/utils";
+import { HttpError } from "src/utils/fetchJson";
+import {
+  applyGroceryOp,
+  type GroceryOp,
+  type GroceryState,
+  MAX_OPS,
+} from "src/utils/groceryOps";
+
+/**
+ * Changes wait in the cache, which is kept on the device, until the server has
+ * them. Shops often have no signal, so ticking must not depend on one.
+ */
+type SavedGroceries = GroceryState & { unsent: GroceryOp[] };
+
+const KEY = ["groceries"] as const;
+const URL = "/api/groceries";
+
+const RETRY_MS = 15 * 1000;
+
+const EMPTY: SavedGroceries = { ticks: [], extras: [], unsent: [] };
+
+const saved = (queryClient: QueryClient): SavedGroceries =>
+  queryClient.getQueryData<SavedGroceries>(KEY) ?? EMPTY;
+
+const send = (ops: GroceryOp[]): Promise<GroceryState> =>
+  fetchJson<GroceryState>(URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ops }),
+    keepalive: true,
+  });
+
+/** Sends what is waiting, and brings back the list as the server has it. */
+const exchange = async (queryClient: QueryClient): Promise<SavedGroceries> => {
+  const ops = saved(queryClient).unsent.slice(0, MAX_OPS);
+  let state: GroceryState;
+  try {
+    state =
+      ops.length > 0 ? await send(ops) : await fetchJson<GroceryState>(URL);
+  } catch (error) {
+    if (!(error instanceof HttpError && error.status === 400)) {
+      throw error;
+    }
+    // Refused for good; sending it again would block every later change.
+    state = await fetchJson<GroceryState>(URL);
+  }
+  // Only added to at the end, so the rest was made while this was under way.
+  const unsent = saved(queryClient).unsent.slice(ops.length);
+  const now = Date.now();
+  return {
+    ...unsent.reduce((next, op) => applyGroceryOp(next, op, now), state),
+    unsent,
+  };
+};
+
+const groceriesQueryOptions = (queryClient: QueryClient) =>
+  queryOptions({
+    queryKey: KEY,
+    queryFn: () => exchange(queryClient),
+    staleTime: 0,
+  });
+
+/** Sends every waiting change. Without a connection they stay on the device. */
+export const sendGroceries = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  try {
+    while (saved(queryClient).unsent.length > 0) {
+      await queryClient.fetchQuery(groceriesQueryOptions(queryClient));
+    }
+  } catch {
+    // The page tries again by itself.
+  }
+};
+
+export const useGroceries = (enabled: boolean) => {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...groceriesQueryOptions(queryClient),
+    enabled,
+    refetchOnWindowFocus: true,
+    refetchInterval: ({ state }) =>
+      state.data && state.data.unsent.length > 0 ? RETRY_MS : false,
+  });
+  const change = (...ops: GroceryOp[]): void => {
+    const now = Date.now();
+    queryClient.setQueryData<SavedGroceries>(KEY, (old = EMPTY) => ({
+      ...ops.reduce<GroceryState>(
+        (state, op) => applyGroceryOp(state, op, now),
+        old,
+      ),
+      unsent: [...old.unsent, ...ops],
+    }));
+    void sendGroceries(queryClient);
+  };
+  return { ...query, change };
+};

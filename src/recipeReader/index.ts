@@ -4,6 +4,8 @@
  */
 export { foodsIn } from "./foods";
 export type { Food } from "./foods";
+export { purchasesIn, purchaseTyped, totalToBuy } from "./purchases";
+export type { Purchase } from "./purchases";
 export { ingredientAt } from "./quantity";
 export { partAt, readRecipeText } from "./readRecipeText";
 export { tidyRecipeText } from "./tidyRecipeText";

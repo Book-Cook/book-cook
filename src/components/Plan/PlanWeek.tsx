@@ -1,32 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  ArrowUUpLeftIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  DotsThreeIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { BasketIcon, DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 import { flushSync } from "react-dom";
 
 import styles from "./Plan.module.css";
 import { isRecipeItem, type PlanItem } from "./planApi";
-import {
-  addDays,
-  formatDay,
-  formatWeek,
-  isIsoDate,
-  today,
-  weekOf,
-  weekStartOf,
-} from "./planDates";
+import { formatDay, today, weekOf, weekStartOf } from "./planDates";
 import { PLAN_SNAPSHOT_KEY } from "./planSnapshot";
 import { PlanThumb } from "./PlanThumb";
 import { prefetchAround, usePlanChange, usePlanRange } from "./usePlan";
 import { usePlanReorder } from "./usePlanReorder";
+import { useWeek, WeekNav } from "./WeekNav";
 import { EarlySlot } from "../EarlySlot";
 import { formatScale } from "../ScaleControl/ScaleControl";
 import { PageTitle } from "../Typography";
@@ -199,13 +185,10 @@ const Entry = ({
 
 /** A week of meals, Monday first, one list per day. */
 export const PlanWeek = () => {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const now = today();
   const thisWeek = weekStartOf(now);
-  const week = isIsoDate(router.query.week)
-    ? weekStartOf(router.query.week)
-    : thisWeek;
+  const week = useWeek();
   const days = weekOf(week);
   const end = days[6];
   // Starts alongside the session check; waiting for it doubled the delay.
@@ -262,53 +245,20 @@ export const PlanWeek = () => {
     }
   }, [queryClient, signedIn, isPending, week]);
 
-  const goTo = (start: string) =>
-    void router.replace(
-      {
-        pathname: router.pathname,
-        query: start === thisWeek ? {} : { week: start },
-      },
-      undefined,
-      { shallow: true, scroll: false },
-    );
-
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <PageTitle>Plan</PageTitle>
-        <div className={styles.weekNav}>
-          <button
-            type="button"
+        <div className={styles.headerActions}>
+          <Link
             className={styles.iconButton}
-            aria-label="Previous week"
-            onClick={() => goTo(addDays(week, -7))}
+            href={week > thisWeek ? `/groceries?week=${week}` : "/groceries"}
+            aria-label="Groceries"
+            title="Groceries"
           >
-            <CaretLeftIcon size={18} />
-          </button>
-          <span className={styles.weekLabel} aria-live="polite">
-            {hydrated &&
-              (week === thisWeek ? (
-                formatWeek(week)
-              ) : (
-                <button
-                  type="button"
-                  className={styles.weekReset}
-                  title="Back to this week"
-                  onClick={() => goTo(thisWeek)}
-                >
-                  <ArrowUUpLeftIcon size={14} aria-hidden="true" />
-                  {formatWeek(week)}
-                </button>
-              ))}
-          </span>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="Next week"
-            onClick={() => goTo(addDays(week, 7))}
-          >
-            <CaretRightIcon size={18} />
-          </button>
+            <BasketIcon size={18} />
+          </Link>
+          <WeekNav week={week} />
         </div>
       </header>
 
