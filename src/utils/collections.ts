@@ -39,7 +39,7 @@ export const collectionsOf = (recipes: Tagged[]): Collection[] => {
       const found = byName.get(name);
       if (found) {
         found.count += 1;
-        if (!found.imageURL) {
+        if (imageURL && !found.imageURL) {
           found.imageURL = imageURL;
         }
       } else {

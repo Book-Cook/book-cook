@@ -41,14 +41,17 @@ const changeCollection = async (
   if (from !== undefined && from !== name) {
     // Added before the old name goes, so stopping halfway loses nothing.
     await recipes.updateMany(
-      { owner, tags: from },
+      { owner, tags: { $eq: from } },
       { $addToSet: { tags: name } },
     );
-    await recipes.updateMany({ owner, tags: from }, { $pull: { tags: from } });
+    await recipes.updateMany(
+      { owner, tags: { $eq: from } },
+      { $pull: { tags: from } },
+    );
   }
   if (remove.length > 0) {
     await recipes.updateMany(
-      { owner, _id: { $in: remove }, tags: name },
+      { owner, _id: { $in: remove }, tags: { $eq: name } },
       { $pull: { tags: name } },
     );
   }
