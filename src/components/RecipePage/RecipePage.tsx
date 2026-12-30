@@ -14,6 +14,7 @@ import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
+import { useCollections } from "../../clientToServer/fetch/collections";
 import {
   recipeQueryOptions,
   removeRecipeText,
@@ -123,10 +124,9 @@ function RecipeDocument({
       setSavedId(recipeId);
       onCreated(recipeId);
     }
-    void queryClient.invalidateQueries({
-      queryKey: ["recipes"],
-      refetchType: "none",
-    });
+    for (const queryKey of [["recipes"], ["collections"]]) {
+      void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+    }
     void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
   };
 
@@ -221,6 +221,11 @@ function RecipeDocument({
     },
     [schedule],
   );
+  const collections = useCollections();
+  const collectionNames = useMemo(
+    () => collections?.map(({ name }) => name),
+    [collections],
+  );
   const onTagsChange = useCallback(
     (next: string[]) => {
       fields.current.tags = next;
@@ -241,7 +246,7 @@ function RecipeDocument({
     onSuccess: (_result, recipeId) => {
       removeRecipeText(queryClient, recipeId);
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      void queryClient.invalidateQueries({ queryKey: ["allTags"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
       void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
       void router.replace("/recipes");
     },
@@ -273,6 +278,7 @@ function RecipeDocument({
         onTitleChange={onTitleChange}
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
+        collections={collectionNames}
       />
       {cooking && savedId && CookMode && (
         <CookMode

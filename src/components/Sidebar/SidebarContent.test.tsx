@@ -8,6 +8,9 @@ jest.mock("next/router", () => ({
   useRouter: () => ({ push }),
 }));
 
+// It reads the pantry, which these tests have none of.
+jest.mock("../Pantry/PantryDue", () => ({ PantryDue: () => null }));
+
 const renderContent = (currentPath = "/") => {
   const onNewRecipe = jest.fn();
   const onImportRecipe = jest.fn();
@@ -26,13 +29,13 @@ describe("SidebarContent", () => {
     push.mockClear();
   });
 
-  it("renders New recipe, Recipes, Plan, Groceries and Pantry", () => {
+  it("renders New recipe, Home, Plan, Groceries and Pantry", () => {
     renderContent("/recipes");
 
     expect(
       screen.getByRole("button", { name: "New recipe" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Recipes" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -42,7 +45,7 @@ describe("SidebarContent", () => {
 
   it("navigates from the nav items", () => {
     renderContent();
-    fireEvent.click(screen.getByRole("button", { name: "Recipes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(push).toHaveBeenCalledWith("/recipes");
   });
 

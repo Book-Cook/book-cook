@@ -73,5 +73,6 @@ export const recipesEarlyPaintScript = `
     };
     drawReply(recipesResponse, function(body){ drawCards(body.recipes); });
     var seen = JSON.parse(localStorage.getItem('${RECIPES_SNAPSHOT_KEY}') || 'null');
+    if (seen) drawShelf(seen.collections);
     if (seen && seen.pageSize === pageSize) drawCards(seen.recipes);
 `.trim();

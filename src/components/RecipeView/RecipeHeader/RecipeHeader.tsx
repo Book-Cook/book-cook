@@ -5,7 +5,7 @@ import {
   ChartBarIcon,
   CookingPotIcon,
   LinkIcon,
-  TagIcon,
+  FolderIcon,
 } from "@phosphor-icons/react";
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
@@ -46,6 +46,7 @@ export const RecipeHeader = ({
   onTitleSubmit,
   onEmojiChange,
   onTagsChange,
+  collections,
   onCook,
   onPlan,
   onRecipePaste,
@@ -170,10 +171,14 @@ export const RecipeHeader = ({
           }}
         />
         <div className={styles.properties}>
-          <RecipePropertyRow icon={<TagIcon size={14} />} label="Tags">
+          <RecipePropertyRow
+            icon={<FolderIcon size={14} />}
+            label="Collections"
+          >
             <RecipeTags
               tags={tags}
               editable
+              suggestions={collections}
               onTagsChange={(next) => {
                 setTags(next);
                 onTagsChange(next);

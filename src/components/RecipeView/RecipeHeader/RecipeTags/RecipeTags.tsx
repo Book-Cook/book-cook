@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 
+import { collectionName, MAX_COLLECTION_NAME } from "src/utils/collections";
 import styles from "./RecipeTags.module.css";
 import type { RecipeTagsProps } from "./RecipeTags.types";
 
@@ -11,12 +12,14 @@ export const RecipeTags = ({
   onTagClick,
   editable,
   onTagsChange,
+  suggestions = [],
 }: RecipeTagsProps) => {
+  const listId = useId();
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addTag = (raw: string) => {
-    const tag = raw.trim().toLowerCase();
+    const tag = collectionName(raw).slice(0, MAX_COLLECTION_NAME);
     if (!tag || tags.includes(tag)) {
       return;
     }
@@ -65,7 +68,7 @@ export const RecipeTags = ({
               e.stopPropagation();
               removeTag(tag);
             }}
-            aria-label={`Delete tag ${tag}`}
+            aria-label={`Remove from ${tag}`}
           >
             <XIcon size={10} weight="bold" />
           </button>
@@ -75,16 +78,38 @@ export const RecipeTags = ({
         ref={inputRef}
         className={styles.tagInput}
         value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
+        onChange={(e) => {
+          const { value } = e.target;
+          // A pick from the list arrives as one change, not as typing.
+          const { inputType } = e.nativeEvent as InputEvent;
+          if (
+            (!inputType || inputType === "insertReplacementText") &&
+            suggestions.includes(value)
+          ) {
+            addTag(value);
+          } else {
+            setInputValue(value);
+          }
+        }}
         onKeyDown={handleKeyDown}
         onBlur={() => {
           if (inputValue) {
             addTag(inputValue);
           }
         }}
-        placeholder={tags.length === 0 ? "Add tags…" : ""}
-        size={Math.max(inputValue.length + 1, tags.length === 0 ? 10 : 2)}
+        placeholder={tags.length === 0 ? "Add to a collection…" : ""}
+        aria-label="Add to a collection"
+        autoComplete="off"
+        list={listId}
+        size={Math.max(inputValue.length + 1, tags.length === 0 ? 20 : 2)}
       />
+      <datalist id={listId}>
+        {suggestions
+          .filter((name) => !tags.includes(name))
+          .map((name) => (
+            <option key={name} value={name} />
+          ))}
+      </datalist>
     </div>
   );
 };

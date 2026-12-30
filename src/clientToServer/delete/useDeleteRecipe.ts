@@ -9,7 +9,7 @@ export function useDeleteRecipe() {
     mutationFn: deleteRecipe,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      void queryClient.invalidateQueries({ queryKey: ["allTags"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
     },
     onError: (error) => {
       if (error instanceof Error) {

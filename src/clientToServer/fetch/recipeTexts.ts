@@ -47,6 +47,12 @@ const compare = (a: string, b: string): number => {
   return a < b ? -1 : 1;
 };
 
+/** False when the device may hold only some of the recipes. */
+export const isEveryRecipe = (
+  recipes: Recipe[] | undefined,
+): recipes is Recipe[] =>
+  recipes !== undefined && recipes.length < MAX_REQUESTS * RECIPES_PER_REQUEST;
+
 /**
  * A page of the recipe list worked out on the device, with the same matching
  * and order as GET /api/recipes. Undefined when the device may not have every
@@ -56,11 +62,7 @@ export const recipesPageOnDevice = (
   recipes: Recipe[] | undefined,
   { search, sort, tags, page, pageSize }: RecipesPageParams,
 ): RecipesResponse | undefined => {
-  if (
-    !recipes ||
-    pageSize < 1 ||
-    recipes.length >= MAX_REQUESTS * RECIPES_PER_REQUEST
-  ) {
+  if (!isEveryRecipe(recipes) || pageSize < 1) {
     return undefined;
   }
   const text = search.trim().toLowerCase();
