@@ -122,7 +122,7 @@ export const RecipeCard = ({
         >
           {recipe.title || "Untitled Recipe"}
         </BodyText>
-        {showMeta && <RecipeByline recipe={recipe} />}
+        {showMeta && <RecipeByline recipe={recipe} shared={shared} />}
       </div>
     </>
   );

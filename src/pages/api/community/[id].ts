@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { addShared, readShared, reportShared } from "src/server/community";
 import { isRateLimited } from "src/server/rateLimit";
+import { MAX_REVIEW_LENGTH, reportReview } from "src/server/reviews";
 import {
   featureShared,
   isCurator,
@@ -20,6 +21,17 @@ const bodySchema = z.discriminatedUnion("action", [
     action: z.literal("rate"),
     /** 0 takes it back. */
     stars: z.number().int().min(0).max(5),
+    /** Empty removes it; absent leaves it. */
+    text: z
+      .string()
+      .trim()
+      .max(MAX_REVIEW_LENGTH)
+      .transform((text) => text.replace(/\n{3,}/g, "\n\n"))
+      .optional(),
+  }),
+  z.object({
+    action: z.literal("reportReview"),
+    review: z.string().regex(/^[a-f\d]{24}$/),
   }),
   z.object({ action: z.literal("feature"), isFeatured: z.boolean() }),
 ]);
@@ -77,15 +89,22 @@ export default async function handler(
         ? res.status(200).json({})
         : res.status(404).json({ message: "Recipe not found" });
     }
-    if (await isRateLimited(action, viewer)) {
+    if (
+      await isRateLimited(action === "reportReview" ? "report" : action, viewer)
+    ) {
       return res
         .status(429)
         .json({ message: "That's a lot at once. Try again in an hour." });
     }
     if (action === "rate") {
-      return (await rateShared(db, _id, viewer, body.data.stars))
+      const { stars, text } = body.data;
+      return (await rateShared(db, _id, viewer, stars, text))
         ? res.status(200).json({})
         : res.status(404).json({ message: "Recipe not found" });
+    }
+    if (action === "reportReview") {
+      await reportReview(db, _id, new ObjectId(body.data.review), viewer);
+      return res.status(200).json({ message: "Reported" });
     }
     if (action === "report") {
       if (!(await readShared(db, recipeId))) {

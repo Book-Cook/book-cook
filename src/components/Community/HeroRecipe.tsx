@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -7,8 +6,14 @@ import type { CommunityFront } from "src/clientToServer/fetch/community";
 import type { Recipe } from "src/clientToServer/types";
 import { isOwnImage } from "src/utils/isOwnImage";
 import styles from "./HeroRecipe.module.css";
-import { Button } from "../Button";
+import { AddRecipeButton } from "../AddRecipeButton/AddRecipeButton";
 import { RecipeByline } from "../RecipeCard/RecipeByline";
+
+const LABELS = {
+  picked: "Featured",
+  forYou: "Today, for you",
+  today: "Recipe of the day",
+};
 
 /** The recipe the front page opens with. */
 export const HeroRecipe = ({
@@ -16,10 +21,10 @@ export const HeroRecipe = ({
   onAdd,
 }: {
   recipe: NonNullable<CommunityFront["hero"]>;
-  onAdd: (recipe: Recipe) => void;
+  onAdd: (recipe: Recipe) => Promise<unknown>;
 }) => {
   const [brokenImage, setBrokenImage] = useState<string>();
-  const { _id, title, emoji, imageURL, inLibrary, isPicked } = recipe;
+  const { _id, title, emoji, imageURL, inLibrary, why } = recipe;
   return (
     <section className={styles.hero} aria-label={title}>
       <span className={styles.media}>
@@ -40,27 +45,18 @@ export const HeroRecipe = ({
         )}
       </span>
       <div className={styles.about}>
-        <span className={styles.label}>
-          {isPicked ? "Featured" : "Recipe of the day"}
-        </span>
+        <span className={styles.label}>{LABELS[why]}</span>
         <h2 className={styles.title}>
           <Link href={`/community/${_id}`} className={styles.link}>
             {title}
           </Link>
         </h2>
-        <RecipeByline recipe={recipe} className={styles.by} />
-        <Button
-          size="lg"
-          variant={inLibrary ? "secondary" : "primary"}
+        <RecipeByline shared recipe={recipe} className={styles.by} />
+        <AddRecipeButton
+          inLibrary={inLibrary}
           className={styles.add}
-          disabled={Boolean(inLibrary)}
-          startIcon={
-            inLibrary ? <CheckIcon size={18} /> : <PlusIcon size={18} />
-          }
-          onClick={() => onAdd(recipe)}
-        >
-          {inLibrary ? "In your recipes" : "Add to your recipes"}
-        </Button>
+          onAdd={() => onAdd(recipe)}
+        />
       </div>
     </section>
   );

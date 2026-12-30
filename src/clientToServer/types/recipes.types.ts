@@ -79,6 +79,9 @@ export type Recipe = {
   /** What cooks who rated a shared recipe gave it, out of five. */
   stars?: { average: number; count: number };
 
+  /** How many cooks opened a shared recipe. */
+  views?: number;
+
   /** The shared recipe this one was added from. */
   copiedFrom?: { id: string; name?: string };
 

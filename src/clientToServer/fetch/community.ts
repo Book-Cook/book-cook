@@ -19,14 +19,24 @@ export type CommunityPage = {
 };
 
 export type Shelf = {
-  name: "following" | "trending" | "picks" | "top" | "new" | (string & {});
+  name:
+    | "forYou"
+    | "following"
+    | "trending"
+    | "picks"
+    | "top"
+    | "new"
+    | (string & {});
+  /** Of a tag: whether the viewer likes it, or might. */
+  why?: "liked" | "try";
   recipes: Recipe[];
 };
 
 export type CommunityFront = {
-  hero?: Recipe & { isPicked: boolean };
+  hero?: Recipe & { why: "picked" | "forYou" | "today" };
   shelves: Shelf[];
-  trendingTags: string[];
+  /** The viewer's likes, then what is popular. */
+  tags: string[];
   /** Some the viewer does not follow yet. */
   cooks: Cook[];
 };
@@ -51,6 +61,7 @@ export type SharedRecipe = Pick<
   adds: number;
   /** What the viewer rated it. */
   myStars?: number;
+  myReview?: string;
   /** The viewer follows its cook. */
   isFollowing: boolean;
   isFeatured: boolean;
@@ -80,7 +91,9 @@ const fetchPage = (params: Record<string, string | undefined>) =>
 export const communityFrontQueryOptions = queryOptions({
   queryKey: [COMMUNITY_KEY, "list", "front"],
   queryFn: () => fetchJson<CommunityFront>("/api/community/front"),
-  staleTime: 60 * 1000,
+  // Made anew each day; until then it should stay as it was left.
+  staleTime: 15 * 60 * 1000,
+  gcTime: 60 * 60 * 1000,
 });
 
 /** Tags for what is being typed. */
@@ -149,6 +162,33 @@ export const sharedRecipeQueryOptions = (id: string) =>
     staleTime: 60 * 1000,
   });
 
+export type Review = {
+  id: string;
+  name: string;
+  stars: number;
+  text: string;
+  at: string;
+};
+
+export type ReviewPage = {
+  reviews: Review[];
+  /** How many gave one star, two, and so on; with the first page. */
+  spread?: number[];
+  next?: string;
+};
+
+export const reviewsQueryOptions = (id: string) =>
+  infiniteQueryOptions({
+    queryKey: [COMMUNITY_KEY, "reviews", id],
+    queryFn: ({ pageParam }) =>
+      fetchJson<ReviewPage>(
+        `${sharedUrl(id)}/reviews${pageParam && `?after=${pageParam}`}`,
+      ),
+    initialPageParam: "",
+    getNextPageParam: ({ next }) => next,
+    staleTime: 60 * 1000,
+  });
+
 /** What a list already says of a recipe, to show while the rest loads. */
 export const listedRecipe = (
   queryClient: QueryClient,
@@ -175,7 +215,7 @@ export const listedRecipe = (
         tags: recipe.tags ?? [],
         data: "",
         isOwn: recipe.inLibrary === id,
-        views: 0,
+        views: recipe.views ?? 0,
         adds: 0,
         isFollowing: false,
         isFeatured: false,
@@ -188,7 +228,8 @@ export const listedRecipe = (
 
 type Action =
   | { action: "add" | "report" | "view" }
-  | { action: "rate"; stars: number }
+  | { action: "rate"; stars: number; text?: string }
+  | { action: "reportReview"; review: string }
   | { action: "feature"; isFeatured: boolean };
 
 const send = <T>(url: string, body: object): Promise<T> =>
@@ -201,15 +242,18 @@ const send = <T>(url: string, body: object): Promise<T> =>
 export const postShared = <T = unknown>(id: string, body: Action): Promise<T> =>
   send<T>(sharedUrl(id), body);
 
-/** Shown at once, and taken back if it can't be saved. */
+/**
+ * Shown at once, and taken back if it can't be saved. Text that is not given
+ * stays as it was. Says whether it was saved.
+ */
 export const useRateShared = () => {
   const queryClient = useQueryClient();
-  return async (id: string, stars: number): Promise<void> => {
+  return async (id: string, stars: number, text?: string): Promise<boolean> => {
     const { queryKey } = sharedRecipeQueryOptions(id);
     await queryClient.cancelQueries({ queryKey });
     const before = queryClient.getQueryData(queryKey);
     if (!before) {
-      return;
+      return false;
     }
     const { average = 0, count = 0 } = before.stars ?? {};
     const now = count + (stars ? 1 : 0) - (before.myStars ? 1 : 0);
@@ -217,17 +261,23 @@ export const useRateShared = () => {
     queryClient.setQueryData(queryKey, {
       ...before,
       myStars: stars || undefined,
+      myReview: stars && text !== "" ? (text ?? before.myReview) : undefined,
       stars: now > 0 ? { average: sum / now, count: now } : undefined,
     });
     try {
-      await postShared(id, { action: "rate", stars });
+      await postShared(id, { action: "rate", stars, text });
+      void queryClient.invalidateQueries({
+        queryKey: reviewsQueryOptions(id).queryKey,
+      });
       void queryClient.invalidateQueries({
         queryKey: [COMMUNITY_KEY, "list"],
         refetchType: "none",
       });
+      return true;
     } catch {
       queryClient.setQueryData(queryKey, before);
       toast.error("Couldn't save your rating. Try again.");
+      return false;
     }
   };
 };

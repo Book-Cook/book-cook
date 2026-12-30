@@ -48,7 +48,7 @@ type StoredShelf = {
   at?: Date;
   /** ANY and what it is, including names too few use yet to be shown. */
   tags?: string[];
-  /** What a search finds it by: those of its title again, as `inTitle`. */
+  /** What a search finds it by: those of its title and tags again, as `inMain`. */
   words?: string[];
 };
 
@@ -70,8 +70,8 @@ const UNTITLED = ["", "Untitled", "Untitled Recipe"];
 export const recipesIn = (db: Db): Collection<RecipeDocument> =>
   db.collection<RecipeDocument>("recipes");
 
-/** How a word is stored when it is in the title. */
-export const inTitle = (word: string): string => `=${word}`;
+/** How a word is stored when it says what the recipe is. */
+export const inMain = (word: string): string => `=${word}`;
 
 type Word = { _id: string; recipes: number };
 
@@ -184,7 +184,7 @@ export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
     return;
   }
   const isShown = isListed(recipe);
-  const { tags: known, dishes, words, titleWords } = shelfFor(recipe);
+  const { tags: known, dishes, words, mainWords } = shelfFor(recipe);
   const named = isShown
     ? await Promise.all(dishes.map((dish) => tagOf(db, dish)))
     : [];
@@ -196,7 +196,7 @@ export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
         v: SHELF_VERSION,
         at,
         tags: [ANY, ...tags],
-        words: [...titleWords.map(inTitle), ...words],
+        words: [...mainWords.map(inMain), ...words],
       }
     : { v: SHELF_VERSION };
   const before = await recipesIn(db).findOneAndUpdate(

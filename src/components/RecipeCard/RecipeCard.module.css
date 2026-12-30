@@ -182,7 +182,7 @@
 
 .meta.meta {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
   min-width: 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-xs);
@@ -197,11 +197,16 @@
   text-overflow: ellipsis;
 }
 
-.stars {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
+/* "★ 4.8 · 12K views" */
+.facts {
+  display: flex;
+  overflow: hidden;
+}
+
+.facts > * + *::before {
+  margin: 0 5px;
+  font-weight: var(--type-weight-regular);
+  content: "·";
 }
 
 .newBadge {

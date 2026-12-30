@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
@@ -83,7 +82,6 @@ export const AddRecipesSheet = ({
           aria-label="Search your recipes"
           value={search}
           onChange={(_event, value) => setSearch(value)}
-          contentBefore={<MagnifyingGlassIcon size={16} />}
           enterKeyHint="done"
         />
       }

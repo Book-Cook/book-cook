@@ -11,18 +11,17 @@ export interface SearchBoxProps extends Omit<
     event: React.ChangeEvent<HTMLInputElement>,
     value: string,
   ) => void;
-  /** Where searching is the main thing to do. */
-  large?: boolean;
   /**
    * Shows a clear button that resets the input to empty.
    */
   allowClear?: boolean;
-  /**
-   * Optional leading content (e.g., icon).
-   */
-  contentBefore?: React.ReactNode;
-  /**
-   * Optional trailing content.
-   */
-  contentAfter?: React.ReactNode;
 }
+
+export type SearchButtonProps = {
+  /** What was searched for. */
+  value: string;
+  placeholder: string;
+  label: string;
+  onClick: () => void;
+  onClear: () => void;
+};

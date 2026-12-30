@@ -1,23 +1,25 @@
 import * as React from "react";
-import { XIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import cx from "clsx";
 
 import styles from "./SearchBox.module.css";
-import type { SearchBoxProps } from "./SearchBox.types";
+import type { SearchBoxProps, SearchButtonProps } from "./SearchBox.types";
 
+const ClearButton = ({ onClick }: { onClick: () => void }) => (
+  <button
+    type="button"
+    className={styles.clear}
+    onClick={onClick}
+    aria-label="Clear"
+  >
+    <XIcon size={10} weight="bold" />
+  </button>
+);
+
+/** The one search field: every place that searches uses this. */
 export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
   (
-    {
-      allowClear = true,
-      large = false,
-      className,
-      onChange,
-      value,
-      defaultValue,
-      contentBefore,
-      contentAfter,
-      ...rest
-    },
+    { allowClear = true, className, onChange, value, defaultValue, ...rest },
     ref,
   ) => {
     const [internalValue, setInternalValue] = React.useState<string>(
@@ -44,43 +46,45 @@ export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
       onChange?.({} as React.ChangeEvent<HTMLInputElement>, "");
     };
 
-    const showClear = allowClear && !contentAfter && Boolean(currentValue);
-
-    const classes = cx(
-      styles.input,
-      contentBefore && styles.withContentBefore,
-      className,
-    );
-
     return (
-      <div className={cx(styles.root, large && styles.large)}>
-        {contentBefore ? (
-          <span className={styles.contentBefore}>{contentBefore}</span>
-        ) : null}
+      <div className={styles.root}>
+        <MagnifyingGlassIcon className={styles.icon} aria-hidden />
         <input
           ref={ref}
-          className={classes}
+          className={cx(styles.field, className)}
           type="search"
           value={currentValue}
           onChange={handleChange}
           {...rest}
         />
-        {contentAfter ? (
-          <span className={styles.contentAfter}>{contentAfter}</span>
-        ) : null}
-        {showClear && (
-          <button
-            type="button"
-            className={styles.clearButton}
-            onClick={handleClear}
-            aria-label="Clear"
-          >
-            <XIcon size={14} weight="bold" />
-          </button>
-        )}
+        {allowClear && currentValue && <ClearButton onClick={handleClear} />}
       </div>
     );
   },
 );
 
 SearchBox.displayName = "SearchBox";
+
+/** Looks like the field, larger, and opens the search it stands for. */
+export const SearchButton = ({
+  value,
+  placeholder,
+  label,
+  onClick,
+  onClear,
+}: SearchButtonProps) => (
+  <div className={cx(styles.root, styles.large)}>
+    <MagnifyingGlassIcon className={styles.icon} aria-hidden />
+    <button
+      type="button"
+      className={styles.field}
+      aria-label={value ? `${label}: ${value}` : label}
+      aria-haspopup="dialog"
+      data-empty={!value || undefined}
+      onClick={onClick}
+    >
+      {value || placeholder}
+    </button>
+    {value && <ClearButton onClick={onClear} />}
+  </div>
+);

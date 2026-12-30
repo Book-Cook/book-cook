@@ -1,0 +1,94 @@
+.score {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  width: 1em;
+  height: 1em;
+}
+
+.score[data-loved] {
+  color: var(--ui-TextPrimary);
+  font-weight: var(--type-weight-semibold);
+}
+
+.score[data-loved] .mark {
+  color: var(--rating-Star);
+}
+
+.count {
+  color: var(--ui-TextLabel);
+  font-weight: var(--type-weight-regular);
+}
+
+.stars {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: max-content;
+  color: var(--ui-ControlBorder);
+}
+
+.stars svg {
+  flex: none;
+}
+
+.filled {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  overflow: hidden;
+  color: var(--rating-Star);
+}
+
+.picker {
+  display: inline-flex;
+  margin: 0 -6px;
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-ControlBorder);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast),
+    transform var(--motion-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.star[data-filled] {
+  color: var(--rating-Star);
+}
+
+.star:active {
+  transform: scale(0.88);
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -4px;
+}
+
+/* Those up to the pointer show what choosing it would give. */
+@media (hover: hover) {
+  .picker:hover .star {
+    color: var(--ui-ControlBorder);
+  }
+
+  .picker .star:hover,
+  .picker .star:has(~ .star:hover) {
+    color: var(--rating-Star);
+  }
+}

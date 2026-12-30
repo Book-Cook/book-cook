@@ -1,14 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
-import {
-  CaretLeftIcon,
-  CaretRightIcon,
-  CheckIcon,
-  DotsThreeIcon,
-  PlusIcon,
-  StarIcon,
-  TagIcon,
-} from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CaretLeftIcon, DotsThreeIcon, TagIcon } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,7 +15,6 @@ import {
   type SharedRecipe,
   sharedRecipeQueryOptions,
   useAddShared,
-  useRateShared,
 } from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import { collectionTitle } from "src/utils/collections";
@@ -32,16 +23,18 @@ import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 import { isOwnImage } from "src/utils/isOwnImage";
 import { toast } from "src/utils/toast";
+import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
 import styles from "./SharedRecipePage.module.css";
+import { AddRecipeButton } from "../AddRecipeButton/AddRecipeButton";
 import { Avatar } from "../Avatar";
 import { BookCookMark } from "../BookCookMark";
 import { Button } from "../Button";
 import { communityUrl } from "../Community/communityUrl";
 import { FollowButton } from "../Community/FollowButton";
 import { RecipeShelf } from "../Community/RecipeShelf";
-import { StarRating } from "../Community/StarRating";
 import { ErrorScreen, LoadingScreen } from "../FallbackScreens";
+import { Score } from "../Rating";
 import bar from "../RecipePage/RecipeTopBar.module.css";
 import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
@@ -87,6 +80,7 @@ const FileButton = ({ recipeId }: { recipeId: string }) => {
       <Button
         variant="secondary"
         size="lg"
+        shape="pill"
         className={styles.file}
         startIcon={<TagIcon size={18} />}
         onClick={() => {
@@ -104,52 +98,21 @@ const FileButton = ({ recipeId }: { recipeId: string }) => {
 };
 
 const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
-  const router = useRouter();
   const { status } = useSession();
   const add = useAddShared();
-  const { mutate, isPending } = useMutation({
-    mutationFn: () => add(recipe._id),
-  });
-
-  // Said at once: the copy is only waited for to open it.
-  if (recipe.inLibrary || isPending) {
-    return (
-      <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          size="lg"
-          className={styles.add}
-          startIcon={
-            <CheckIcon size={18} weight="bold" className={styles.check} />
-          }
-          endIcon={<CaretRightIcon size={14} />}
-          onClick={() =>
-            recipe.inLibrary && void router.push(`/recipes/${recipe.inLibrary}`)
-          }
-        >
-          {recipe.isOwn ? "Your recipe" : "In your recipes"}
-        </Button>
-        {recipe.inLibrary && <FileButton recipeId={recipe.inLibrary} />}
-      </div>
-    );
-  }
   return (
     <div className={styles.actions}>
-      <Button
-        variant="primary"
-        size="lg"
+      <AddRecipeButton
+        inLibrary={recipe.inLibrary}
+        isOwn={recipe.isOwn}
         className={styles.add}
-        startIcon={<PlusIcon size={18} weight="bold" />}
-        onClick={() => {
-          if (status === "authenticated") {
-            mutate();
-          } else {
-            void signIn("google", { callbackUrl: `/community/${recipe._id}` });
-          }
-        }}
-      >
-        Add to your recipes
-      </Button>
+        onAdd={async () =>
+          status === "authenticated"
+            ? add(recipe._id)
+            : signIn("google", { callbackUrl: `/community/${recipe._id}` })
+        }
+      />
+      {recipe.inLibrary && <FileButton recipeId={recipe.inLibrary} />}
     </div>
   );
 };
@@ -164,14 +127,20 @@ const Facts = ({
 }) => {
   const facts = [
     stars && (
-      <span className={styles.stars}>
-        <StarIcon size={14} weight="fill" aria-label="Rated" />
-        {stars.average.toFixed(1)}
-        <span className={styles.quiet}>({shortCount(stars.count)})</span>
-      </span>
+      <button
+        type="button"
+        className={styles.score}
+        onClick={() =>
+          document
+            .getElementById("reviews")
+            ?.scrollIntoView({ behavior: "smooth" })
+        }
+      >
+        <Score stars={stars} showCount />
+      </button>
     ),
-    adds > 0 && `${shortCount(adds)} added`,
     views > 0 && `${shortCount(views)} ${views === 1 ? "view" : "views"}`,
+    adds > 0 && `${shortCount(adds)} added`,
   ].filter(Boolean);
   if (facts.length === 0 && !isLoading) {
     facts.push("New");
@@ -242,7 +211,6 @@ export const SharedRecipePage = () => {
 
   const isSignedOut = status === "unauthenticated";
   const isSignedIn = status === "authenticated";
-  const rate = useRateShared();
   const isViewed = isSignedIn && !isPlaceholderData && recipe?.isOwn === false;
   useEffect(() => {
     if (isViewed) {
@@ -364,16 +332,11 @@ export const SharedRecipePage = () => {
                 ))}
               </div>
             )}
-            {canTell && (
-              <div className={styles.rating}>
-                <StarRating
-                  value={recipe.myStars}
-                  onChange={(stars) => void rate(id, stars)}
-                />
-              </div>
-            )}
           </div>
         </div>
+        {!isPlaceholderData && (
+          <Reviews key={id} recipe={recipe} canReview={canTell} />
+        )}
         {isSignedIn && likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );

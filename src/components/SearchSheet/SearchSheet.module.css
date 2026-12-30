@@ -33,6 +33,12 @@
   font-size: var(--type-size-xs);
 }
 
+/* A quiet figure at the row's end. */
+.score {
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+}
+
 /* Its label lines up with the rows above. */
 .more.more {
   margin: 0 -12px;

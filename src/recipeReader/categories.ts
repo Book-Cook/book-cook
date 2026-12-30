@@ -6,16 +6,16 @@ import { readRecipeText } from "./readRecipeText";
 import { searchWords } from "./searchWords";
 
 /** Raise it when the rules change, so stored answers are worked out again. */
-export const SHELF_VERSION = 4;
+export const SHELF_VERSION = 5;
 
 export type Shelf = {
   v: number;
   tags: CommunityTag[];
   /** What its title calls it, for tags that come from cooks themselves. */
   dishes: DishName[];
-  /** Those of the title. */
-  titleWords: string[];
-  /** Those of the title and the ingredients. */
+  /** Those of the title and the tags: what it is, not what is in it. */
+  mainWords: string[];
+  /** Those and the ingredients'. */
   words: string[];
 };
 
@@ -231,14 +231,15 @@ export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
       ]),
     ),
   };
-  const titleWords = searchWords([title ?? ""]);
+  const kinds = COMMUNITY_TAGS.filter(
+    (tag) => fits[tag] ?? NAMED[tag]?.test(about) ?? false,
+  );
+  const named = [title ?? "", ...kinds];
   return {
     v: SHELF_VERSION,
-    tags: COMMUNITY_TAGS.filter(
-      (tag) => fits[tag] ?? NAMED[tag]?.test(about) ?? false,
-    ),
+    tags: kinds,
     dishes: dishNames(title ?? ""),
-    titleWords,
-    words: searchWords([title ?? "", ...foods.map(({ name }) => name)]),
+    mainWords: searchWords(named),
+    words: searchWords([...named, ...foods.map(({ name }) => name)]),
   };
 };
