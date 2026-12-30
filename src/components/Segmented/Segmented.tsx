@@ -3,7 +3,8 @@ import styles from "./Segmented.module.css";
 type SegmentedProps<T> = {
   label: string;
   options: readonly { value: T; label: string }[];
-  value: T;
+  /** Null while it isn't known yet. */
+  value: T | null;
   onChange: (value: T) => void;
 };
 

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { XIcon } from "@phosphor-icons/react";
 import cx from "clsx";
 
 import styles from "./SearchBox.module.css";
@@ -73,7 +74,7 @@ export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
             onClick={handleClear}
             aria-label="Clear"
           >
-            ×
+            <XIcon size={14} weight="bold" />
           </button>
         )}
       </div>

@@ -2,10 +2,16 @@ import * as React from "react";
 import { PaintBrushIcon } from "@phosphor-icons/react";
 
 import { Section, SettingItem } from "./Settings.helpers";
-import styles from "./Settings.module.css";
+import { Segmented } from "../Segmented/Segmented";
 import { useTheme } from "../Theme/ThemeProvider";
 
 import { useHydrated } from "../../hooks/useHydrated";
+
+const THEMES = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "System" },
+] as const;
 
 export function AppearanceSection(): React.ReactElement {
   const { theme, setTheme } = useTheme();
@@ -15,18 +21,12 @@ export function AppearanceSection(): React.ReactElement {
   return (
     <Section title="Appearance" icon={<PaintBrushIcon />}>
       <SettingItem label="Theme" description="Choose the application theme.">
-        <div className={styles.radioGroup}>
-          {(["light", "dark", "system"] as const).map((t) => (
-            <button
-              key={t}
-              aria-pressed={chosen === t}
-              className={`${styles.radioBtn} ${chosen === t ? styles.radioBtnActive : ""}`}
-              onClick={() => setTheme?.(t)}
-            >
-              {t.charAt(0).toUpperCase() + t.slice(1)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Theme"
+          options={THEMES}
+          value={chosen}
+          onChange={(next) => setTheme?.(next)}
+        />
       </SettingItem>
     </Section>
   );

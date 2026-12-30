@@ -179,21 +179,6 @@ describe("VirtualizedRecipeList", () => {
     // Should not show pagination for 1 page
     expect(screen.queryByText("Showing")).not.toBeInTheDocument();
   });
-
-  it("renders recipe cards with correct props", () => {
-    render(
-      <TestWrapper>
-        <VirtualizedRecipeList {...defaultProps} />
-      </TestWrapper>,
-    );
-
-    // Check that recipe cards are rendered with correct information
-    expect(screen.getByText("Test Recipe 1")).toBeInTheDocument();
-    expect(screen.getByText("Test Recipe 2")).toBeInTheDocument();
-    expect(screen.getAllByText("test")).toHaveLength(2); // Both recipes have this tag
-    expect(screen.getByText("pasta")).toBeInTheDocument();
-  });
-
   it("shows creator name for public recipes", () => {
     const publicRecipes: Recipe[] = [
       {

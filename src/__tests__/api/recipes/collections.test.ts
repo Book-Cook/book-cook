@@ -19,10 +19,22 @@ const mockGetServerSession = getServerSession as jest.MockedFunction<
 
 const USER_ID = "user-1";
 
-const makeDb = (sharedOwnerIds: string[], recipes: object[]) => {
+const makeDb = (
+  sharedOwnerIds: string[],
+  recipes: object[],
+  edits: object[] = [],
+) => {
   const toArray = jest.fn().mockResolvedValue(recipes);
   const find = jest.fn(() => ({ sort: () => ({ toArray }) }));
   const updateMany = jest.fn();
+  const bulkWrite = jest.fn();
+  const collections: Record<string, object> = {
+    recipes: { find, updateMany },
+    collection_edits: {
+      find: () => ({ sort: () => ({ toArray: () => Promise.resolve(edits) }) }),
+      bulkWrite,
+    },
+  };
   const usersFind = jest.fn().mockReturnValue({
     map: (fn: (user: { _id: { toString: () => string } }) => string) => ({
       toArray: jest
@@ -32,10 +44,9 @@ const makeDb = (sharedOwnerIds: string[], recipes: object[]) => {
         ),
     }),
   });
-  const collection = jest.fn((name: string) =>
-    name === "users" ? { find: usersFind } : { find, updateMany },
-  );
-  return { db: { collection }, find, updateMany };
+  collections.users = { find: usersFind };
+  const collection = (name: string) => collections[name];
+  return { db: { collection }, find, updateMany, bulkWrite };
 };
 
 describe("/api/recipes/collections", () => {
@@ -59,22 +70,32 @@ describe("/api/recipes/collections", () => {
     expect(res._getStatusCode()).toBe(405);
   });
 
-  it("covers own and shared recipes, excluding other public ones", async () => {
-    const { db, find } = makeDb(["owner-2"], [{ tags: ["dinner"] }]);
+  it("covers own and shared recipes, most recently edited first", async () => {
+    const { db, find } = makeDb(
+      ["owner-2"],
+      [
+        { tags: ["dinner"], createdAt: "2026-02-01" },
+        { tags: ["baking"], createdAt: "2026-01-01" },
+      ],
+      [{ name: "baking", editedAt: new Date("2026-03-01") }],
+    );
     mockGetDb.mockResolvedValue(db as unknown as Db);
 
     const { req, res } = createMocks({ method: "GET" });
     await handler(req, res);
 
-    expect(res._getJSONData()).toEqual([{ name: "dinner", count: 1 }]);
+    expect(res._getJSONData()).toMatchObject([
+      { name: "baking", count: 1 },
+      { name: "dinner", count: 1 },
+    ]);
     const [[query]] = find.mock.calls as unknown as [[object]];
     expect(query).toMatchObject({
-      $or: [{ owner: USER_ID }, { owner: { $in: ["owner-2"] } }],
+      owner: { $in: [USER_ID, "owner-2"] },
     });
   });
 
   it("changes only the cook's own recipes", async () => {
-    const { db, updateMany } = makeDb([], []);
+    const { db, updateMany, bulkWrite } = makeDb([], []);
     mockGetDb.mockResolvedValue(db as unknown as Db);
     const id = "6b283439fc3981e32af5fc63";
 
@@ -92,6 +113,7 @@ describe("/api/recipes/collections", () => {
     expect(updateMany).toHaveBeenLastCalledWith(expect.anything(), {
       $addToSet: { tags: "supper" },
     });
+    expect(bulkWrite).toHaveBeenCalledTimes(1);
   });
 
   it.each([

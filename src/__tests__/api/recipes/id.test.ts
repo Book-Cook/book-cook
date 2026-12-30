@@ -19,18 +19,23 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
     user: { id: viewerId, email: "cook@example.com" },
   });
   const written = jest.fn();
-  const updateOne = (filter: { owner?: string }, update: unknown) => {
+  const bulkWrite = jest.fn();
+  const findOneAndUpdate = (filter: { owner?: string }, update: unknown) => {
     const matches = (filter.owner ?? OWNER) === OWNER;
     if (matches) {
       written(update);
     }
-    return Promise.resolve({ matchedCount: matches ? 1 : 0 });
+    return Promise.resolve(
+      matches ? { owner: OWNER, tags: ["dinner", "quick"] } : null,
+    );
   };
   (getDb as jest.Mock).mockResolvedValue({
     // The recipe, and an owner who shares with every viewer.
     collection: () => ({
       findOne: jest.fn().mockResolvedValue({ owner: OWNER }),
-      updateOne,
+      findOneAndUpdate,
+      updateOne: jest.fn(),
+      bulkWrite,
     }),
   });
   const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
@@ -39,7 +44,7 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
     body,
   });
   await handler(req, res);
-  return { status: res._getStatusCode(), written };
+  return { status: res._getStatusCode(), written, bulkWrite };
 };
 
 describe("PUT /api/recipes/[id]", () => {
@@ -52,6 +57,17 @@ describe("PUT /api/recipes/[id]", () => {
 
   it("lets the owner make it public", async () => {
     expect((await put(OWNER, { isPublic: true })).status).toBe(200);
+  });
+
+  it("marks only the collections that changed as edited", async () => {
+    const { bulkWrite } = await put(OWNER, { tags: ["dinner", "baking"] });
+    const [[edits]] = bulkWrite.mock.calls;
+    expect(
+      edits.map(
+        (edit: { updateOne: { filter: { name: string } } }) =>
+          edit.updateOne.filter.name,
+      ),
+    ).toEqual(["baking", "quick"]);
   });
 
   it("rejects an update that changes nothing", async () => {

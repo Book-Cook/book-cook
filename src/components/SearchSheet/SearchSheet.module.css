@@ -14,27 +14,7 @@
 }
 
 .row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  margin: 0 calc(-1 * var(--space-2));
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  color: var(--ui-TextPrimary);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.row:focus-visible {
-  outline: 2px solid var(--focus-Ring);
-  outline-offset: -2px;
-}
-
-@media (hover: hover) {
-  .row:hover {
-    background: var(--ui-ControlHover);
-  }
+  composes: row from "../Sheet/rows.module.css";
 }
 
 .text {
@@ -45,10 +25,7 @@
 }
 
 .title {
-  overflow: hidden;
-  font-size: var(--type-size-md);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: title from "../Sheet/rows.module.css";
 }
 
 .creator {
@@ -56,27 +33,11 @@
   font-size: var(--type-size-xs);
 }
 
-.more {
-  min-height: 40px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--ui-TextLabel);
-  font-family: inherit;
-  font-size: var(--type-size-sm);
-  cursor: pointer;
-}
-
-.more:hover {
-  color: var(--ui-TextPrimary);
-}
-
-.more:focus-visible {
-  outline: 2px solid var(--focus-Ring);
+/* Its label lines up with the rows above. */
+.more.more {
+  margin: 0 -12px;
 }
 
 .empty {
-  margin: var(--space-2) 0;
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-sm);
+  composes: empty from "../Sheet/rows.module.css";
 }

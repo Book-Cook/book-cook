@@ -4,9 +4,15 @@ export const COLLECTIONS_URL = "/api/recipes/collections";
 export type Collection = {
   name: string;
   count: number;
-  emoji?: string;
-  imageURL?: string;
+  /** When it last gained, lost or changed something. */
+  editedAt: string;
+  /** Its newest recipes, those with a photo first. */
+  covers: Cover[];
 };
+
+export type Cover = { emoji?: string; imageURL?: string };
+
+export const MAX_COVERS = 3;
 
 export type CollectionChange = {
   name: string;
@@ -18,10 +24,9 @@ export type CollectionChange = {
 
 export const MAX_COLLECTION_NAME = 40;
 
-export type Tagged = {
+export type Tagged = Cover & {
   tags?: string[] | null;
-  emoji?: string;
-  imageURL?: string;
+  createdAt?: string | Date;
 };
 
 /** As tags have always been stored. */
@@ -31,25 +36,45 @@ export const collectionName = (text: string): string =>
 export const collectionTitle = (name: string): string =>
   name.charAt(0).toUpperCase() + name.slice(1);
 
-/** Largest first. The newest recipe with a photo, given first, is the cover. */
-export const collectionsOf = (recipes: Tagged[]): Collection[] => {
-  const byName = new Map<string, Collection>();
-  for (const { tags, emoji, imageURL } of recipes) {
-    for (const name of new Set(tags ?? [])) {
+/**
+ * Most recently edited first, given recipes newest first. One never edited
+ * counts from its newest recipe.
+ */
+export const collectionsOf = (
+  recipes: Tagged[],
+  editedAt: (name: string) => string | Date | undefined = () => undefined,
+): Collection[] => {
+  const byName = new Map<string, Tagged[]>();
+  for (const recipe of recipes) {
+    for (const name of new Set(recipe.tags ?? [])) {
       const found = byName.get(name);
       if (found) {
-        found.count += 1;
-        if (imageURL && !found.imageURL) {
-          found.imageURL = imageURL;
-        }
+        found.push(recipe);
       } else {
-        byName.set(name, { name, count: 1, emoji, imageURL });
+        byName.set(name, [recipe]);
       }
     }
   }
-  return [...byName.values()].sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-  );
+  const timeOf = (date: string | Date | undefined): number =>
+    date ? new Date(date).getTime() || 0 : 0;
+  return [...byName]
+    .map(([name, inside]) => ({
+      name,
+      count: inside.length,
+      editedAt: new Date(
+        Math.max(timeOf(editedAt(name)), timeOf(inside[0].createdAt)),
+      ).toISOString(),
+      covers: [
+        ...inside.filter(({ imageURL }) => imageURL),
+        ...inside.filter(({ imageURL }) => !imageURL),
+      ]
+        .slice(0, MAX_COVERS)
+        .map(({ emoji, imageURL }) => ({ emoji, imageURL })),
+    }))
+    .sort(
+      (a, b) =>
+        b.editedAt.localeCompare(a.editedAt) || a.name.localeCompare(b.name),
+    );
 };
 
 /** A recipe's tags after the change, as the server will store them. */

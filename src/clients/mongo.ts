@@ -137,7 +137,17 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
   const db = client.db(dbName);
   await Promise.all([
     db.collection("recipes").createIndex({ owner: 1 }),
-    db.collection("recipes").createIndex({ isPublic: 1 }),
+    // What keeps Community quick at any size: it lists straight from these.
+    db.collection("recipes").createIndex({ isPublic: 1, "shelf.v": 1 }),
+    ...["adds", "shelf.at"].map((order) =>
+      db
+        .collection("recipes")
+        .createIndex(
+          { "shelf.terms": 1, [order]: -1, _id: -1 },
+          { partialFilterExpression: { "shelf.at": { $exists: true } } },
+        ),
+    ),
+    db.collection("recipe_reports").createIndex({ userId: 1 }),
     // Adding a shared recipe twice at once must not make two copies.
     db.collection("recipes").createIndex(
       { owner: 1, "copiedFrom.id": 1 },
@@ -149,6 +159,9 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
     db
       .collection("recipe_reports")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
+    db
+      .collection("collection_edits")
+      .createIndex({ userId: 1, name: 1 }, { unique: true }),
     db.collection("users").createIndex({ sharedWithUsers: 1 }),
     db
       .collection("mealPlans")

@@ -7,23 +7,32 @@
   margin: 0 auto;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .title.title {
+  flex: 1;
   margin: 0;
   line-height: 40px;
 }
 
-/* One row; on a phone it scrolls sideways, edge to edge. */
-.categories {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0 calc(-1 * var(--page-x-padding));
-  padding: 2px var(--page-x-padding);
-  overflow-x: auto;
-  scrollbar-width: none;
+.search {
+  flex: 0 1 320px;
 }
 
-.categories::-webkit-scrollbar {
-  display: none;
+.more {
+  align-self: center;
+  margin-top: var(--space-3);
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .category {
@@ -63,9 +72,32 @@
     gap: var(--space-3);
   }
 
+  .header {
+    gap: var(--space-2) var(--space-3);
+  }
+
   .title.title {
     font-size: var(--type-size-xl);
     line-height: 44px;
+  }
+
+  /* Under the title, the width of the page. */
+  .search {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  /* One row that scrolls sideways, edge to edge. */
+  .categories {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--page-x-padding));
+    padding: 2px var(--page-x-padding);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .categories::-webkit-scrollbar {
+    display: none;
   }
 
   .category {

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { clsx } from "clsx";
 
 import { recipeGridStyle } from "./gridLayout";
 import styles from "./VirtualizedRecipeList.module.css";
@@ -78,7 +79,13 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
     <div className={styles.container}>
       <div className={styles.grid} style={recipeGridStyle}>
         {recipes.map((recipe, index) => (
-          <div key={recipe._id} className={styles.cardWrapper}>
+          <div
+            key={recipe._id}
+            className={clsx(
+              styles.cardWrapper,
+              shared && styles.offscreenSkipped,
+            )}
+          >
             <RecipeCard recipe={recipe} priority={index < 4} shared={shared} />
           </div>
         ))}

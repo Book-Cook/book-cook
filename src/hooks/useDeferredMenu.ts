@@ -15,7 +15,7 @@ type DeferredMenu<T> = {
   Menu: T | null;
   menuProps: Required<DeferredMenuProps>;
   triggerProps: Pick<
-    React.ComponentProps<"button">,
+    React.DOMAttributes<HTMLElement>,
     "onPointerEnter" | "onPointerDown" | "onFocus" | "onBlur" | "onClick"
   >;
 };

@@ -25,8 +25,10 @@ const persistOptions = {
   dehydrateOptions: {
     // By default a failed refresh, such as one made offline, drops the answer
     // already saved.
-    shouldDehydrateQuery: ({ state }: Query): boolean =>
-      state.data !== undefined,
+    shouldDehydrateQuery: ({ state, queryKey }: Query): boolean =>
+      state.data !== undefined &&
+      // Never needed offline, and may be thousands of recipes.
+      !(queryKey[0] === "community" && queryKey[1] === "list"),
   },
 };
 

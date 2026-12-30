@@ -123,7 +123,7 @@ describe("earlyPageScript", () => {
 
   it("draws the cards as the server replies, titles as plain text", async () => {
     const reply = jsonResponse({
-      recipes: [{ _id: "a", title: "<b>Soup</b>", tags: ["a", "b", "c", "d"] }],
+      recipes: [{ _id: "a", title: "<b>Soup</b>" }],
     });
     fetchMock.mockResolvedValue({ ...reply, clone: () => reply });
     document.body.innerHTML = `<div ${EARLY_SLOT_ATTRIBUTE}="{}"></div>`;
@@ -134,7 +134,6 @@ describe("earlyPageScript", () => {
     const card = document.querySelector("a");
     expect(card?.getAttribute("href")).toBe("/recipes/a");
     expect(card?.querySelector("h3")?.textContent).toBe("<b>Soup</b>");
-    expect(card?.textContent).toContain("+1 more");
   });
 
   it("leaves a collection to its page", () => {

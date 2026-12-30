@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
  * custom properties (see `recipeGridStyle`), so the column count computed
  * here always matches what the browser lays out.
  */
-export const RECIPE_CARD_MIN_WIDTH = 280;
+export const RECIPE_CARD_MIN_WIDTH = 240;
 export const RECIPE_GRID_GAP = 16;
 export const RECIPE_GRID_PADDING_INLINE = 0;
 

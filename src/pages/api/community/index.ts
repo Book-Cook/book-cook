@@ -3,14 +3,19 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { CATEGORIES } from "src/recipeReader";
-import { listCommunity } from "src/server/community";
+import { listCommunity, readCursor } from "src/server/community";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
 const querySchema = z.object({
   search: z.string().trim().max(100).default(""),
   category: z.enum(CATEGORIES).optional(),
-  offset: z.coerce.number().int().min(0).default(0),
+  sort: z.enum(["popular", "new"]).default("popular"),
+  after: z
+    .string()
+    .transform(readCursor)
+    .refine((cursor) => cursor !== undefined)
+    .optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 

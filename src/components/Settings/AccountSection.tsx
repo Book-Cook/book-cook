@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { Section, SettingItem } from "./Settings.helpers";
 import styles from "./Settings.module.css";
 import { Avatar } from "../Avatar";
+import { Button } from "../Button";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { signOutAndClear } from "../../utils/appCache";
@@ -49,16 +50,16 @@ export function AccountSection(): React.ReactElement {
         label="Sign out"
         description="Sign out of your Book Cook account."
       >
-        <button className={styles.btn} onClick={() => void signOutAndClear()}>
+        <Button variant="secondary" onClick={() => void signOutAndClear()}>
           Sign out
-        </button>
+        </Button>
       </SettingItem>
       <SettingItem
         label="Delete account"
         description="Deletes your recipes, plan and photos for good."
       >
-        <button
-          className={`${styles.btn} ${styles.btnDanger}`}
+        <Button
+          variant="destructive"
           onClick={() => {
             loadConfirm();
             setConfirming(true);
@@ -66,7 +67,7 @@ export function AccountSection(): React.ReactElement {
           disabled={isDeleting}
         >
           {isDeleting ? "Deleting…" : "Delete account"}
-        </button>
+        </Button>
       </SettingItem>
       {ConfirmDialog && (
         <ConfirmDialog

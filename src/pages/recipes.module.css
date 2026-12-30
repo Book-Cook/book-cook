@@ -17,8 +17,8 @@
 
 .heading {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -28,14 +28,29 @@
   overflow-wrap: anywhere;
 }
 
-.titleButton {
-  display: none;
+.back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -10px;
+  border-radius: var(--radius-md);
+  color: var(--ui-TextLabel);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.count {
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-md);
-  font-variant-numeric: tabular-nums;
+.back:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .back:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .controls {
@@ -58,35 +73,13 @@
 }
 
 @media (max-width: 640px) {
-  .plainTitle {
-    display: none;
+  .back {
+    width: 44px;
+    height: 44px;
+    margin-left: -14px;
   }
 
-  .titleButton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-md);
-    background: none;
-    color: inherit;
-    font: inherit;
+  .title.title {
     font-size: var(--type-size-xl);
-    letter-spacing: inherit;
-    text-align: left;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .titleButton > svg {
-    flex: none;
-    color: var(--ui-TextLabel);
-  }
-
-  .titleButton:focus-visible {
-    outline: 2px solid var(--focus-Ring);
-    outline-offset: 2px;
   }
 }
