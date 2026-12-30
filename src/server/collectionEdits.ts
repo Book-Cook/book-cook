@@ -18,7 +18,7 @@ export const recordCollectionEdit = async (
   await editsIn(db).bulkWrite(
     names.map((name) => ({
       updateOne: {
-        filter: { userId, name },
+        filter: { userId: { $eq: userId }, name: { $eq: name } },
         update: { $set: { editedAt } },
         upsert: true,
       },

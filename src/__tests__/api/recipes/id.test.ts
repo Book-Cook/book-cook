@@ -64,8 +64,8 @@ describe("PUT /api/recipes/[id]", () => {
     const [[edits]] = bulkWrite.mock.calls;
     expect(
       edits.map(
-        (edit: { updateOne: { filter: { name: string } } }) =>
-          edit.updateOne.filter.name,
+        (edit: { updateOne: { filter: { name: { $eq: string } } } }) =>
+          edit.updateOne.filter.name.$eq,
       ),
     ).toEqual(["baking", "quick"]);
   });
