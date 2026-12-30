@@ -1,8 +1,8 @@
 import type { Collection, Db, ObjectId } from "mongodb";
+import { MongoServerError } from "mongodb";
 
 import { trendAt, WORTH } from "./trend";
-import { SHELF_VERSION, shelfFor } from "../recipeReader";
-import type { CommunityTag } from "../utils/communityTags";
+import { type DishName, SHELF_VERSION, shelfFor } from "../recipeReader";
 
 export type RecipeDocument = {
   _id: ObjectId;
@@ -46,8 +46,8 @@ type StoredShelf = {
   v: number;
   /** When it was shared. */
   at?: Date;
-  /** ANY and what it is. */
-  tags?: (typeof ANY | CommunityTag)[];
+  /** ANY and what it is, including names too few use yet to be shown. */
+  tags?: string[];
   /** What a search finds it by: those of its title again, as `inTitle`. */
   words?: string[];
 };
@@ -79,7 +79,18 @@ export const wordsIn = (db: Db): Collection<Word> =>
   db.collection("community_words");
 
 /** A tag some shared recipe has, and how much attention those get. */
-export type TagRecord = { _id: CommunityTag; recipes: number; trend: number };
+export type TagRecord = {
+  _id: string;
+  recipes: number;
+  trend: number;
+  /** Shown to everyone: well known, or used by enough cooks. */
+  isOpen?: boolean;
+  /** Of a dish name, whichever way it is written. */
+  key?: string;
+  /** Until it is open: who used it, and what they put before it. */
+  cooks?: string[];
+  befores?: string[];
+};
 
 export const tagsIn = (db: Db): Collection<TagRecord> =>
   db.collection("community_tags");
@@ -90,16 +101,97 @@ const isListed = (recipe: RecipeDocument): boolean =>
   !recipe.hidden &&
   !UNTITLED.includes((recipe.title ?? "").trim());
 
+/** This many cooks must use a dish's name before it is a tag. */
+const COOKS_TO_OPEN = 3;
+
+const DUPLICATE_KEY = 11000;
+
+/** The tag for a dish: spelled as the first cook to use it did. */
+const tagOf = async (db: Db, { name, key }: DishName): Promise<string> => {
+  const claim = (): Promise<TagRecord | null> =>
+    tagsIn(db).findOneAndUpdate(
+      { key },
+      { $setOnInsert: { _id: name, recipes: 0, trend: 0, isOpen: false } },
+      { upsert: true, returnDocument: "after", projection: { _id: 1 } },
+    );
+  try {
+    return (await claim())?._id ?? name;
+  } catch (error) {
+    // Two at once: the other one made it.
+    if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
+      const made = await tagsIn(db).findOne(
+        { key },
+        { projection: { _id: 1 } },
+      );
+      return made?._id ?? name;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Counts a cook's use of a dish's name. A name of one word must also stand
+ * alone or follow different words: "tatin" is only ever "tarte tatin".
+ */
+const useOf = ({ before, name }: DishName, cook: string) => {
+  const withOne = (field: string, value: string) => ({
+    $slice: [
+      { $setUnion: [{ $ifNull: [`$${field}`, []] }, [{ $literal: value }]] },
+      COOKS_TO_OPEN,
+    ],
+  });
+  const enough = (field: string) => ({
+    $gte: [{ $size: `$${field}` }, COOKS_TO_OPEN],
+  });
+  const isOneWord = !name.includes(" ");
+  return [
+    {
+      $set: {
+        cooks: withOne("cooks", cook),
+        befores: withOne("befores", before ?? ""),
+      },
+    },
+    {
+      $set: {
+        isOpen: {
+          $or: [
+            { $ifNull: ["$isOpen", false] },
+            {
+              $and: [
+                enough("cooks"),
+                ...(isOneWord
+                  ? [{ $or: [enough("befores"), { $in: ["", "$befores"] }] }]
+                  : []),
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
+      $set: {
+        cooks: { $cond: ["$isOpen", "$$REMOVE", "$cooks"] },
+        befores: { $cond: ["$isOpen", "$$REMOVE", "$befores"] },
+      },
+    },
+  ];
+};
+
 /** Files a public recipe where Community finds it. */
 export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
   const recipe = await recipesIn(db).findOne({ _id, isPublic: true });
   if (!recipe) {
     return;
   }
-  const { tags, words, titleWords } = shelfFor(recipe);
+  const isShown = isListed(recipe);
+  const { tags: known, dishes, words, titleWords } = shelfFor(recipe);
+  const named = isShown
+    ? await Promise.all(dishes.map((dish) => tagOf(db, dish)))
+    : [];
+  const tags: string[] = [...known, ...named];
   const at = recipe.publishedAt ?? recipe.createdAt;
   const trend = trendAt(at.getTime(), 1 + (recipe.adds ?? 0) * WORTH.add);
-  const shelf: StoredShelf = isListed(recipe)
+  const shelf: StoredShelf = isShown
     ? {
         v: SHELF_VERSION,
         at,
@@ -138,14 +230,25 @@ export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
       ),
     tags.length > 0 &&
       tagsIn(db).bulkWrite(
-        tags.map((tag) => ({
+        tags.map((tag, index) => ({
           updateOne: {
             filter: { _id: tag },
             update: {
               $inc: { recipes: isNew(before.shelf?.tags, tag) ? 1 : 0 },
               $max: { trend },
+              ...(index < known.length && { $set: { isOpen: true } }),
             },
             upsert: true,
+          },
+        })),
+        { ordered: false },
+      ),
+    named.length > 0 &&
+      tagsIn(db).bulkWrite(
+        named.map((tag, index) => ({
+          updateOne: {
+            filter: { _id: tag, isOpen: false },
+            update: useOf(dishes[index], recipe.owner),
           },
         })),
         { ordered: false },

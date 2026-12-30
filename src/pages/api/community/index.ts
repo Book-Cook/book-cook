@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { listCommunity, readCursor } from "src/server/community";
-import { COMMUNITY_TAGS } from "src/utils/communityTags";
+import { isTagName } from "src/utils/communityTags";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -16,7 +16,7 @@ const querySchema = z.object({
     .string()
     .default("")
     .transform((names) => names.split(",").filter(Boolean))
-    .pipe(z.array(z.enum(COMMUNITY_TAGS)).max(MAX_TAGS)),
+    .pipe(z.array(z.string().refine(isTagName)).max(MAX_TAGS)),
   sort: z.enum(["trending", "top", "new"]).default("trending"),
   from: z.enum(["following", "picks"]).optional(),
   cook: z

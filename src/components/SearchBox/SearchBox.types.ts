@@ -1,7 +1,9 @@
 import type * as React from "react";
 
-export interface SearchBoxProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
+export interface SearchBoxProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "onChange"
+> {
   /**
    * Called when the input value changes.
    */
@@ -9,6 +11,8 @@ export interface SearchBoxProps
     event: React.ChangeEvent<HTMLInputElement>,
     value: string,
   ) => void;
+  /** Where searching is the main thing to do. */
+  large?: boolean;
   /**
    * Shows a clear button that resets the input to empty.
    */

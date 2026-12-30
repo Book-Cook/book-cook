@@ -1,15 +1,18 @@
 import { COMMUNITY_TAGS, type CommunityTag } from "src/utils/communityTags";
+import { type DishName, dishNames } from "./dishNames";
 import { findDurations } from "./durations";
 import { type Food, foodsIn } from "./foods";
 import { readRecipeText } from "./readRecipeText";
 import { searchWords } from "./searchWords";
 
 /** Raise it when the rules change, so stored answers are worked out again. */
-export const SHELF_VERSION = 3;
+export const SHELF_VERSION = 4;
 
 export type Shelf = {
   v: number;
   tags: CommunityTag[];
+  /** What its title calls it, for tags that come from cooks themselves. */
+  dishes: DishName[];
   /** Those of the title. */
   titleWords: string[];
   /** Those of the title and the ingredients. */
@@ -234,6 +237,7 @@ export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
     tags: COMMUNITY_TAGS.filter(
       (tag) => fits[tag] ?? NAMED[tag]?.test(about) ?? false,
     ),
+    dishes: dishNames(title ?? ""),
     titleWords,
     words: searchWords([title ?? "", ...foods.map(({ name }) => name)]),
   };

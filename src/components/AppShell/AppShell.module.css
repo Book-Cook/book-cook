@@ -48,6 +48,11 @@
     background: var(--ui-PageBackground);
   }
 
+  /* A page that starts with a photo brings its own buttons. */
+  .shell:has([data-immersive]) .mobileHeader {
+    display: none;
+  }
+
   .mobileLogo {
     display: flex;
     flex: 1;

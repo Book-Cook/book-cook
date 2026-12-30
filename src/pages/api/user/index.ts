@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
 
 import { r2, R2_BUCKET } from "src/lib/r2";
+import { tagsIn } from "src/server/shelves";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -99,6 +100,11 @@ export default async function handler(
             .deleteMany({ userId: session.user.id }, { session: mongoSession });
         }
 
+        await tagsIn(db).updateMany(
+          { cooks: session.user.id },
+          { $pull: { cooks: session.user.id } },
+          { session: mongoSession },
+        );
         await db
           .collection("follows")
           .deleteMany({ cook: session.user.id }, { session: mongoSession });

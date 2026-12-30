@@ -12,6 +12,7 @@ import { useSession } from "next-auth/react";
 import {
   communityFrontQueryOptions,
   communityQueryOptions,
+  communityTagsQueryOptions,
   type CommunityQuery,
   type CommunitySort,
   type CommunitySource,
@@ -20,7 +21,7 @@ import {
 } from "src/clientToServer/fetch/community";
 import type { Recipe } from "src/clientToServer/types";
 import { collectionTitle } from "src/utils/collections";
-import { isCommunityTag, TAG_GROUPS } from "src/utils/communityTags";
+import { isTagName } from "src/utils/communityTags";
 import { toast } from "src/utils/toast";
 
 import { Unauthorized } from "../../components";
@@ -94,7 +95,7 @@ export default function Community() {
   const router = useRouter();
   const { status } = useSession();
   const search = read(router.query.search);
-  const tags = read(router.query.tags).split(",").filter(isCommunityTag);
+  const tags = read(router.query.tags).split(",").filter(isTagName);
   const askedSort = read(router.query.sort);
   const sort = isSort(askedSort) ? askedSort : undefined;
   const askedSource = read(router.query.from);
@@ -153,15 +154,21 @@ export default function Community() {
     }
   }, [search]);
 
+  // Tags that fit what is typed lead the row, so typing finds those too.
+  const { data: matching = [] } = useQuery({
+    ...communityTagsQueryOptions(search),
+    enabled: isReady && search !== "",
+    placeholderData: keepPreviousData,
+  });
+  const matches = search ? matching : [];
+  const suggested = isFront
+    ? (front.data?.trendingTags ?? [])
+    : [...new Set([...matches, ...suggestedFor(data?.pages[0].recipes ?? [])])];
+
   if (status === "unauthenticated") {
     return <Unauthorized />;
   }
 
-  const inUse = front.data?.tags;
-  const groups = TAG_GROUPS.map(({ name, tags: all }) => ({
-    name,
-    tags: all.filter((tag) => inUse?.includes(tag)),
-  }));
   const title = (): string => {
     if (search) {
       return "Results";
@@ -239,23 +246,6 @@ export default function Community() {
             </PageTitle>
           </div>
         )}
-        <div className={styles.search}>
-          <SearchBox
-            placeholder="Search recipes"
-            aria-label="Search Community"
-            value={text ?? search}
-            onChange={(_event, value) => setText(value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                showTyped();
-                event.currentTarget.blur();
-              }
-            }}
-            contentBefore={<MagnifyingGlassIcon size={16} />}
-            enterKeyHint="search"
-            autoComplete="off"
-          />
-        </div>
         {!isFront && !search && !from && (
           <RecipeSortDropdown
             options={SORTS}
@@ -266,18 +256,37 @@ export default function Community() {
           />
         )}
       </div>
+      <div className={styles.search}>
+        <SearchBox
+          large
+          placeholder="Search recipes, ingredients or tags"
+          aria-label="Search Community"
+          value={text ?? search}
+          onChange={(_event, value) => setText(value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              showTyped();
+              event.currentTarget.blur();
+            }
+          }}
+          contentBefore={<MagnifyingGlassIcon size={18} />}
+          enterKeyHint="search"
+          autoComplete="off"
+        />
+      </div>
       {!from && (
         <TagRow
           chosen={tags}
-          suggested={
-            isFront
-              ? (front.data?.trendingTags ?? [])
-              : suggestedFor(data?.pages[0].recipes ?? [])
+          suggested={suggested}
+          // A tag found by typing takes the place of what was typed.
+          hrefOf={(next, tag) =>
+            communityUrl({
+              ...shown,
+              tags: next,
+              search: matches.includes(tag) ? "" : search,
+            })
           }
-          groups={inUse && groups}
-          hrefOf={(next) =>
-            communityUrl({ ...shown, tags: next.filter(isCommunityTag) })
-          }
+          onChoose={() => setText(undefined)}
         />
       )}
       {isFront && !front.error && front.data?.shelves.length !== 0 ? (

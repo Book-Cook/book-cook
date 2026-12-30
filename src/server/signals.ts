@@ -1,8 +1,13 @@
 import type { Collection, Db, ObjectId } from "mongodb";
 
-import { type RecipeDocument, recipesIn, SHAREABLE, tagsIn } from "./shelves";
+import {
+  ANY,
+  type RecipeDocument,
+  recipesIn,
+  SHAREABLE,
+  tagsIn,
+} from "./shelves";
 import { raisedTrend, WORTH } from "./trend";
-import { isCommunityTag } from "../utils/communityTags";
 
 type By = { recipeId: ObjectId; userId: string };
 
@@ -34,7 +39,7 @@ export const raiseTrend = async (
       },
     ]),
     tagsIn(db).updateMany(
-      { _id: { $in: (shelf?.tags ?? []).filter(isCommunityTag) } },
+      { _id: { $in: (shelf?.tags ?? []).filter((tag) => tag !== ANY) } },
       [{ $set: { trend } }],
     ),
   ]);

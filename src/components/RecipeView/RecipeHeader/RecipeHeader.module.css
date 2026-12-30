@@ -13,7 +13,7 @@
 }
 
 .title {
-  margin: var(--space-3) 0 var(--space-4);
+  margin: var(--space-3) 0 var(--space-2);
   font-family: var(--font-sans);
   font-size: var(--type-size-5xl);
   font-weight: var(--type-weight-bold);
@@ -37,10 +37,28 @@
 .properties {
   display: flex;
   flex-direction: column;
-  padding-bottom: var(--space-4);
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--ui-Divider);
 }
+
+/* Where it came from, and when: one quiet line. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  line-height: 20px;
+}
+
+.about span:not(:last-child)::after {
+  margin-left: 6px;
+  content: "·";
+}
+
 .actions {
   display: flex;
   gap: var(--space-2);
@@ -49,6 +67,15 @@
 
 /* On a phone this is how cooking starts, so it gets the thumb width. */
 @media (max-width: 720px) {
+  .main {
+    padding-top: var(--space-5);
+  }
+
+  .title {
+    margin-top: 0;
+    font-size: var(--type-size-4xl);
+  }
+
   .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -56,7 +83,7 @@
 
   .action {
     justify-content: center;
-    height: 44px;
+    height: 48px;
   }
 }
 

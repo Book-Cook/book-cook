@@ -5,6 +5,7 @@
 export { isByProduct } from "./byProducts";
 export { SHELF_VERSION, shelfFor } from "./categories";
 export type { Shelf } from "./categories";
+export type { DishName } from "./dishNames";
 export { foodsIn } from "./foods";
 export type { Food } from "./foods";
 export { purchasesIn, purchaseTyped, totalToBuy } from "./purchases";

@@ -22,41 +22,46 @@ export const HeroRecipe = ({
   const { _id, title, emoji, imageURL, inLibrary, isPicked } = recipe;
   return (
     <section className={styles.hero} aria-label={title}>
-      <Link href={`/community/${_id}`} className={styles.link}>
-        <span className={styles.media}>
-          {imageURL && imageURL !== brokenImage ? (
-            <Image
-              src={imageURL}
-              alt=""
-              fill
-              priority
-              sizes="(max-width: 640px) 100vw, 640px"
-              className={styles.image}
-              unoptimized={!isOwnImage(imageURL)}
-              referrerPolicy="no-referrer"
-              onError={() => setBrokenImage(imageURL)}
-            />
-          ) : (
-            <span className={styles.emoji}>{emoji || "🍲"}</span>
-          )}
+      <span className={styles.media}>
+        {imageURL && imageURL !== brokenImage ? (
+          <Image
+            src={imageURL}
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 640px) 100vw, 860px"
+            className={styles.image}
+            unoptimized={!isOwnImage(imageURL)}
+            referrerPolicy="no-referrer"
+            onError={() => setBrokenImage(imageURL)}
+          />
+        ) : (
+          <span className={styles.emoji}>{emoji || "🍲"}</span>
+        )}
+      </span>
+      <div className={styles.about}>
+        <span className={styles.label}>
+          {isPicked ? "Featured" : "Recipe of the day"}
         </span>
-        <span className={styles.about}>
-          <span className={styles.label}>
-            {isPicked ? "Featured" : "Recipe of the day"}
-          </span>
-          <span className={styles.title}>{title}</span>
-          <RecipeByline recipe={recipe} className={styles.by} />
-        </span>
-      </Link>
-      <Button
-        variant="secondary"
-        className={styles.add}
-        disabled={Boolean(inLibrary)}
-        startIcon={inLibrary ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
-        onClick={() => onAdd(recipe)}
-      >
-        {inLibrary ? "In your recipes" : "Add to your recipes"}
-      </Button>
+        <h2 className={styles.title}>
+          <Link href={`/community/${_id}`} className={styles.link}>
+            {title}
+          </Link>
+        </h2>
+        <RecipeByline recipe={recipe} className={styles.by} />
+        <Button
+          size="lg"
+          variant={inLibrary ? "secondary" : "primary"}
+          className={styles.add}
+          disabled={Boolean(inLibrary)}
+          startIcon={
+            inLibrary ? <CheckIcon size={18} /> : <PlusIcon size={18} />
+          }
+          onClick={() => onAdd(recipe)}
+        >
+          {inLibrary ? "In your recipes" : "Add to your recipes"}
+        </Button>
+      </div>
     </section>
   );
 };
