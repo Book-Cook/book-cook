@@ -55,7 +55,7 @@ export const TagRow = ({
           const isChosen = chosen.includes(tag);
           return (
             <Link
-              key={tag}
+              key={`tag-${tag}`}
               href={hrefOf(toggled(tag))}
               shallow
               scroll={false}
