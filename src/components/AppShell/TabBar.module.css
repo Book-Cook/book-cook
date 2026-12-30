@@ -1,0 +1,44 @@
+.bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .bar {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0 var(--space-1) env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--ui-Divider);
+    background: var(--ui-PageBackground);
+  }
+
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: var(--tab-bar-height);
+    border-radius: var(--radius-md);
+    color: var(--ui-TextLabel);
+    font-size: 11px;
+    font-weight: var(--type-weight-medium);
+    line-height: 14px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tab[aria-current="page"] {
+    color: var(--brand-Text);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--focus-Ring);
+    outline-offset: -2px;
+  }
+
+  .icon {
+    position: relative;
+    display: inline-flex;
+  }
+}

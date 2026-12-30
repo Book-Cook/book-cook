@@ -1,0 +1,63 @@
+/* Signed out there is no app around the page, so it brings its own edges. */
+.standalone {
+  --page-x-padding: 40px;
+  --page-y-padding: 0px;
+  min-height: 100dvh;
+  padding: 0 var(--page-x-padding);
+  background: var(--ui-PageBackground);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--ui-TextPrimary);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -4px;
+}
+
+.title.title {
+  margin-bottom: var(--space-2);
+  cursor: auto;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--ui-Divider);
+}
+
+.creator {
+  margin: 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-md);
+}
+
+@media (max-width: 720px) {
+  .standalone {
+    --page-x-padding: 16px;
+  }
+
+  .add {
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+  }
+}

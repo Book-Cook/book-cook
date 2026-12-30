@@ -63,9 +63,7 @@ const RecipeWrapper = ({ children }: { children: React.ReactNode }) => {
   });
 
   return (
-    <QueryClientProvider client={queryClient}>
-              {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 };
 
@@ -104,13 +102,11 @@ describe("RecipeCard", () => {
   it("shows creator information when provided", () => {
     render(
       <RecipeWrapper>
-        <RecipeCard
-          recipe={{ ...mockRecipe, creatorName: "John Doe", savedCount: 15 }}
-        />
+        <RecipeCard recipe={{ ...mockRecipe, creatorName: "John Doe" }} />
       </RecipeWrapper>,
     );
 
-    expect(screen.getByText("By John Doe • 15 saves")).toBeInTheDocument();
+    expect(screen.getByText("By John Doe")).toBeInTheDocument();
     expect(screen.queryByText("Jan 1, 2024")).not.toBeInTheDocument();
   });
 
@@ -123,29 +119,7 @@ describe("RecipeCard", () => {
 
     // Use a flexible matcher that works across timezones
     expect(screen.getByText(/Dec 31, 2023|Jan 1, 2024/)).toBeInTheDocument();
-    expect(screen.queryByText(/By.*saves/)).not.toBeInTheDocument();
-  });
-
-  it("handles zero saves count", () => {
-    render(
-      <RecipeWrapper>
-        <RecipeCard
-          recipe={{ ...mockRecipe, creatorName: "Jane Doe", savedCount: 0 }}
-        />
-      </RecipeWrapper>,
-    );
-
-    expect(screen.getByText("By Jane Doe • 0 saves")).toBeInTheDocument();
-  });
-
-  it("handles undefined saves count", () => {
-    render(
-      <RecipeWrapper>
-        <RecipeCard recipe={{ ...mockRecipe, creatorName: "Jane Doe" }} />
-      </RecipeWrapper>,
-    );
-
-    expect(screen.getByText("By Jane Doe • 0 saves")).toBeInTheDocument();
+    expect(screen.queryByText(/^By /)).not.toBeInTheDocument();
   });
 
   it("does not render a more options button", () => {

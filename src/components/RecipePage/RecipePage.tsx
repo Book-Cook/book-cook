@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
 
 import { RecipeEarlySlot } from "./RecipeEarlySlot";
 import { RecipeTopBar } from "./RecipeTopBar";
@@ -31,6 +32,7 @@ const loadConfirmDialog = () =>
   import("../ConfirmDialog").then((m) => m.ConfirmDialog);
 const loadAddToPlan = () =>
   import("../Plan/AddToPlanSheet").then((m) => m.AddToPlanSheet);
+const loadShareSheet = () => import("./ShareSheet").then((m) => m.ShareSheet);
 
 /**
  * Route id for a recipe that has not been saved yet. "New recipe" opens this
@@ -175,6 +177,13 @@ function RecipeDocument({
     setPlanning(true);
   }, [preloadAddToPlan]);
 
+  const viewer = useSession().data?.user?.id;
+  const [ShareSheet, preloadShareSheet] = useIdleImport(loadShareSheet);
+  const [sharing, setSharing] = useState(false);
+  // A recipe created here a moment ago has no owner on it yet.
+  const canShare =
+    savedId !== null && (!initial.owner || initial.owner === viewer);
+
   useEffect(() => {
     if (cooking) {
       preloadCookMode();
@@ -264,6 +273,14 @@ function RecipeDocument({
         status={autosave.status}
         onRetry={() => void autosave.flush()}
         onCook={savedId ? startCooking : undefined}
+        onShare={
+          canShare
+            ? () => {
+                preloadShareSheet();
+                setSharing(true);
+              }
+            : undefined
+        }
         onDelete={savedId ? askToDelete : undefined}
         deleteFailed={deleteFailed}
       />
@@ -295,6 +312,12 @@ function RecipeDocument({
           recipeId={savedId}
           recipe={{ title, emoji, imageURL }}
           onClose={() => setPlanning(false)}
+        />
+      )}
+      {sharing && savedId && ShareSheet && (
+        <ShareSheet
+          recipe={{ ...(recipe ?? initial), _id: savedId, title }}
+          onClose={() => setSharing(false)}
         />
       )}
       {ConfirmDialog && (
@@ -363,6 +386,17 @@ export const RecipePage = () => {
     enabled: Boolean(routeId) && !isDraft,
   });
 
+  // Someone else's recipe is read, and added, in Community.
+  const isReadOnly =
+    data?.canEdit === false && router.query.cook === undefined && !isDraft;
+  useEffect(() => {
+    if (isReadOnly) {
+      void router.replace(`/community/${routeId}`);
+    }
+    // The router object changes with every route change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isReadOnly, routeId]);
+
   const hydrated = useHydrated();
   const [openedHere] = useState(!hydrated);
 
@@ -382,6 +416,10 @@ export const RecipePage = () => {
   const refused = error instanceof HttpError && error.status < 500;
   if (!isDraft && (refused || !data)) {
     return <ErrorScreen />;
+  }
+
+  if (isReadOnly && !refused) {
+    return <LoadingScreen />;
   }
 
   return (

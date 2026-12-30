@@ -60,6 +60,23 @@ export default async function handler(
 
     try {
       await mongoSession.withTransaction(async () => {
+        // Copies others made stay theirs, but no longer name this person.
+        const shared = await db
+          .collection("recipes")
+          .find(
+            { owner: session.user.id, publishedAt: { $exists: true } },
+            { projection: { _id: 1 }, session: mongoSession },
+          )
+          .map(({ _id }) => _id.toString())
+          .toArray();
+        await db
+          .collection("recipes")
+          .updateMany(
+            { "copiedFrom.id": { $in: shared } },
+            { $unset: { "copiedFrom.name": "" } },
+            { session: mongoSession },
+          );
+
         // Delete all recipes owned by the user
         await db
           .collection("recipes")
@@ -71,6 +88,7 @@ export default async function handler(
           "groceries",
           "collections",
           "savedRecipes",
+          "recipe_reports",
         ]) {
           await db
             .collection(name)

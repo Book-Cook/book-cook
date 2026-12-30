@@ -69,6 +69,12 @@ export type Recipe = {
    * The display name of the recipe creator (for public recipes).
    */
   creatorName?: string;
+
+  /** The shared recipe this one was added from. */
+  copiedFrom?: { id: string; name?: string };
+
+  /** False for a recipe the viewer can only read. */
+  canEdit?: boolean;
 };
 
 /** The parts of a recipe edited on the recipe page. */

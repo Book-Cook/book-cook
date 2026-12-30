@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 const signedIn = {
   data: { user: { email: "cook@example.com" } },
@@ -17,6 +17,7 @@ jest.mock("next/router", () => ({
 jest.mock("../../hooks/useMediaQuery", () => ({
   useMediaQuery: () => false,
 }));
+jest.mock("../Sidebar/AppSidebar", () => ({ loadProfileMenu: jest.fn() }));
 jest.mock("../Sidebar", () => ({
   AppSidebar: () => <nav aria-label="Main navigation" />,
 }));
@@ -46,16 +47,19 @@ describe("AppShell", () => {
     ).toBeInTheDocument();
   });
 
-  // Search lives on the recipes page itself, not in the app chrome
-  it("does not render a search button in the mobile header", () => {
+  it("puts every page and search within reach on a phone", () => {
+    mockPathname = "/recipes/[recipes]";
     renderShell();
 
+    const tabs = within(screen.getByRole("navigation", { name: "Pages" }));
     expect(
-      screen.queryByRole("button", { name: "Search recipes" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Open menu" }),
-    ).toBeInTheDocument();
+      tabs.getAllByRole("link").map(({ textContent }) => textContent),
+    ).toEqual(["Home", "Community", "Plan", "Groceries", "Pantry"]);
+    expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
   });
 
   // Swapping the shell in once the session resolved remounted the whole page

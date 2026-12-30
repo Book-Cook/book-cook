@@ -1,38 +1,8 @@
 .profileFooter {
+  flex: none;
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--ui-Divider);
-}
-
-.menuHeader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 10px;
-}
-
-.menuHeaderText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.menuHeaderName {
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  color: var(--ui-TextPrimary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.menuHeaderMeta {
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextCaption);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .marked {

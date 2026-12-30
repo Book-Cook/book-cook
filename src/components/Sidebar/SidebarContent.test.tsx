@@ -12,16 +12,18 @@ jest.mock("next/router", () => ({
 jest.mock("../Pantry/PantryDue", () => ({ PantryDue: () => null }));
 
 const renderContent = (currentPath = "/") => {
+  const onSearch = jest.fn();
   const onNewRecipe = jest.fn();
   const onImportRecipe = jest.fn();
   render(
     <SidebarContent
       currentPath={currentPath}
+      onSearch={onSearch}
       onNewRecipe={onNewRecipe}
       onImportRecipe={onImportRecipe}
     />,
   );
-  return { onNewRecipe, onImportRecipe };
+  return { onSearch, onNewRecipe, onImportRecipe };
 };
 
 describe("SidebarContent", () => {
@@ -29,8 +31,10 @@ describe("SidebarContent", () => {
     push.mockClear();
   });
 
-  it("renders New recipe, Home, Plan, Groceries and Pantry", () => {
-    renderContent("/recipes");
+  it("offers search and every page", () => {
+    const { onSearch } = renderContent("/recipes");
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(onSearch).toHaveBeenCalledTimes(1);
 
     expect(
       screen.getByRole("button", { name: "New recipe" }),
@@ -40,7 +44,10 @@ describe("SidebarContent", () => {
       "page",
     );
     expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(
+      screen.getByRole("button", { name: "Community" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(7);
   });
 
   it("navigates from the nav items", () => {

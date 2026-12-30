@@ -6,7 +6,9 @@ import {
   CookingPotIcon,
   LinkIcon,
   FolderIcon,
+  UsersIcon,
 } from "@phosphor-icons/react";
+import Link from "next/link";
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 import { RecipeEmoji } from "./RecipeEmoji";
@@ -191,6 +193,16 @@ export const RecipeHeader = ({
           >
             {formatDate(recipe.createdAt)}
           </RecipePropertyRow>
+          {recipe.copiedFrom && (
+            <RecipePropertyRow icon={<UsersIcon size={14} />} label="From">
+              <Link
+                className={styles.sourceLink}
+                href={`/community/${recipe.copiedFrom.id}`}
+              >
+                {recipe.copiedFrom.name ?? "Community"}
+              </Link>
+            </RecipePropertyRow>
+          )}
           {sourceHost && (
             <RecipePropertyRow icon={<LinkIcon size={14} />} label="Source">
               <a

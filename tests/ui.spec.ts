@@ -266,36 +266,11 @@ test.describe("Sidebar behavior", () => {
       .filter({ hasText: /^Recipes$/ })
       .or(page.locator('[data-sidebar="true"] button[aria-label="Home"]'));
     await expect(recipesItem.first()).toBeVisible();
-    // Search moved onto the recipes page, so the sidebar no longer offers it
     await expect(
       page
         .locator('[data-sidebar="true"]')
-        .getByRole("button", { name: "Search recipes" }),
-    ).toHaveCount(0);
-  });
-
-  // Issue 2 fix: assert disabled attribute on Collections and Explore buttons specifically
-  test("Collections and Explore items are disabled", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/recipes");
-    const sidebar = page.locator('[data-sidebar="true"]');
-    await expect(sidebar).toBeVisible({ timeout: 8000 });
-    // SidebarItem passes `disabled` via ...rest spread to the <button> element.
-    // At expanded width (1440px) the buttons carry aria-label when collapsed=false only
-    // if iconOnly=true; at expanded they have visible text. Find by label text content.
-    // When expanded: the button's label span has text "Collections" / "Explore".
-    // The disabled button itself gets aria-label when collapsed. At 1440px sidebar is expanded,
-    // so we locate by text content of the label child span.
-    const collectionsBtn = sidebar
-      .locator("button")
-      .filter({ hasText: /^Collections$/ })
-      .or(sidebar.locator('button[aria-label="Collections"]'));
-    const exploreBtn = sidebar
-      .locator("button")
-      .filter({ hasText: /^Explore$/ })
-      .or(sidebar.locator('button[aria-label="Explore"]'));
-    await expect(collectionsBtn.first()).toBeDisabled();
-    await expect(exploreBtn.first()).toBeDisabled();
+        .getByRole("button", { name: "Search" }),
+    ).toBeVisible();
   });
 
   // AC12: Sidebar toggle collapses sidebar (already tested, kept)
@@ -441,7 +416,9 @@ test.describe("Recipes page (authenticated)", () => {
 
   test("shows recipe cards", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // Recipe cards are rendered in a list
@@ -452,7 +429,9 @@ test.describe("Recipes page (authenticated)", () => {
   // AC11: real cards rendered (no skeleton aria-label)
   test("AC11: real recipe cards shown, not skeletons", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // Wait until loading skeletons are gone
@@ -467,7 +446,9 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // Radix Select renders a trigger with role="combobox"
@@ -487,7 +468,9 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // Capture the initial URL before sort change
@@ -523,7 +506,9 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // After 300ms debounce, FallbackScreen renders LoadingScreen which has role="status"
@@ -548,7 +533,9 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     await expect(page.getByText("No data available")).toBeVisible({
@@ -567,42 +554,32 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     await expect(page.getByText("Error")).toBeVisible({ timeout: 8000 });
   });
 
-  test("search box filters the gallery by the typed text", async ({ page }) => {
+  test("Search finds recipes by the typed text", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
-      timeout: 8000,
-    });
-    const searchBox = page.getByRole("searchbox", { name: "Search recipes" });
-    await expect(searchBox).toBeVisible();
-
+    await page.getByRole("button", { name: "Search" }).click();
     const searchRequest = page.waitForRequest(
       (request) =>
-        request.method() === "GET" &&
+        new URL(request.url()).pathname === "/api/community" &&
         new URL(request.url()).searchParams.get("search") === "pasta",
     );
-    await searchBox.fill("pasta");
+    await page.getByRole("searchbox", { name: "Search recipes" }).fill("pasta");
     await searchRequest;
-    await expect(page.getByText(/matching "pasta"/)).toBeVisible({
-      timeout: 5000,
-    });
   });
 
-  test("at 375px mobile, header has no search button", async ({ page }) => {
+  test("at 375px mobile, pages are tabs", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
-      timeout: 8000,
-    });
-    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Search recipes" }),
-    ).toHaveCount(0);
+    const tabs = page.getByRole("navigation", { name: "Pages" });
+    await expect(tabs.getByRole("link")).toHaveCount(5);
+    await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
   });
 
   test("at 375px mobile, page renders without horizontal overflow", async ({
@@ -610,7 +587,9 @@ test.describe("Recipes page (authenticated)", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     const scrollWidth = await page.evaluate(
@@ -1070,7 +1049,9 @@ test.describe("Component states: RecipeCard", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     // Wait for real cards to load
@@ -1163,7 +1144,9 @@ test.describe("Responsive layout", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     const scrollWidth = await page.evaluate(
@@ -1194,8 +1177,10 @@ test.describe("Responsive layout", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    // The heading "Home" must appear (auth and recipes are mocked in beforeEach)
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    // The heading "Your recipes" must appear (auth and recipes are mocked in beforeEach)
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     const bodyText = await page.locator("body").textContent();
@@ -1259,7 +1244,9 @@ test.describe("Page load performance", () => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: "Your recipes" }),
+    ).toBeVisible({
       timeout: 8000,
     });
     expect(errors).toHaveLength(0);

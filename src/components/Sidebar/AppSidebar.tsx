@@ -4,20 +4,21 @@ import { useSession } from "next-auth/react";
 import styles from "./AppSidebar.module.css";
 import { LazyMenuRow } from "./LazyMenuRow";
 import { Sidebar } from "./Sidebar";
+import { SidebarCollections } from "./SidebarCollections";
 import { SidebarContent } from "./SidebarContent";
 import { Avatar } from "../Avatar";
 
 type AppSidebarProps = {
-  forceExpanded?: boolean;
+  onSearch: () => void;
   onNewRecipe: () => void;
   onImportRecipe: () => void;
 };
 
-const loadProfileMenu = () =>
+export const loadProfileMenu = () =>
   import("./ProfileMenu").then((m) => m.ProfileMenu);
 
 export const AppSidebar = ({
-  forceExpanded,
+  onSearch,
   onNewRecipe,
   onImportRecipe,
 }: AppSidebarProps): React.ReactElement => {
@@ -28,14 +29,14 @@ export const AppSidebar = ({
   const profileImage = session?.user?.image ?? undefined;
 
   return (
-    <Sidebar
-      {...(forceExpanded ? { collapsed: false, showToggle: false } : {})}
-    >
+    <Sidebar>
       <SidebarContent
         currentPath={router.pathname}
+        onSearch={onSearch}
         onNewRecipe={onNewRecipe}
         onImportRecipe={onImportRecipe}
       />
+      <SidebarCollections />
       <div className={styles.profileFooter}>
         <LazyMenuRow
           loader={loadProfileMenu}

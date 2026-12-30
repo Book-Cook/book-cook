@@ -126,6 +126,7 @@
 
 .content nav {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 1px;
 }

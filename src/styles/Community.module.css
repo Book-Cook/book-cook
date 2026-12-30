@@ -1,0 +1,74 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.title.title {
+  margin: 0;
+  line-height: 40px;
+}
+
+/* One row; on a phone it scrolls sideways, edge to edge. */
+.categories {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--page-x-padding));
+  padding: 2px var(--page-x-padding);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.category {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--ui-Surface);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.category[aria-current] {
+  background: var(--ui-TextPrimary);
+  color: var(--ui-PageBackground);
+}
+
+.category:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .category:not([aria-current]):hover {
+    background: var(--ui-ControlHover);
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--space-3);
+  }
+
+  .title.title {
+    font-size: var(--type-size-xl);
+    line-height: 44px;
+  }
+
+  .category {
+    height: 36px;
+  }
+}

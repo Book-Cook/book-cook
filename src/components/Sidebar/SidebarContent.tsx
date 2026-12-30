@@ -10,6 +10,7 @@ import { PantryDue } from "../Pantry/PantryDue";
 
 type SidebarContentProps = {
   currentPath: string;
+  onSearch: () => void;
   onNewRecipe: () => void;
   onImportRecipe: () => void;
 };
@@ -24,6 +25,11 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/recipes", label: "Home", icon: <SidebarIcon name="home" /> },
+  {
+    href: "/community",
+    label: "Community",
+    icon: <SidebarIcon name="community" />,
+  },
   { href: "/plan", label: "Plan", icon: <SidebarIcon name="plan" /> },
   {
     href: "/groceries",
@@ -38,11 +44,12 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-const loadNewRecipeMenu = () =>
+export const loadNewRecipeMenu = () =>
   import("./NewRecipeMenu").then((m) => m.NewRecipeMenu);
 
 export const SidebarContent = ({
   currentPath,
+  onSearch,
   onNewRecipe,
   onImportRecipe,
 }: SidebarContentProps) => {
@@ -52,6 +59,11 @@ export const SidebarContent = ({
 
   return (
     <nav aria-label="Main navigation">
+      <SidebarItem
+        icon={<SidebarIcon name="search" />}
+        label="Search"
+        onClick={onSearch}
+      />
       <LazyMenuRow
         loader={loadNewRecipeMenu}
         menuProps={{ onNewRecipe, onImportRecipe }}
@@ -73,7 +85,11 @@ export const SidebarContent = ({
           }
           endAdornment={item.end}
           label={item.label}
-          active={currentPath === item.href}
+          active={
+            currentPath === item.href &&
+            // A collection is marked in its own list.
+            router.query?.collection === undefined
+          }
           disabled={item.disabled}
           onClick={item.disabled ? undefined : () => router.push(item.href)}
           // Covers a tap that lands before the idle warm-up.

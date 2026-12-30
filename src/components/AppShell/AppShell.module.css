@@ -19,14 +19,6 @@
   display: none;
 }
 
-.backdrop {
-  display: none;
-}
-
-.drawerClose {
-  display: none;
-}
-
 @media (max-width: 900px) {
   .main {
     --page-x-padding: 20px;
@@ -35,129 +27,63 @@
   }
 }
 
-/* ── Mobile (hamburger drawer) ──────────────────────────────────────────── */
+/* ── Phone: a header and bottom tabs instead of the sidebar ─────────────── */
 
 @media (max-width: 640px) {
   .shell {
     flex-direction: column;
   }
 
-  /* Mobile top header */
-  .mobileHeader {
-    display: flex;
-    align-items: center;
-    height: 52px;
-    padding: 0 8px;
-    background: color-mix(in srgb, var(--ui-PageBackground) 85%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(12px);
-    backdrop-filter: saturate(180%) blur(12px);
-    border-bottom: 1px solid var(--ui-Divider);
-    flex-shrink: 0;
-    gap: 8px;
-    z-index: 10;
+  .sidebarWrap {
+    display: none;
   }
 
-  .mobileMenuBtn {
-    position: relative;
+  .mobileHeader {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 52px;
+    padding: 0 var(--space-1) 0 16px;
+    border-bottom: 1px solid var(--ui-Divider);
+    background: var(--ui-PageBackground);
+  }
+
+  .mobileLogo {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    align-self: stretch;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ui-TextPrimary);
+    font-size: var(--type-size-sm);
+    font-weight: var(--type-weight-semibold);
+    letter-spacing: var(--type-tracking-tight);
+    text-decoration: none;
+  }
+
+  .headerButton.headerButton.headerButton {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
+    min-height: 44px;
     border: none;
+    border-radius: var(--radius-md);
     background: none;
     color: var(--ui-TextPrimary);
     cursor: pointer;
-    border-radius: var(--radius-md);
-    flex-shrink: 0;
   }
 
-  /* Beside the menu icon rather than at the edge of its tap area. */
-  .mobileMenuBtn > span {
-    top: 9px;
-    right: 9px;
+  .headerButton:focus-visible {
+    outline: 2px solid var(--focus-Ring);
+    outline-offset: -2px;
   }
 
-  .mobileHeaderSpacer {
-    width: 44px;
-    flex-shrink: 0;
-  }
-
-  .mobileMenuBtn:hover {
-    background: var(--ui-ControlHover);
-  }
-
-  .mobileLogo {
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1;
-    justify-content: center;
-    align-self: stretch;
-  }
-
-  .mobileLogoText {
-    font-size: var(--type-size-sm);
-    font-weight: var(--type-weight-semibold);
-    letter-spacing: var(--type-tracking-tight);
-    color: var(--ui-TextPrimary);
-    font-family: var(--font-sans);
-  }
-
-  .mobileHeaderRight {
-    width: 44px;
-    flex-shrink: 0;
-  }
-
-  /* Backdrop */
-  .backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--ui-Overlay);
-    z-index: 199;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s ease;
-  }
-
-  .backdrop[data-open="true"] {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  /* Sidebar drawer */
-  .sidebarWrap {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100dvh;
-    z-index: 200;
-    transform: translateX(-100%);
-    /* Keeps a closed drawer out of reach of the keyboard and screen readers. */
-    visibility: hidden;
-    transition:
-      transform 0.28s var(--ease-out),
-      visibility 0.28s,
-      box-shadow 0.28s var(--ease-out);
-  }
-
-  /* Shadow only while open; a closed drawer's shadow leaks onto the page. */
-  .sidebarWrap[data-open="true"] {
-    transform: translateX(0);
-    visibility: visible;
-    box-shadow: var(--shadow-lg);
-  }
-
-  /* Main takes full width on mobile */
   .main {
     --page-x-padding: 16px;
     --page-y-padding: 16px;
-    padding: var(--page-y-padding) var(--page-x-padding);
-    padding-bottom: max(
-      var(--page-y-padding),
-      env(safe-area-inset-bottom, 0px)
-    );
   }
 }

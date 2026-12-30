@@ -113,7 +113,8 @@ const handleGetRequest = async (
         : { $or: visibilityConditions };
     // Lists only show cards; the text is sent when asked for, to open recipes
     // from the device.
-    const projection = include === "data" ? {} : { data: 0 };
+    const projection =
+      include === "data" ? { shelf: 0 } : { shelf: 0, data: 0 };
 
     if (search && typeof search === "string" && search.trim()) {
       // Match the text literally; a stray "(" or "*" would otherwise be
