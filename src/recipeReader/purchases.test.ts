@@ -1,4 +1,10 @@
-import { placeFor, purchasesIn, purchaseTyped, totalToBuy } from "./index";
+import {
+  daysKept,
+  placeFor,
+  purchasesIn,
+  purchaseTyped,
+  totalToBuy,
+} from "./index";
 
 const buy = (...lines: string[]): string[] => {
   const found = lines.flatMap(purchasesIn);
@@ -26,6 +32,7 @@ it.each([
   [["1 cup cashew cream, chilled"], ["Cashew cream: 1 cup"]],
   [["kimichi, cilantro and lime, to serve"], ["Kimichi, cilantro and lime: "]],
   [["For the sauce:"], []],
+  [["2 cups leftover rice"], ["Rice: 2 cups"]],
 ])("%j is %j", (lines, bought) => expect(buy(...lines)).toEqual(bought));
 
 it("keeps what someone typed, in the aisle it belongs to", () => {
@@ -48,3 +55,29 @@ it.each([
   ["Milk", "Fridge"],
   ["Onions", "Cupboard"],
 ])("keeps %s in the %s", (name, place) => expect(placeFor(name)).toBe(place));
+
+it.each([
+  ["½ cup leftover hot noodle water", "Tap"],
+  ["1 cup starchy pasta cooking water", "Tap"],
+  ["¼ cup pasta water, reserved", "Tap"],
+  ["reserved marinade", "Tap"],
+  ["2 tbsp reserved bacon grease", "Tap"],
+  ["1 cup cooking liquid from the beans", "Tap"],
+  ["pan drippings", "Tap"],
+  ["1 cup coconut water", "Drinks"],
+  ["1 tsp rose water", "Baking"],
+  ["1 tsp orange blossom water", "Other"],
+  ["½ tbsp salt (for pasta water)", "Spices"],
+  ["8 oz feta in brine", "Dairy & eggs"],
+])("%s: %s", (line, aisle) => expect(purchasesIn(line)[0].aisle).toBe(aisle));
+
+it.each([
+  ["Chicken thighs", "Fridge", 1],
+  ["Chicken thighs", "Freezer", 270],
+  ["Frozen peas", "Freezer", 240],
+  ["Leftover curry", "Fridge", 3],
+  ["Canned corn", "Fridge", undefined],
+  ["Salt", "Cupboard", undefined],
+] as const)("%s in the %s keeps %s days", (name, place, days) =>
+  expect(daysKept(name, place)).toBe(days),
+);

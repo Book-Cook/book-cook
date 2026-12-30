@@ -1,3 +1,4 @@
+import { isByProduct, withoutLeftover } from "./byProducts";
 import type { Aisle } from "./foodList";
 import { foodNamed, foodsIn } from "./foods";
 import { formatAmount, PLURALS, readQuantity, splitAmount } from "./quantity";
@@ -231,14 +232,16 @@ const asWritten = (line: string): Purchase => {
  * What to buy for an ingredient line. Lines naming no food known here are kept
  * in their own words, so nothing goes missing from a shopping list.
  */
-export const purchasesIn = (line: string): Purchase[] => {
+export const purchasesIn = (text: string): Purchase[] => {
+  const line = withoutLeftover(text);
   // "For the sauce:" is a heading.
   if (/:\W*$/.test(line)) {
     return [];
   }
   const foods = foodsIn(line);
   if (foods.length === 0) {
-    return [asWritten(line)];
+    const made = isByProduct(asWritten(text).name);
+    return [{ ...asWritten(line), ...(made && { aisle: "Tap" }) }];
   }
   // "1 tsp salt and pepper" doesn't say how much of each.
   const amounts = foods.length === 1 ? readLine(line).amounts : [];

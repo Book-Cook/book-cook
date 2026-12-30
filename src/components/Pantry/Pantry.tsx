@@ -2,7 +2,14 @@ import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { useSession } from "next-auth/react";
 
-import { placeFor, PLACES, purchaseTyped } from "src/recipeReader";
+import {
+  daysKept,
+  isByProduct,
+  placeFor,
+  type Place,
+  PLACES,
+  purchaseTyped,
+} from "src/recipeReader";
 import {
   MAX_ITEM_LENGTH,
   NO_GROCERIES,
@@ -12,7 +19,7 @@ import { toast } from "src/utils/toast";
 import { AddItem } from "../Groceries/AddItem";
 import styles from "../Groceries/Groceries.module.css";
 import { useGroceries } from "../Groceries/useGroceries";
-import { fromIsoDate, toIsoDate } from "../Plan/planDates";
+import { addDays, fromIsoDate, toIsoDate } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
 import { PageTitle } from "../Typography";
 
@@ -27,21 +34,62 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const count = (value: number, unit: string): string =>
   `${value} ${unit}${value === 1 ? "" : "s"}`;
 
-/** How long something has been at home: "Today", "5 days", "3 weeks". */
-const ageOn = (now: string, at: number): string => {
-  const bought = fromIsoDate(toIsoDate(new Date(at)));
-  const days = Math.round(
-    (fromIsoDate(now).getTime() - bought.getTime()) / DAY_MS,
+const daysBetween = (from: string, to: string): number =>
+  Math.round(
+    (fromIsoDate(to).getTime() - fromIsoDate(from).getTime()) / DAY_MS,
   );
-  if (days < 1) {
-    return "Today";
-  }
+
+const dayOf = (at: number): string => toIsoDate(new Date(at));
+
+const datePlus = (date: string, days?: number): string | undefined =>
+  days === undefined ? undefined : addDays(date, days);
+
+/** "5 days", "3 weeks", "2 months". */
+const span = (days: number): string => {
   if (days < 14) {
     return count(days, "day");
   }
   return days < 60
     ? count(Math.floor(days / 7), "week")
     : count(Math.floor(days / 30), "month");
+};
+
+const addedText = (days: number): string =>
+  days < 1 ? "Added today" : `Added ${span(days)} ago`;
+
+const leftText = (days: number): string => {
+  if (days === 0) {
+    return "Last day";
+  }
+  return days > 0 ? `${span(days)} left` : `${span(-days)} past`;
+};
+
+/** The date on the pack, or else about how long the food keeps. */
+const lastDayOf = (
+  { name, at, useBy }: PantryItem,
+  place: Place,
+): string | undefined => useBy ?? datePlus(dayOf(at), daysKept(name, place));
+
+const Freshness = ({
+  now,
+  at,
+  useBy,
+}: {
+  now: string;
+  at: number;
+  useBy?: string;
+}) => {
+  const left = useBy === undefined ? undefined : daysBetween(now, useBy);
+  return (
+    <span
+      className={styles.amount}
+      data-due={left !== undefined && left <= 0 ? "" : undefined}
+    >
+      {left === undefined
+        ? addedText(daysBetween(dayOf(at), now))
+        : leftText(left)}
+    </span>
+  );
 };
 
 /** What is at home. Filled by ticking off groceries. */
@@ -61,21 +109,44 @@ export const Pantry = () => {
   const items = isLoading
     ? []
     : pantry
-        .map((item) => ({
-          ...item,
-          place: chosen.get(item.food) ?? placeFor(item.name),
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        // Pasta water, ticked off a list from before it was left out.
+        .filter(({ name, from }) => !from || !isByProduct(name))
+        .map((item) => {
+          const place = chosen.get(item.food) ?? placeFor(item.name);
+          return { item, place, useBy: lastDayOf(item, place) };
+        })
+        .sort(
+          (a, b) =>
+            (a.useBy ?? "9999").localeCompare(b.useBy ?? "9999") ||
+            a.item.name.localeCompare(b.item.name),
+        );
   const sections = PLACES.map((place) => ({
     place,
-    rows: items.filter((item) => item.place === place),
+    rows: items.filter((row) => row.place === place),
   })).filter(({ rows }) => rows.length > 0);
-  const opened = items.find(({ food }) => food === openFood);
+  const opened = items.find(({ item }) => item.food === openFood);
 
-  const finish = ({ food, name, from, at }: PantryItem) => {
-    change({ type: "use", foods: [food] });
-    toast.undo(`${name} used up`, () =>
-      change({ type: "stock", items: [{ food, name, from, at }] }),
+  const finish = (item: PantryItem) => {
+    change({ type: "use", foods: [item.food] });
+    toast.undo(`${item.name} used up`, () =>
+      change({ type: "stock", items: [item] }),
+    );
+  };
+
+  /** Freezing stops the clock on the pack; thawing starts a new one. */
+  const move = (item: PantryItem, from: Place, to: Place) => {
+    const days = from === "Freezer" ? daysKept(item.name, to) : undefined;
+    const frozen = from === "Freezer" || to === "Freezer";
+    change(
+      { type: "place", food: item.food, place: to },
+      ...(frozen
+        ? [
+            {
+              type: "stock" as const,
+              items: [{ ...item, useBy: datePlus(now, days) }],
+            },
+          ]
+        : []),
     );
   };
 
@@ -104,7 +175,7 @@ export const Pantry = () => {
           <section key={place}>
             <h2 className={styles.aisle}>{place}</h2>
             <ul className={styles.rows}>
-              {rows.map((item) => (
+              {rows.map(({ item, useBy }) => (
                 <li key={item.food} className={styles.item}>
                   <button
                     type="button"
@@ -116,7 +187,7 @@ export const Pantry = () => {
                     }}
                   >
                     <span className={styles.name}>{item.name}</span>
-                    <span className={styles.amount}>{ageOn(now, item.at)}</span>
+                    <Freshness now={now} at={item.at} useBy={useBy} />
                   </button>
                   <button
                     type="button"
@@ -152,18 +223,19 @@ export const Pantry = () => {
 
       {ItemSheet && opened && (
         <ItemSheet
-          name={opened.name}
-          bought={toIsoDate(new Date(opened.at))}
+          name={opened.item.name}
+          bought={dayOf(opened.item.at)}
+          useBy={opened.useBy}
           today={now}
           place={opened.place}
           onBought={(date) => {
-            const { food, name, from } = opened;
             const at = fromIsoDate(date).getTime();
-            change({ type: "stock", items: [{ food, name, from, at }] });
+            change({ type: "stock", items: [{ ...opened.item, at }] });
           }}
-          onPlace={(place) =>
-            change({ type: "place", food: opened.food, place })
+          onUseBy={(useBy) =>
+            change({ type: "stock", items: [{ ...opened.item, useBy }] })
           }
+          onPlace={(place) => move(opened.item, opened.place, place)}
           onClose={() => setOpenFood(undefined)}
         />
       )}

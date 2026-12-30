@@ -31,6 +31,7 @@ type GroceryDoc = {
   food?: string;
   scale?: number;
   place?: Place;
+  useBy?: string;
   at: number;
 };
 
@@ -67,9 +68,17 @@ const stateOf = (docs: GroceryDoc[]): GroceryState => ({
       ? [{ id: entry, text }]
       : [],
   ),
-  pantry: docs.flatMap(({ entry, food, text, at }) =>
+  pantry: docs.flatMap(({ entry, food, text, at, useBy }) =>
     food !== undefined && text !== undefined
-      ? [{ food, name: text, ...(entry && { from: entry }), at }]
+      ? [
+          {
+            food,
+            name: text,
+            ...(entry && { from: entry }),
+            at,
+            ...(useBy && { useBy }),
+          },
+        ]
       : [],
   ),
   places: docs.flatMap(({ food, place }) =>
@@ -116,17 +125,20 @@ const writesFor = (
         remove(tickId(userId, op.id, TYPED_FOOD)),
       ];
     case "stock":
-      return op.items.map(({ food, name, from, at = now }) => {
+      return op.items.map(({ food, name, from, at = now, useBy }) => {
         const { updateOne } = upsert(pantryId(userId, food), {
           food,
           text: name,
           at,
+          ...(useBy && { useBy }),
         });
         return {
           updateOne: {
             ...updateOne,
             update: {
               ...updateOne.update,
+              // Bought again, so an earlier pack's date is gone.
+              ...(!useBy && { $unset: { useBy: "" } }),
               ...(from && { $setOnInsert: { entry: from } }),
             },
           },

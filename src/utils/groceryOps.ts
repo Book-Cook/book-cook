@@ -26,6 +26,8 @@ export type PantryItem = {
   from?: string;
   /** When it was last bought, in milliseconds. */
   at: number;
+  /** The date on the pack, as "YYYY-MM-DD", if the cook gave one. */
+  useBy?: string;
 };
 
 export type GroceryState = {
@@ -51,7 +53,7 @@ export type GroceryOp =
   | {
       type: "stock";
       /** `at` is for a food that wasn't bought just now. */
-      items: { food: string; name: string; from?: string; at?: number }[];
+      items: (Omit<PantryItem, "at"> & { at?: number })[];
     }
   | { type: "place"; food: string; place: Place }
   | { type: "use"; foods: string[] };

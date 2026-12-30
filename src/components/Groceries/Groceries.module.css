@@ -130,6 +130,10 @@
   text-align: right;
 }
 
+.amount[data-due] {
+  color: var(--danger-Text);
+}
+
 .row[aria-checked="true"] .check {
   border-color: var(--success-Primary);
   background: var(--success-Primary);

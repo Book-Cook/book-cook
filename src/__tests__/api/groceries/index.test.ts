@@ -96,3 +96,22 @@ it("forgets a typed item some days after it was bought", async () => {
     _id: { $in: ["u1/tick/x/typed", "u1/typed/x"] },
   });
 });
+
+it("keeps the date on a pack until the food is bought again", async () => {
+  const milk = { food: "Milk", name: "Milk" };
+  await post([
+    { type: "stock", items: [{ ...milk, useBy: "2027-01-05" }] },
+    { type: "stock", items: [milk] },
+    { type: "stock", items: [{ ...milk, useBy: "2027-02-31" }] },
+  ]);
+  const updates = mockBulkWrite.mock.calls[0][0].map(
+    ({ updateOne }: { updateOne: { update: unknown } }) => updateOne.update,
+  );
+  expect(updates).toEqual([
+    { $set: expect.objectContaining({ useBy: "2027-01-05" }) },
+    {
+      $set: expect.not.objectContaining({ useBy: expect.anything() }),
+      $unset: { useBy: "" },
+    },
+  ]);
+});
