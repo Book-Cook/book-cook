@@ -6,8 +6,8 @@ import type { CommunityFront } from "src/clientToServer/fetch/community";
 import type { Recipe } from "src/clientToServer/types";
 import { isOwnImage } from "src/utils/isOwnImage";
 import styles from "./HeroRecipe.module.css";
-import { AddRecipeButton } from "../AddRecipeButton/AddRecipeButton";
 import { RecipeByline } from "../RecipeCard/RecipeByline";
+import { SaveButton } from "../SaveButton";
 
 const LABELS = {
   picked: "Featured",
@@ -21,10 +21,10 @@ export const HeroRecipe = ({
   onAdd,
 }: {
   recipe: NonNullable<CommunityFront["hero"]>;
-  onAdd: (recipe: Recipe) => Promise<unknown>;
+  onAdd: (recipe: Recipe) => void;
 }) => {
   const [brokenImage, setBrokenImage] = useState<string>();
-  const { _id, title, emoji, imageURL, inLibrary, why } = recipe;
+  const { _id, title, emoji, imageURL, why } = recipe;
   return (
     <section className={styles.hero} aria-label={title}>
       <span className={styles.media}>
@@ -52,10 +52,10 @@ export const HeroRecipe = ({
           </Link>
         </h2>
         <RecipeByline shared recipe={recipe} className={styles.by} />
-        <AddRecipeButton
-          inLibrary={inLibrary}
+        <SaveButton
+          recipe={recipe}
           className={styles.add}
-          onAdd={() => onAdd(recipe)}
+          onSave={() => onAdd(recipe)}
         />
       </div>
     </section>

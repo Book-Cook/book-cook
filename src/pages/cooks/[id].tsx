@@ -12,7 +12,6 @@ import {
 } from "src/clientToServer/fetch/community";
 import { countOf } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
-import { toast } from "src/utils/toast";
 
 import { Unauthorized } from "../../components";
 import { Avatar } from "../../components/Avatar";
@@ -91,11 +90,7 @@ export default function CookPage() {
       </div>
       <VirtualizedRecipeList
         shared
-        onAdd={({ _id }) =>
-          void addShared(_id).then(
-            (added) => added && toast.success("Added to your recipes"),
-          )
-        }
+        onAdd={({ _id }) => void addShared(_id)}
         recipes={recipes}
         totalCount={recipes.length}
         currentPage={1}

@@ -155,8 +155,8 @@ a.cook:hover .name {
   margin-top: var(--space-4);
 }
 
-.file.file {
-  height: 52px;
+.action.action {
+  height: 48px;
   font-size: var(--type-size-md);
 }
 
@@ -265,6 +265,11 @@ a.cook:hover .name {
 
 /* Always under the thumb, above the tabs. */
 @media (max-width: 640px) {
+  /* Toasts sit above the bar, not on it. */
+  :root:has(.actions) {
+    --action-bar-height: 72px;
+  }
+
   .actions {
     position: fixed;
     right: 0;
@@ -277,7 +282,7 @@ a.cook:hover .name {
     background: var(--ui-PageBackground);
   }
 
-  .actions .add {
+  .actions .action {
     flex: 1;
     min-width: 0;
   }

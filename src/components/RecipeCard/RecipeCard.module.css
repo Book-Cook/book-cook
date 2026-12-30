@@ -78,7 +78,7 @@
 
 /* On the corner of the photo. A margin's percentage is of the card's width, so
    this ends it just above the bottom of the 4:3 photo. */
-.action {
+.action.action {
   position: absolute;
   top: 0;
   right: 8px;
@@ -109,25 +109,6 @@
   transform: scale(0.92);
 }
 
-.done {
-  background: var(--brand-Primary);
-  color: var(--brand-OnPrimary);
-  pointer-events: none;
-  animation: added 260ms var(--ease-out);
-}
-
-@keyframes added {
-  from {
-    transform: scale(0.6);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .done {
-    animation: none;
-  }
-}
-
 .action:focus-visible {
   outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;
@@ -141,7 +122,6 @@
       transform var(--motion-fast);
   }
 
-  .action.done,
   .action.alwaysShown,
   .withAction:hover .action,
   .withAction:focus-within .action {
@@ -156,7 +136,7 @@
 /* No hover to show it on, and one on every photo is noise: a recipe's own page
    has its tags. */
 @media (hover: none) {
-  .action:not(.done, .alwaysShown) {
+  .action:not(.alwaysShown) {
     display: none;
   }
 }

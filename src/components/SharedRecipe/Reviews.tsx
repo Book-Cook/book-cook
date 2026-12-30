@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { signIn, useSession } from "next-auth/react";
 
 import {
   postShared,
@@ -72,7 +73,7 @@ const ReviewItem = ({
   </li>
 );
 
-/** Stars are saved as they are chosen; words can follow. */
+/** Stars are saved as they are chosen; words are when posted. */
 const Composer = ({
   recipe,
   onDone,
@@ -83,9 +84,11 @@ const Composer = ({
   const rate = useRateShared();
   const [text, setText] = useState(recipe.myReview ?? "");
   const [isPosting, setIsPosting] = useState(false);
+  const [needsStars, setNeedsStars] = useState(false);
   const { myStars } = recipe;
   const post = async (): Promise<void> => {
     if (!myStars) {
+      setNeedsStars(true);
       return;
     }
     setIsPosting(true);
@@ -97,54 +100,54 @@ const Composer = ({
   return (
     <div className={styles.composer}>
       <span className={styles.ask}>
-        {myStars ? "Your rating" : "Made it? Rate it"}
+        {myStars ? "Your review" : "Write a review"}
       </span>
       <StarPicker
         label="Your rating"
         value={myStars}
         onChange={(stars) => void rate(recipe._id, stars)}
       />
-      {myStars && (
-        <form
-          className={styles.write}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void post();
-          }}
+      <form
+        className={styles.write}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void post();
+        }}
+      >
+        <textarea
+          className={styles.input}
+          aria-label="Your review"
+          placeholder="How did it turn out? Any tips?"
+          maxLength={1000}
+          rows={3}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        {needsStars && !myStars && (
+          <p className={styles.missing} role="alert">
+            Choose a star rating first.
+          </p>
+        )}
+        <Button
+          type="submit"
+          variant="primary"
+          shape="pill"
+          isLoading={isPosting}
+          disabled={text.trim() === (recipe.myReview ?? "")}
         >
-          <textarea
-            className={styles.input}
-            aria-label="Your review"
-            placeholder="How did it turn out? Any tips?"
-            maxLength={1000}
-            rows={3}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            shape="pill"
-            isLoading={isPosting}
-            disabled={text.trim() === (recipe.myReview ?? "")}
-          >
-            Post
-          </Button>
-        </form>
-      )}
+          Post
+        </Button>
+      </form>
     </div>
   );
 };
 
 /** What cooks who made it say, and the viewer's own say. */
-export const Reviews = ({
-  recipe,
-  canReview,
-}: {
-  recipe: SharedRecipe;
-  canReview: boolean;
-}) => {
-  const { _id: id, stars, myStars, myReview } = recipe;
+export const Reviews = ({ recipe }: { recipe: SharedRecipe }) => {
+  const { _id: id, isOwn, stars, myStars, myReview } = recipe;
+  const { status } = useSession();
+  const isSignedIn = status === "authenticated";
+  const canReview = isSignedIn && !isOwn;
   const queryClient = useQueryClient();
   const rate = useRateShared();
   const [isEditing, setIsEditing] = useState(false);
@@ -169,9 +172,6 @@ export const Reviews = ({
     }
   };
 
-  if (!stars && !canReview) {
-    return null;
-  }
   return (
     <section id="reviews" className={styles.reviews} aria-label="Reviews">
       <h2 className={styles.heading}>Reviews</h2>
@@ -180,6 +180,18 @@ export const Reviews = ({
           {stars && <Summary stars={stars} spread={data?.pages[0].spread} />}
           {canReview && (isEditing || !myReview) && (
             <Composer recipe={recipe} onDone={() => setIsEditing(false)} />
+          )}
+          {status === "unauthenticated" && (
+            <Button
+              variant="secondary"
+              shape="pill"
+              className={styles.signIn}
+              onClick={() =>
+                void signIn("google", { callbackUrl: `/community/${id}` })
+              }
+            >
+              Sign in to review
+            </Button>
           )}
         </div>
         <div>
@@ -220,7 +232,9 @@ export const Reviews = ({
             <p className={styles.none}>
               {stars
                 ? "No written reviews yet."
-                : "Be the first to say how it turned out."}
+                : isOwn
+                  ? "No reviews yet. Other cooks can leave them here."
+                  : "Be the first to say how it turned out."}
             </p>
           )}
           {hasNextPage && (

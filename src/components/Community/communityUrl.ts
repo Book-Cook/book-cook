@@ -1,14 +1,24 @@
 import type { CommunityQuery, Shelf } from "src/clientToServer/fetch/community";
 import { collectionTitle } from "src/utils/collections";
-import { groupOf } from "src/utils/communityTags";
+import { groupOf, tagCalled } from "src/utils/communityTags";
+
+/** Typing the name of a tag is choosing it, so each has only one page. */
+export const withTagTyped = <T extends { search?: string; tags?: string[] }>(
+  query: T,
+): T => {
+  const typed = tagCalled(query.search ?? "");
+  return typed
+    ? {
+        ...query,
+        search: "",
+        tags: [...new Set([...(query.tags ?? []), typed])],
+      }
+    : query;
+};
 
 /** The address of a list in Community; of its front page, given nothing. */
-export const communityUrl = ({
-  search,
-  tags = [],
-  sort,
-  from,
-}: Omit<CommunityQuery, "cook">): string => {
+export const communityUrl = (asked: Omit<CommunityQuery, "cook">): string => {
+  const { search, tags = [], sort, from } = withTagTyped(asked);
   const query = new URLSearchParams({
     ...(search && { search }),
     ...(tags.length > 0 && { tags: tags.join(",") }),

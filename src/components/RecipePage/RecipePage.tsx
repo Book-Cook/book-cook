@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
 import { RecipeEarlySlot } from "./RecipeEarlySlot";
+import styles from "./RecipePage.module.css";
 import { RecipeTopBar } from "./RecipeTopBar";
 import type { RecipeFields } from "./useRecipeAutosave";
 import { useRecipeAutosave } from "./useRecipeAutosave";
@@ -15,6 +16,7 @@ import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
+import { forgetCopy } from "../../clientToServer/fetch/community";
 import {
   recipeQueryOptions,
   removeRecipeText,
@@ -31,6 +33,8 @@ const loadConfirmDialog = () =>
   import("../ConfirmDialog").then((m) => m.ConfirmDialog);
 const loadAddToPlan = () =>
   import("../Plan/AddToPlanSheet").then((m) => m.AddToPlanSheet);
+const loadReviews = () =>
+  import("../SharedRecipe/OriginalReviews").then((m) => m.OriginalReviews);
 const loadShareSheet = () => import("./ShareSheet").then((m) => m.ShareSheet);
 
 /**
@@ -57,6 +61,16 @@ const isSameContent = (a: Recipe, b: Recipe) =>
   a.data === b.data &&
   a.emoji === b.emoji &&
   JSON.stringify(a.tags ?? []) === JSON.stringify(b.tags ?? []);
+
+/** Reviews of the shared recipe this is a copy of; nothing waits for them. */
+const CopyReviews = ({ id }: { id: string }) => {
+  const [OriginalReviews] = useIdleImport(loadReviews);
+  return OriginalReviews ? (
+    <div className={styles.reviews}>
+      <OriginalReviews id={id} />
+    </div>
+  ) : null;
+};
 
 type RecipeDocumentProps = {
   /**
@@ -256,6 +270,7 @@ function RecipeDocument({
     onError: autosave.resume,
     onSuccess: (_result, recipeId) => {
       removeRecipeText(queryClient, recipeId);
+      forgetCopy(queryClient, recipeId);
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       void queryClient.invalidateQueries({ queryKey: ["collections"] });
       void queryClient.invalidateQueries({ queryKey: [PLAN_KEY] });
@@ -299,6 +314,7 @@ function RecipeDocument({
         onTagsChange={onTagsChange}
         canFile={!viewer || !initial.owner || initial.owner === viewer}
       />
+      {initial.copiedFrom && <CopyReviews id={initial.copiedFrom.id} />}
       {cooking && savedId && CookMode && (
         <CookMode
           recipeId={savedId}

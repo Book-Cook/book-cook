@@ -1,0 +1,7 @@
+/* In line with the recipe's text. */
+.reviews {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding-bottom: var(--space-12);
+}

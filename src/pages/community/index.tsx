@@ -12,16 +12,14 @@ import { useSession } from "next-auth/react";
 import {
   communityFrontQueryOptions,
   communityQueryOptions,
+  communityTagsQueryOptions,
   type CommunityQuery,
   type CommunitySort,
   type CommunitySource,
   useAddShared,
-  type AddedRecipe,
 } from "src/clientToServer/fetch/community";
-import type { Recipe } from "src/clientToServer/types";
 import { collectionTitle } from "src/utils/collections";
-import { isTagName } from "src/utils/communityTags";
-import { toast } from "src/utils/toast";
+import { groupTags, isTagName, narrowingTags } from "src/utils/communityTags";
 
 import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
@@ -29,6 +27,7 @@ import {
   communityUrl,
   shelfTitle,
   shelfUrl,
+  withTagTyped,
 } from "../../components/Community/communityUrl";
 import { CookShelf } from "../../components/Community/CookShelf";
 import { HeroRecipe } from "../../components/Community/HeroRecipe";
@@ -63,26 +62,8 @@ const COOKS_AFTER = 2;
 
 type Shown = Omit<CommunityQuery, "cook">;
 
-/** Those that narrow the list most evenly: common in it, but not on all of it. */
-const suggestedFor = (recipes: Recipe[]): string[] => {
-  const counts = new Map<string, number>();
-  for (const tag of recipes.flatMap(({ tags }) => tags ?? [])) {
-    counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
-  return [...counts]
-    .filter(([, count]) => count < recipes.length)
-    .sort(([, a], [, b]) => b - a)
-    .map(([tag]) => tag)
-    .slice(0, SUGGESTED_TAGS);
-};
-
 const read = (value: string | string[] | undefined): string =>
   typeof value === "string" ? value : "";
-
-const loadCollections = () =>
-  import("../../components/Collections/RecipeCollections").then(
-    (module) => module.RecipeCollections,
-  );
 
 const loadSearch = () =>
   import("../../components/SearchSheet/SearchSheet").then(
@@ -96,8 +77,10 @@ const loadSearch = () =>
 export default function Community() {
   const router = useRouter();
   const { status } = useSession();
-  const search = read(router.query.search);
-  const tags = read(router.query.tags).split(",").filter(isTagName);
+  const { search, tags } = withTagTyped({
+    search: read(router.query.search),
+    tags: read(router.query.tags).split(",").filter(isTagName),
+  });
   const askedSort = read(router.query.sort);
   const sort = isSort(askedSort) ? askedSort : undefined;
   const askedSource = read(router.query.from);
@@ -117,19 +100,11 @@ export default function Community() {
     ? []
     : (data?.pages.flatMap((page) => page.recipes) ?? []);
 
+  const { data: allTags } = useQuery({
+    ...communityTagsQueryOptions(""),
+    enabled: isReady,
+  });
   const addShared = useAddShared();
-  const [Collections, requestCollections] = useIdleImport(loadCollections);
-  const [filing, setFiling] = React.useState<AddedRecipe>();
-  const add = async ({ _id }: Recipe): Promise<void> => {
-    const added = await addShared(_id);
-    if (added) {
-      toast.action("Added to your recipes", "Tags", () => {
-        requestCollections();
-        setFiling(added);
-      });
-    }
-  };
-
   const [Search, requestSearch] = useIdleImport(loadSearch);
   const [isSearching, setIsSearching] = React.useState(false);
   const show = (next: Shown): void => {
@@ -137,7 +112,10 @@ export default function Community() {
   };
   const suggested = isFront
     ? (front.data?.tags ?? [])
-    : suggestedFor(data?.pages[0].recipes ?? []);
+    : narrowingTags(data?.pages[0].recipes ?? [], shown).slice(
+        0,
+        SUGGESTED_TAGS,
+      );
 
   if (status === "unauthenticated") {
     return <Unauthorized />;
@@ -145,7 +123,7 @@ export default function Community() {
 
   const title = (): string => {
     if (search) {
-      return "Results";
+      return `“${search}”`;
     }
     if (from) {
       return shelfTitle({ name: from });
@@ -161,7 +139,7 @@ export default function Community() {
     <>
       <VirtualizedRecipeList
         shared
-        onAdd={(recipe) => void add(recipe)}
+        onAdd={({ _id }) => void addShared(_id)}
         recipes={recipes}
         totalCount={recipes.length}
         currentPage={1}
@@ -220,7 +198,7 @@ export default function Community() {
             </PageTitle>
           </div>
         )}
-        {!isFront && !search && !from && (
+        {!isFront && !from && (
           <RecipeSortDropdown
             options={SORTS}
             value={sort ?? "trending"}
@@ -246,13 +224,18 @@ export default function Community() {
         <TagRow
           chosen={tags}
           suggested={suggested}
+          isNarrowing={!isFront}
+          groups={groupTags(allTags ?? [])}
           hrefOf={(next) => communityUrl({ ...shown, tags: next })}
         />
       )}
       {isFront && !front.error && front.data?.shelves.length !== 0 ? (
         <div className={styles.shelves}>
           {front.data?.hero && (
-            <HeroRecipe recipe={front.data.hero} onAdd={add} />
+            <HeroRecipe
+              recipe={front.data.hero}
+              onAdd={({ _id }) => void addShared(_id)}
+            />
           )}
           {front.data
             ? front.data.shelves.map((shelf, index) => (
@@ -262,7 +245,7 @@ export default function Community() {
                     name={shelfTitle(shelf)}
                     recipes={shelf.recipes}
                     moreHref={shelfUrl(shelf.name)}
-                    onAdd={(recipe) => void add(recipe)}
+                    onAdd={({ _id }) => void addShared(_id)}
                   />
                 </React.Fragment>
               ))
@@ -278,9 +261,6 @@ export default function Community() {
           initialText={search}
           onClose={() => setIsSearching(false)}
         />
-      )}
-      {filing && Collections && (
-        <Collections recipe={filing} onClose={() => setFiling(undefined)} />
       )}
     </div>
   );

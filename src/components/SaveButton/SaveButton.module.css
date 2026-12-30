@@ -1,0 +1,51 @@
+/* One width in both states, so nothing beside it moves. */
+.button.button {
+  min-width: 128px;
+  height: 48px;
+  padding: 0 var(--space-5);
+  gap: var(--space-2);
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-Canvas);
+  color: var(--ui-TextPrimary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A thumb-sized target around it. */
+.icon::after {
+  position: absolute;
+  inset: -6px;
+  content: "";
+}
+
+.icon:active {
+  transform: scale(0.92);
+}
+
+.icon:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
+}
+
+.saved {
+  color: var(--brand-Text);
+}
+
+@media (hover: hover) {
+  .icon:hover {
+    background: var(--ui-ControlHover);
+  }
+}

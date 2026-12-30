@@ -461,11 +461,12 @@ const MATCHES_READ = 60;
  * Tags for what is typed. One word finds every tag with a word that starts so:
  * "lasagne" before "garlic lasagne", then the liveliest. Of several, a tag must
  * have all, or be made only of them: "thai soup" finds "thai" and "soup".
+ * Nothing typed finds the liveliest.
  */
 export const findTags = async (db: Db, typed: string): Promise<string[]> => {
   const words = searchedWords(typed).slice(0, MAX_SEARCHED_WORDS);
   if (words.length === 0) {
-    return [];
+    return typed.trim() ? [] : topTags(db);
   }
   const found = await tagsIn(db)
     // Letters and digits only, so safe in a pattern.

@@ -8,8 +8,10 @@ import {
 import { useSession } from "next-auth/react";
 
 import { fetchJson } from "src/utils";
+import { SAVING } from "src/utils/saving";
 import { toast } from "src/utils/toast";
-import { storeRecipeText } from "./recipeTexts";
+import { removeRecipeText, storeRecipeText } from "./recipeTexts";
+import { deleteRecipe } from "../delete/deleteRecipe";
 import type { Cook, Recipe } from "../types/recipes.types";
 
 export type CommunityPage = {
@@ -96,7 +98,7 @@ export const communityFrontQueryOptions = queryOptions({
   gcTime: 60 * 60 * 1000,
 });
 
-/** Tags for what is being typed. */
+/** Tags for what is being typed; the liveliest, given nothing. */
 export const communityTagsQueryOptions = (search: string) =>
   queryOptions({
     queryKey: [COMMUNITY_KEY, "tags", search],
@@ -327,43 +329,76 @@ export const useFollow = () => {
   };
 };
 
-/** Marks it in every list, or takes the mark away. */
-const markInLists = (
+/** Says where in the library these are, or that they are not, wherever shown. */
+const markSaved = (
   queryClient: QueryClient,
-  id: string,
+  isIt: (recipe: { _id: string; inLibrary?: string }) => boolean,
   inLibrary: string | undefined,
 ): void => {
-  const mark = <T extends { recipes: Recipe[] }>(part: T): T => ({
+  const mark = <T extends { _id: string; inLibrary?: string }>(recipe: T): T =>
+    isIt(recipe) ? { ...recipe, inLibrary } : recipe;
+  const markAll = <T extends { recipes: Recipe[] }>(part: T): T => ({
     ...part,
-    recipes: part.recipes.map((recipe) =>
-      recipe._id === id ? { ...recipe, inLibrary } : recipe,
-    ),
+    recipes: part.recipes.map(mark),
   });
-  queryClient.setQueryData(
-    communityFrontQueryOptions.queryKey,
-    (old) =>
-      old && {
+  queryClient.setQueriesData<
+    CommunityFront | CommunityPage | InfiniteData<CommunityPage>
+  >({ queryKey: [COMMUNITY_KEY, "list"] }, (old) => {
+    if (!old) {
+      return old;
+    }
+    if ("shelves" in old) {
+      return {
         ...old,
-        hero: old.hero?._id === id ? { ...old.hero, inLibrary } : old.hero,
-        shelves: old.shelves.map(mark),
-      },
-  );
-  queryClient.setQueriesData<InfiniteData<CommunityPage>>(
-    { queryKey: [COMMUNITY_KEY, "list", "pages"] },
-    (old) => old && { ...old, pages: old.pages.map(mark) },
+        hero: old.hero && mark(old.hero),
+        shelves: old.shelves.map(markAll),
+      };
+    }
+    return "pages" in old
+      ? { ...old, pages: old.pages.map(markAll) }
+      : markAll(old);
+  });
+  queryClient.setQueriesData<SharedRecipe>(
+    { queryKey: [COMMUNITY_KEY, "recipe"] },
+    (old) => old && mark(old),
   );
 };
 
-/** The copy in the library, and how it is filed there. */
-export type AddedRecipe = { _id: string; tags: string[] };
+/** After a copy is deleted: what it was a copy of can be saved again. */
+export const forgetCopy = (queryClient: QueryClient, copyId: string): void =>
+  markSaved(
+    queryClient,
+    ({ _id, inLibrary }) => inLibrary === copyId && _id !== copyId,
+    undefined,
+  );
 
-/** Copies a shared recipe into the library. */
+/** Deletes the copy of a shared recipe from the library. */
+export const useRemoveSaved = () => {
+  const queryClient = useQueryClient();
+  return async (copyId: string): Promise<void> => {
+    try {
+      await deleteRecipe(copyId);
+      forgetCopy(queryClient, copyId);
+      removeRecipeText(queryClient, copyId);
+      for (const queryKey of [["recipes"], ["collections"], ["plan"]]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+      toast.success("Removed from your recipes");
+    } catch {
+      toast.error("Couldn't remove that recipe. Try again.");
+    }
+  };
+};
+
+/** Copies a shared recipe into the library, and says so. */
 export const useAddShared = () => {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const viewer = session?.user?.id;
-  return async (id: string): Promise<AddedRecipe | undefined> => {
-    markInLists(queryClient, id, id);
+  return async (id: string): Promise<void> => {
+    const mark = (inLibrary: string | undefined): void =>
+      markSaved(queryClient, ({ _id }) => _id === id, inLibrary);
+    mark(SAVING);
     try {
       const [{ recipeId, tags }, recipe] = await Promise.all([
         postShared<{ recipeId: string; tags: string[] }>(id, {
@@ -371,10 +406,10 @@ export const useAddShared = () => {
         }),
         queryClient.ensureQueryData(sharedRecipeQueryOptions(id)),
       ]);
-      markInLists(queryClient, id, recipeId);
+      mark(recipeId);
       queryClient.setQueryData(
         sharedRecipeQueryOptions(id).queryKey,
-        (old) => old && { ...old, inLibrary: recipeId, adds: old.adds + 1 },
+        (old) => old && { ...old, adds: old.adds + 1 },
       );
       if (viewer) {
         const { title, emoji, imageURL, data, creatorName } = recipe;
@@ -393,11 +428,10 @@ export const useAddShared = () => {
       }
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
       void queryClient.invalidateQueries({ queryKey: ["collections"] });
-      return { _id: recipeId, tags };
+      toast.success("Saved to your recipes");
     } catch {
-      markInLists(queryClient, id, undefined);
-      toast.error("Couldn't add that recipe. Try again.");
-      return undefined;
+      mark(undefined);
+      toast.error("Couldn't save that recipe. Try again.");
     }
   };
 };
