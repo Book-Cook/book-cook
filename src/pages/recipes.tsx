@@ -47,10 +47,10 @@ const loadRecipeCollections = () =>
 const tagsIn = ({ tag, collection }: ParsedUrlQuery): string[] =>
   [tag ?? collection ?? []].flat().filter(Boolean);
 
-const hrefOf = (tags: string[]) => ({
-  pathname: "/recipes",
-  query: tags.length > 0 ? { tag: tags } : {},
-});
+const hrefOf = (tags: string[]): string =>
+  tags.length > 0
+    ? `/recipes?${new URLSearchParams(tags.map((tag) => ["tag", tag])).toString()}`
+    : "/recipes";
 
 /** Tags that would leave something in the list, the most used first. */
 const useTagChoices = (

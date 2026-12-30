@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SlidersHorizontalIcon, XIcon } from "@phosphor-icons/react";
-import Link, { type LinkProps } from "next/link";
+import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
 import type { TagGroup } from "./AllTagsSheet";
@@ -25,7 +25,7 @@ export const TagRow = ({
   /** Every tag there is; absent until known. */
   groups?: TagGroup[];
   /** Where these being chosen leads. */
-  hrefOf: (chosen: string[]) => LinkProps["href"];
+  hrefOf: (chosen: string[]) => string;
 }) => {
   const [Sheet, requestSheet] = useIdleImport(loadSheet);
   const [isOpen, setIsOpen] = useState(false);

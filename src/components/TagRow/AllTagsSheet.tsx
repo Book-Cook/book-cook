@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import Link, { type LinkProps } from "next/link";
+import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
 import styles from "./TagRow.module.css";
@@ -21,7 +21,7 @@ export const AllTagsSheet = ({
 }: {
   groups: TagGroup[];
   chosen: string[];
-  hrefOf: (tag: string) => LinkProps["href"];
+  hrefOf: (tag: string) => string;
   onClose: () => void;
 }) => {
   const [search, setSearch] = useState("");
