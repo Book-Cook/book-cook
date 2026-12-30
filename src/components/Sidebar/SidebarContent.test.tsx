@@ -43,11 +43,14 @@ describe("SidebarContent", () => {
       "aria-current",
       "page",
     );
+    expect(
+      screen.getByRole("button", { name: "Collections" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Community" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(7);
+    expect(screen.getAllByRole("button")).toHaveLength(8);
   });
 
   it("navigates from the nav items", () => {

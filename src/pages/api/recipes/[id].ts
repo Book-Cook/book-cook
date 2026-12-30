@@ -5,7 +5,8 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
-import { SHAREABLE } from "src/server/community";
+import { recordCollectionEdits } from "src/server/collectionEdits";
+import { SHAREABLE, shelve } from "src/server/community";
 import { authOptions } from "../auth/[...nextauth]";
 
 const putBodySchema = z.object({
@@ -192,25 +193,40 @@ export default async function handler(
         return res.status(400).json({ message: "Nothing to update." });
       }
 
-      // Community works out its categories again from the new words.
+      // Community files it again, from the new words.
+      const isRefiled = (title ?? data ?? tags ?? isPublic) !== undefined;
       const update = {
         $set: setFields,
-        ...((title ?? data ?? tags) !== undefined && {
-          $unset: { shelf: "" as const },
-        }),
+        ...(isRefiled && { $unset: { shelf: "" as const } }),
+      };
+      const save = async (filter: object): Promise<boolean> => {
+        const before = await recipesCollection.findOneAndUpdate(
+          { _id: new ObjectId(id), ...filter },
+          update,
+          { projection: { owner: 1, tags: 1, isPublic: 1 } },
+        );
+        if (!before) {
+          return false;
+        }
+        // The save itself is done; these must not make it look failed.
+        await Promise.all([
+          tags && recordCollectionEdits(db, before.owner, before.tags, tags),
+          isRefiled &&
+            (isPublic ?? before.isPublic) &&
+            shelve(db, new ObjectId(id)),
+        ]).catch((error) =>
+          console.error("Failed to file an edited recipe:", error),
+        );
+        return true;
       };
 
       // Nearly every save is the owner's: check and write in one trip.
       if (session?.user?.id) {
-        const own = await recipesCollection.updateOne(
-          {
-            _id: new ObjectId(id),
-            owner: session.user.id,
-            ...(isPublic && SHAREABLE),
-          },
-          update,
-        );
-        if (own.matchedCount > 0) {
+        const isSaved = await save({
+          owner: session.user.id,
+          ...(isPublic && SHAREABLE),
+        });
+        if (isSaved) {
           return res
             .status(200)
             .json({ message: "Recipe updated successfully" });
@@ -234,15 +250,10 @@ export default async function handler(
           .json({ message: "Only your own recipes can be shared" });
       }
 
-      const result = await recipesCollection.updateOne(
-        { _id: new ObjectId(id) },
-        update,
-      );
-
-      if (result.matchedCount === 0) {
-        res.status(404).json({ message: "Recipe not found" });
-      } else {
+      if (await save({})) {
         res.status(200).json({ message: "Recipe updated successfully" });
+      } else {
+        res.status(404).json({ message: "Recipe not found" });
       }
     } catch (error) {
       console.error("Failed to update recipe:", error);

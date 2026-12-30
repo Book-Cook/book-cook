@@ -21,16 +21,33 @@ type NavItem = {
   icon: React.ReactElement;
   disabled?: boolean;
   end?: React.ReactElement;
+  /** Set apart from the one above. */
+  startsGroup?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/recipes", label: "Home", icon: <SidebarIcon name="home" /> },
+  {
+    href: "/recipes",
+    label: "Home",
+    icon: <SidebarIcon name="home" />,
+    startsGroup: true,
+  },
+  {
+    href: "/collections",
+    label: "Collections",
+    icon: <SidebarIcon name="collections" />,
+  },
   {
     href: "/community",
     label: "Community",
     icon: <SidebarIcon name="community" />,
   },
-  { href: "/plan", label: "Plan", icon: <SidebarIcon name="plan" /> },
+  {
+    href: "/plan",
+    label: "Plan",
+    icon: <SidebarIcon name="plan" />,
+    startsGroup: true,
+  },
   {
     href: "/groceries",
     label: "Groceries",
@@ -56,6 +73,7 @@ export const SidebarContent = ({
   const router = useRouter();
 
   const { collapsed } = useSidebarContext();
+  const page = router.query?.collection ? "/collections" : currentPath;
 
   return (
     <nav aria-label="Main navigation">
@@ -85,11 +103,8 @@ export const SidebarContent = ({
           }
           endAdornment={item.end}
           label={item.label}
-          active={
-            currentPath === item.href &&
-            // A collection is marked in its own list.
-            router.query?.collection === undefined
-          }
+          active={page === item.href}
+          className={item.startsGroup ? styles.groupStart : undefined}
           disabled={item.disabled}
           onClick={item.disabled ? undefined : () => router.push(item.href)}
           // Covers a tap that lands before the idle warm-up.

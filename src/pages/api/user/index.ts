@@ -89,6 +89,7 @@ export default async function handler(
           "collections",
           "savedRecipes",
           "recipe_reports",
+          "collection_edits",
         ]) {
           await db
             .collection(name)

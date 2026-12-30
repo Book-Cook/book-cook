@@ -11,7 +11,7 @@
     auto-fill,
     minmax(var(--recipe-card-min-width), 1fr)
   );
-  gap: var(--recipe-grid-gap);
+  gap: 28px var(--recipe-grid-gap);
   padding: 0 var(--recipe-grid-padding-inline);
 }
 
@@ -51,4 +51,17 @@
 
 .cardWrapper {
   display: flex;
+  min-width: 0;
+}
+
+/* Hundreds may have been loaded; those out of view cost nothing. */
+.offscreenSkipped {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    row-gap: 20px;
+  }
 }

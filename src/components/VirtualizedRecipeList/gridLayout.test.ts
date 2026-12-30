@@ -1,11 +1,11 @@
 import { getFullRowPageSize, getRecipeGridColumnCount } from "./gridLayout";
 
 describe("getRecipeGridColumnCount", () => {
-  it("fits as many 280px columns as the width allows after padding and gaps", () => {
-    // 3 columns need 3 * 280 + 2 * 16 gaps = 872px
-    expect(getRecipeGridColumnCount(871)).toBe(2);
-    expect(getRecipeGridColumnCount(872)).toBe(3);
-    expect(getRecipeGridColumnCount(1376)).toBe(4);
+  it("fits as many 240px columns as the width allows after padding and gaps", () => {
+    // 3 columns need 3 * 240 + 2 * 16 gaps = 752px
+    expect(getRecipeGridColumnCount(751)).toBe(2);
+    expect(getRecipeGridColumnCount(752)).toBe(3);
+    expect(getRecipeGridColumnCount(1376)).toBe(5);
   });
 
   it("shows two across on a phone", () => {

@@ -3,86 +3,42 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
-  background: var(--ui-Canvas);
-  border: 1px solid var(--ui-Divider);
-  border-radius: var(--radius-lg);
-  text-align: left;
-  padding: 0;
   min-width: 0;
-  appearance: none;
-  font: inherit;
+  border-radius: var(--radius-lg);
   color: inherit;
-  box-shadow: var(--shadow-xs);
-  transition: border-color var(--motion-default);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Hover elevation lives on a pseudo-element so only opacity animates
-   (compositor-only) instead of repainting box-shadow every frame. */
-.interactive::after {
+.media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background-color: var(--ui-Surface);
+}
+
+/* A hairline, so a pale photo or an emoji still has an edge. */
+.media::after {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
-  box-shadow: var(--shadow-md);
-  opacity: 0;
+  box-shadow: inset 0 0 0 1px var(--ui-Divider);
   pointer-events: none;
-  transition: opacity var(--motion-default);
-}
-
-.interactive {
-  cursor: pointer;
-}
-
-/* Cards drawn before React loads are links. */
-.link {
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .interactive:hover {
-    border-color: var(--ui-ControlBorder);
-  }
-
-  .interactive:hover::after {
-    opacity: 1;
-  }
-
-  .interactive:hover .mediaImage {
-    transform: scale(1.03);
-  }
-
-  .interactive:hover .emoji {
-    transform: scale(1.06);
-  }
-}
-
-.interactive:active::after {
-  opacity: 0;
-}
-
-.interactive:focus {
-  outline: none;
 }
 
 .interactive:focus-visible {
   outline: none;
-  border-color: var(--brand-Primary);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--brand-Primary) 22%, transparent),
-    var(--shadow-sm);
 }
 
-.media {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  position: relative;
-  overflow: hidden;
-  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
-  background-color: var(--ui-Surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Inside its own edge: outside, the grid may cut it off. */
+.interactive:focus-visible .media::after {
+  box-shadow: inset 0 0 0 3px var(--focus-Ring);
 }
 
 .mediaImage {
@@ -91,33 +47,40 @@
 }
 
 .emoji {
-  font-size: 48px;
+  font-size: 52px;
   line-height: 1;
   transition: transform 300ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .interactive:hover .mediaImage {
+    transform: scale(1.03);
+  }
+
+  .interactive:hover .emoji {
+    transform: scale(1.08);
+  }
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  gap: 4px;
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--ui-Divider);
-  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
-  background: var(--ui-Canvas);
+  gap: 2px;
+  padding: 10px 2px 0;
 }
 
 .title.title {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  color: var(--ui-TextPrimary);
   font-size: var(--type-size-sm);
   font-weight: var(--type-weight-semibold);
   line-height: 1.35;
   letter-spacing: var(--type-tracking-snug);
-  color: var(--ui-TextPrimary);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  overflow: hidden;
+  -webkit-line-clamp: 2;
 }
 
 .untitled.untitled {
@@ -125,67 +88,14 @@
   font-weight: var(--type-weight-medium);
 }
 
-.metaRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.creator.creator {
-  font-size: var(--type-size-2xs);
-  line-height: 1.4;
-  font-weight: var(--type-weight-medium);
+.meta.meta {
+  overflow: hidden;
   color: var(--ui-TextLabel);
-}
-
-.metaGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.metaItem.metaItem {
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-2xs);
+  font-size: var(--type-size-xs);
   font-weight: var(--type-weight-regular);
   line-height: 1.4;
-}
-
-.dot {
-  color: var(--ui-TextCaption);
-}
-
-.tags {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow: hidden;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 6px;
-  min-height: 26px;
-}
-
-.tag,
-.tagMore {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-xs);
-  font-size: var(--type-size-2xs);
-  font-weight: var(--type-weight-medium);
-  font-family: var(--font-sans);
+  text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tag {
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextSecondary);
-}
-
-.tagMore {
-  color: var(--ui-TextCaption);
 }
 
 .newBadge {
@@ -214,19 +124,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--brand-Primary);
-}
-
-@media (max-width: 720px) {
-  .body {
-    padding: 10px 12px 12px;
-  }
-}
-
-/* Two across, they would be cut off. */
-@media (max-width: 640px) {
-  .tags {
-    display: none;
-  }
 }
 
 /* ── Skeleton ─────────────────────────────────────────────────────────────── */
@@ -270,18 +167,15 @@
 
 .skeletonMedia {
   width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
 }
 
 .skeletonBody {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px 14px;
-  border-top: 1px solid var(--ui-Divider);
-  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
-  background: var(--ui-Canvas);
+  padding: 12px 2px 0;
 }
 
 .skeletonTitle {
@@ -289,25 +183,7 @@
   width: 85%;
 }
 
-.skeletonTitleSecond {
-  height: 13px;
-  width: 55%;
-}
-
-.skeletonCreator {
+.skeletonMeta {
   height: 11px;
   width: 40%;
-  margin-top: 2px;
-}
-
-.skeletonMeta {
-  height: 20px;
-  width: 60%;
-  margin-top: 4px;
-}
-
-@media (max-width: 720px) {
-  .skeletonBody {
-    padding: 10px 12px 12px;
-  }
 }

@@ -66,13 +66,20 @@
   line-height: 22px;
 }
 
-/* Chrome's arrow; the list opens as the cook types. */
-.tagInput::-webkit-calendar-picker-indicator {
-  display: none !important;
-}
-
 .tagInput::placeholder {
   color: var(--ui-TextCaption);
+}
+
+.suggestions {
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(280px, var(--available-height));
+}
+
+.suggestion {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (pointer: coarse) {

@@ -17,6 +17,7 @@ const RECIPE_SHELL = "/recipes/new";
 const PAGE_SHELLS = [
   "/recipes",
   RECIPE_SHELL,
+  "/collections",
   "/community",
   "/plan",
   "/groceries",

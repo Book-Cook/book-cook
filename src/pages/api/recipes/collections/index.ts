@@ -5,6 +5,10 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import {
+  collectionEditsOf,
+  recordCollectionEdit,
+} from "src/server/collectionEdits";
+import {
   collectionName,
   collectionsOf,
   MAX_COLLECTION_NAME,
@@ -14,8 +18,6 @@ import { getDb } from "src/utils/db";
 import { withDishEmoji } from "src/utils/recipeEmoji";
 
 import { authOptions } from "../../auth/[...nextauth]";
-
-type VisibilityCondition = { owner: string } | { owner: { $in: string[] } };
 
 const recipeIds = z
   .array(z.string().refine((id) => ObjectId.isValid(id)))
@@ -35,9 +37,8 @@ const changeCollection = async (
   owner: string,
   { name, from, add, remove }: z.infer<typeof changeSchema>,
 ): Promise<void> => {
-  const recipes = (await getDb()).collection<{ owner: string; tags: string[] }>(
-    "recipes",
-  );
+  const db = await getDb();
+  const recipes = db.collection<{ owner: string; tags: string[] }>("recipes");
   if (from !== undefined && from !== name) {
     // Added before the old name goes, so stopping halfway loses nothing.
     await recipes.updateMany(
@@ -61,6 +62,7 @@ const changeCollection = async (
       { $addToSet: { tags: name } },
     );
   }
+  await recordCollectionEdit(db, owner, [name]);
 };
 
 /**
@@ -105,9 +107,7 @@ export default async function handler(
   try {
     const db = await getDb();
 
-    const visibilityConditions: VisibilityCondition[] = [
-      { owner: session.user.id },
-    ];
+    const owners = [session.user.id];
 
     try {
       // Owners are stored by user id, so shared collections are matched by
@@ -121,24 +121,37 @@ export default async function handler(
         .map((user) => user._id.toString())
         .toArray();
 
-      if (sharedOwners.length > 0) {
-        visibilityConditions.push({ owner: { $in: sharedOwners } });
-      }
+      owners.push(...sharedOwners);
     } catch (dbError) {
       console.error("Error fetching shared owners:", dbError);
       // Own collections are still returned; shared ones are skipped on error.
     }
 
-    const recipes = await db
-      .collection<Tagged & { owner: string }>("recipes")
-      .find(
-        { $or: visibilityConditions, "tags.0": { $exists: true } },
-        { projection: { tags: 1, title: 1, emoji: 1, imageURL: 1 } },
-      )
-      .sort({ createdAt: -1, _id: -1 })
-      .toArray();
+    const [recipes, edits] = await Promise.all([
+      db
+        .collection<Tagged & { owner: string }>("recipes")
+        .find(
+          { owner: { $in: owners }, "tags.0": { $exists: true } },
+          {
+            projection: {
+              tags: 1,
+              title: 1,
+              emoji: 1,
+              imageURL: 1,
+              createdAt: 1,
+            },
+          },
+        )
+        .sort({ createdAt: -1, _id: -1 })
+        .toArray(),
+      collectionEditsOf(db, owners),
+    ]);
 
-    return res.status(200).json(collectionsOf(recipes.map(withDishEmoji)));
+    return res
+      .status(200)
+      .json(
+        collectionsOf(recipes.map(withDishEmoji), (name) => edits.get(name)),
+      );
   } catch (error) {
     console.error("Failed to fetch collections:", error);
     return res.status(500).json({ message: "Internal Server Error" });

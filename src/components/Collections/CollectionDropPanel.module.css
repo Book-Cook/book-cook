@@ -1,0 +1,75 @@
+/* Exactly over the sidebar, open or collapsed, so the page doesn't move. */
+.panel {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 248px;
+  padding: var(--space-4) var(--space-2);
+  border-right: 1px solid var(--ui-Divider);
+  background: var(--ui-Surface);
+  animation: panelIn 140ms var(--ease-out);
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.heading {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--space-3);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.target {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+}
+
+/* Or passing over the text inside counts as leaving. */
+.target > * {
+  pointer-events: none;
+}
+
+.target > svg {
+  flex: none;
+  color: var(--ui-TextLabel);
+}
+
+.target[data-over] {
+  background: var(--ui-ControlPressed);
+  box-shadow: inset 0 0 0 2px var(--focus-Ring);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

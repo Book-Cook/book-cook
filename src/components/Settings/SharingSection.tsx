@@ -4,6 +4,8 @@ import { UsersIcon } from "@phosphor-icons/react";
 import { Section, SettingItem } from "./Settings.helpers";
 import styles from "./Settings.module.css";
 import { Avatar } from "../Avatar";
+import { Button } from "../Button";
+import { Input } from "../Input";
 
 import { useDeleteSharedUser } from "../../clientToServer/delete/useDeleteSharedUser";
 import { useSharedUsers } from "../../clientToServer/fetch/useSharedUsers";
@@ -74,7 +76,7 @@ export function SharingSection(): React.ReactElement {
         fullWidth
       >
         <div className={styles.shareRow}>
-          <input
+          <Input
             className={styles.shareInput}
             type="email"
             placeholder="user@example.com"
@@ -86,17 +88,16 @@ export function SharingSection(): React.ReactElement {
             }}
             onKeyDown={handleKeyDown}
             disabled={isAdding}
-            aria-invalid={Boolean(emailError)}
+            error={emailError}
           />
-          <button
-            className={styles.btn}
+          <Button
+            variant="secondary"
             onClick={handleShare}
             disabled={!shareEmail || isAdding}
           >
             {isAdding ? "Sharing…" : "Share"}
-          </button>
+          </Button>
         </div>
-        {emailError && <div className={styles.errorText}>{emailError}</div>}
         {shareError && <div className={styles.errorText}>{shareError}</div>}
         <div className={styles.sharedUsersList}>
           {isLoadingUsers ? (
@@ -112,14 +113,15 @@ export function SharingSection(): React.ReactElement {
                   <Avatar name={email.split("@")[0]} size="sm" />
                   {email}
                 </div>
-                <button
-                  className={`${styles.btn} ${styles.btnDanger}`}
+                <Button
+                  variant="destructive"
+                  size="sm"
                   aria-label={`Delete ${email}`}
                   onClick={() => handleDelete(email)}
                   disabled={isRemoving}
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             ))
           )}

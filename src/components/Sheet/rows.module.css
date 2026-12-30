@@ -1,39 +1,45 @@
+/* The one look for a list of recipes in a sheet. Compose from here instead of
+   restyling. */
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: 100%;
-  min-height: 48px;
-  padding: 0;
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
   border: none;
   border-radius: var(--radius-md);
   background: none;
   color: var(--ui-TextPrimary);
   font-family: inherit;
-  font-size: var(--type-size-md);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.row[aria-current="true"] {
-  font-weight: var(--type-weight-semibold);
-}
-
 .row:focus-visible {
   outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
 }
 
-.name {
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ui-ControlHover);
+  }
+}
+
+.title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  font-size: var(--type-size-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.count {
+.empty {
+  margin: var(--space-2) 0;
   color: var(--ui-TextLabel);
-  font-weight: var(--type-weight-regular);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-size-sm);
 }

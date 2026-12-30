@@ -1,6 +1,7 @@
 import * as React from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
@@ -13,6 +14,7 @@ import { collectionTitle } from "src/utils/collections";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
 import { Button } from "../components/Button";
+import { LibraryHeading } from "../components/Collections/LibraryHeading";
 import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
 import { PageTitle } from "../components/Typography";
 import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
@@ -29,10 +31,6 @@ const loadCollectionSheet = () =>
   import("../components/Collections/CollectionSheet").then(
     (module) => module.CollectionSheet,
   );
-const loadCollectionPicker = () =>
-  import("../components/Collections/CollectionPicker").then(
-    (module) => module.CollectionPicker,
-  );
 
 /** The cook's library: every recipe, or one collection. */
 export default function Recipes() {
@@ -48,10 +46,7 @@ const Library = ({ collection }: { collection?: string }) => {
   const { sortOption, onSortOptionChange } = useRecipeSort();
   const selectedTags = collection ? [collection] : [];
   const [CollectionSheet, requestSheet] = useIdleImport(loadCollectionSheet);
-  const [CollectionPicker, requestPicker] = useIdleImport(loadCollectionPicker);
-  const [isPickerOpen, setIsPickerOpen] = React.useState(false);
-  // The collection being edited, or a new one.
-  const [editing, setEditing] = React.useState<{ name?: string }>();
+  const [isEditing, setIsEditing] = React.useState(false);
   const [currentPage, setCurrentPage] = React.useState(1);
 
   // Rounded to whole rows for the current column count so a full page never
@@ -147,43 +142,35 @@ const Library = ({ collection }: { collection?: string }) => {
   }
 
   const isEmpty = data !== undefined && totalCount === 0;
-  const title = collection ? collectionTitle(collection) : "Your recipes";
-  const edit = (name?: string): void => {
-    requestSheet();
-    setEditing({ name });
-  };
-  const open = (name?: string): void => {
-    void router.push({
-      pathname: "/recipes",
-      query: name ? { collection: name } : {},
-    });
-  };
 
   return (
     <div className={styles.pageContainer}>
       <div className={styles.header}>
-        <div className={styles.heading}>
-          <PageTitle as="h1" className={styles.title}>
-            <span className={styles.plainTitle}>{title}</span>
-            {/* Phones have no sidebar, so the title leads to the collections. */}
-            <button
-              type="button"
-              className={styles.titleButton}
-              aria-haspopup="dialog"
-              onClick={() => {
-                requestPicker();
-                setIsPickerOpen(true);
-              }}
+        {collection ? (
+          <div className={styles.heading}>
+            <Link
+              href="/collections"
+              className={styles.back}
+              aria-label="Collections"
             >
-              {title}
-              <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
-            </button>
-          </PageTitle>
-          {data && <span className={styles.count}>{totalCount}</span>}
-        </div>
+              <CaretLeftIcon size={18} weight="bold" />
+            </Link>
+            <PageTitle as="h1" className={styles.title}>
+              {collectionTitle(collection)}
+            </PageTitle>
+          </div>
+        ) : (
+          <LibraryHeading current="/recipes" />
+        )}
         <div className={styles.controls}>
           {collection && (
-            <Button variant="ghost" onClick={() => edit(collection)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                requestSheet();
+                setIsEditing(true);
+              }}
+            >
               Edit
             </Button>
           )}
@@ -214,35 +201,18 @@ const Library = ({ collection }: { collection?: string }) => {
           })}
         />
       </div>
-      {CollectionPicker && isPickerOpen && (
-        <CollectionPicker
-          open={collection}
-          onClose={() => setIsPickerOpen(false)}
-          onPick={(name) => {
-            setIsPickerOpen(false);
-            open(name);
-          }}
-          onNew={() => {
-            setIsPickerOpen(false);
-            edit();
-          }}
-        />
-      )}
-      {CollectionSheet && editing && (
+      {CollectionSheet && isEditing && (
         <CollectionSheet
-          name={editing.name}
-          onClose={() => setEditing(undefined)}
+          name={collection}
+          onClose={() => setIsEditing(false)}
           onSaved={(name) => {
-            setEditing(undefined);
-            if (editing.name === undefined) {
-              if (name) {
-                open(name);
-              }
-            } else if (name !== editing.name) {
-              void router.replace({
-                pathname: "/recipes",
-                query: name ? { collection: name } : {},
-              });
+            setIsEditing(false);
+            if (name !== collection) {
+              void router.replace(
+                name
+                  ? { pathname: "/recipes", query: { collection: name } }
+                  : "/collections",
+              );
             }
           }}
         />

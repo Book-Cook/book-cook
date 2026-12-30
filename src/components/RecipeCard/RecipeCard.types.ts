@@ -17,7 +17,7 @@ export type RecipeCardProps = {
   className?: string;
 
   /**
-   * Whether to show meta information (date, tags, creator).
+   * Whether to show meta information (date or creator).
    * @default true
    */
   showMeta?: boolean;

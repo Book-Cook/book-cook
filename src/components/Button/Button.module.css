@@ -126,7 +126,11 @@
   border-color: color-mix(in srgb, var(--danger-Primary) 40%, transparent);
 }
 .variantDestructive:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--danger-Subtle) 70%, var(--danger-Primary));
+  background-color: color-mix(
+    in srgb,
+    var(--danger-Subtle) 70%,
+    var(--danger-Primary)
+  );
 }
 .variantDestructive:focus-visible {
   box-shadow:
@@ -166,9 +170,6 @@
 
 /* Shapes */
 .shapeDefault {
-  border-radius: var(--radius-sm);
-}
-.sizeLg.shapeDefault {
   border-radius: var(--radius-md);
 }
 
@@ -177,7 +178,7 @@
 }
 
 .shapeSquare {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 0;
   aspect-ratio: 1 / 1;
   width: auto;

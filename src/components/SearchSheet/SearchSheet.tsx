@@ -1,30 +1,35 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/router";
 
-import { communityQueryOptions } from "src/clientToServer/fetch/community";
+import { communitySearchQueryOptions } from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import type { Recipe } from "src/clientToServer/types";
 import { searchOwn } from "./searchOwn";
 import styles from "./SearchSheet.module.css";
+import { Button } from "../Button";
 import { PlanThumb } from "../Plan/PlanThumb";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
 
 const SHOWN_AT_FIRST = 6;
-const COMMUNITY_LIMIT = 50;
+// A few more than are shown, as some may be the cook's own.
+const COMMUNITY_LIMIT = 12;
 
 const Results = ({
   title,
   recipes,
   path,
+  moreHref,
   onOpen,
 }: {
   title: string;
   recipes: Recipe[];
   path: "/recipes" | "/community";
+  /** Where the rest are, when they are not here. */
+  moreHref?: LinkProps["href"];
   onOpen: () => void;
 }) => {
   const [showAll, setShowAll] = useState(false);
@@ -53,13 +58,15 @@ const Results = ({
         </Link>
       ))}
       {!showAll && recipes.length > SHOWN_AT_FIRST && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className={styles.more}
-          onClick={() => setShowAll(true)}
+          {...(moreHref
+            ? { as: Link, href: moreHref, onClick: onOpen }
+            : { onClick: () => setShowAll(true) })}
         >
-          Show all {recipes.length}
-        </button>
+          {moreHref ? "See all in Community" : `Show all ${recipes.length}`}
+        </Button>
       )}
     </section>
   );
@@ -89,7 +96,7 @@ export const SearchSheet = ({ onClose }: { onClose: () => void }) => {
     return () => clearTimeout(timer);
   }, [typed]);
   const { data: community, isFetching } = useQuery({
-    ...communityQueryOptions({ search: asked, limit: COMMUNITY_LIMIT }),
+    ...communitySearchQueryOptions(asked, COMMUNITY_LIMIT),
     enabled: asked.length > 1,
     placeholderData: keepPreviousData,
   });
@@ -154,6 +161,7 @@ export const SearchSheet = ({ onClose }: { onClose: () => void }) => {
           title="Community"
           recipes={shared}
           path="/community"
+          moreHref={{ pathname: "/community", query: { search: asked } }}
           onOpen={onClose}
         />
         {isEmpty && isSettled && (

@@ -1,12 +1,13 @@
 import { recipeGridStyle } from "./gridLayout";
 import { RECIPES_SNAPSHOT_KEY } from "./recipesSnapshot";
 import {
-  MAX_VISIBLE_TAGS,
+  CARD_PHOTO_SIZES,
   NEW_RECIPE_THRESHOLD_MS,
 } from "../RecipeCard/cardLimits";
 
-// Next's default `deviceSizes`, so React reuses the photo already downloading.
-const PHOTO_WIDTHS = [640, 750, 828, 1080, 1200, 1920, 2048, 3840];
+// Those Next offers for `CARD_PHOTO_SIZES`, so React reuses the photo already
+// downloading.
+const PHOTO_WIDTHS = [384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840];
 
 const gridStyle = Object.entries(recipeGridStyle)
   .map(([name, value]) => `${name}:${value}`)
@@ -29,7 +30,7 @@ export const recipesEarlyPaintScript = `
       if (index < 4) image.fetchPriority = 'high';
       else image.loading = 'lazy';
       if (isOwn(url)) {
-        image.sizes = '(max-width: 720px) 50vw, 240px';
+        image.sizes = '${CARD_PHOTO_SIZES}';
         image.srcset = ${JSON.stringify(PHOTO_WIDTHS)}.map(function(width){
           return resized(url, width) + ' ' + width + 'w';
         }).join(', ');
@@ -51,13 +52,8 @@ export const recipesEarlyPaintScript = `
       var created = new Date(recipe.createdAt);
       if (Date.now() - created < ${NEW_RECIPE_THRESHOLD_MS}) media.append(el('span', 'newBadge', 'NEW'));
       var body = el('span', 'body');
-      var meta = el('span', 'metaRow');
-      meta.append(el('span', 'metaItem', isNaN(created) ? recipe.createdAt : months[created.getMonth()] + ' ' + created.getDate() + ', ' + created.getFullYear()));
-      var tags = el('span', 'tags');
-      var all = recipe.tags || [];
-      all.slice(0, ${MAX_VISIBLE_TAGS}).forEach(function(tag){ tags.append(el('span', 'tag', tag)); });
-      if (all.length > ${MAX_VISIBLE_TAGS}) tags.append(el('span', 'tagMore', '+' + (all.length - ${MAX_VISIBLE_TAGS}) + ' more'));
-      body.append(el('h3', recipe.title ? 'title' : 'untitled', recipe.title || 'Untitled Recipe'), meta, tags);
+      var meta = el('span', 'meta', isNaN(created) ? recipe.createdAt : months[created.getMonth()] + ' ' + created.getDate() + ', ' + created.getFullYear());
+      body.append(el('h3', recipe.title ? 'title' : 'untitled', recipe.title || 'Untitled Recipe'), meta);
       link.append(media, body);
       return link;
     };

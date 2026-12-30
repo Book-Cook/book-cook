@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { useRouter } from "next/router";
 
 import { RecipeCard } from "./RecipeCard";
@@ -134,20 +134,17 @@ describe("RecipeCard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("navigates to recipe page when clicked", async () => {
+  it("links to its recipe", () => {
     render(
       <RecipeWrapper>
         <RecipeCard recipe={mockRecipe} />
       </RecipeWrapper>,
     );
 
-    const card = screen.getByRole("button", { name: /test recipe/i });
-    fireEvent.click(card);
-
-    // Wait for async router.push to be called
-    await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/recipes/recipe123");
-    });
+    expect(screen.getByRole("link", { name: "Test Recipe" })).toHaveAttribute(
+      "href",
+      "/recipes/recipe123",
+    );
   });
 
   it("displays recipe image when provided", () => {
@@ -220,38 +217,5 @@ describe("RecipeCard", () => {
     );
 
     expect(screen.queryByText("NEW")).not.toBeInTheDocument();
-  });
-
-  it("displays tags correctly", () => {
-    render(
-      <RecipeWrapper>
-        <RecipeCard
-          recipe={{ ...mockRecipe, tags: ["italian", "pasta", "dinner"] }}
-        />
-      </RecipeWrapper>,
-    );
-
-    expect(screen.getByText("italian")).toBeInTheDocument();
-    expect(screen.getByText("pasta")).toBeInTheDocument();
-    expect(screen.getByText("dinner")).toBeInTheDocument();
-  });
-
-  it("shows +more indicator when there are more than 3 tags", () => {
-    render(
-      <RecipeWrapper>
-        <RecipeCard
-          recipe={{
-            ...mockRecipe,
-            tags: ["tag1", "tag2", "tag3", "tag4", "tag5"],
-          }}
-        />
-      </RecipeWrapper>,
-    );
-
-    expect(screen.getByText("tag1")).toBeInTheDocument();
-    expect(screen.getByText("tag2")).toBeInTheDocument();
-    expect(screen.getByText("tag3")).toBeInTheDocument();
-    expect(screen.getByText("+2 more")).toBeInTheDocument();
-    expect(screen.queryByText("tag4")).not.toBeInTheDocument();
   });
 });

@@ -23,28 +23,28 @@ import {
 import type { Recipe } from "../types";
 
 export const collectionsQueryOptions = queryOptions({
-  queryKey: ["collections"],
+  queryKey: ["collections", "edited"],
   queryFn: () => fetchJson<Collection[]>(COLLECTIONS_URL),
 });
 
 /**
- * Worked out from the recipes on the device, so they are right the moment a
- * recipe changes; from the server until those are downloaded.
+ * Most recently edited first. What is in them comes from the recipes on the
+ * device, so it is right the moment one changes; from the server until those
+ * are downloaded. Only the server knows of edits made elsewhere.
  */
 export const useCollections = (): Collection[] | undefined => {
   const { data: downloaded } = useQuery({
     ...recipeTextsQueryOptions,
     enabled: false,
   });
-  const onDevice = useMemo(
-    () => (isEveryRecipe(downloaded) ? collectionsOf(downloaded) : undefined),
-    [downloaded],
-  );
-  const { data } = useQuery({
-    ...collectionsQueryOptions,
-    enabled: !onDevice,
-  });
-  return onDevice ?? data;
+  const { data } = useQuery(collectionsQueryOptions);
+  return useMemo(() => {
+    if (!isEveryRecipe(downloaded)) {
+      return data;
+    }
+    const edits = new Map(data?.map(({ name, editedAt }) => [name, editedAt]));
+    return collectionsOf(downloaded, (name) => edits.get(name));
+  }, [downloaded, data]);
 };
 
 /** Puts the recipes, and every list page made from them, in the cache. */
@@ -78,7 +78,10 @@ const showRecipes = (queryClient: QueryClient, recipes: Recipe[]): void => {
 export const useChangeCollection = () => {
   const queryClient = useQueryClient();
   return async (owner: string, change: CollectionChange): Promise<void> => {
-    await queryClient.cancelQueries({ queryKey: ["recipes"] });
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: ["recipes"] }),
+      queryClient.cancelQueries({ queryKey: ["collections"] }),
+    ]);
     const before = queryClient.getQueryData<Recipe[]>(
       recipeTextsQueryOptions.queryKey,
     );
@@ -93,6 +96,24 @@ export const useChangeCollection = () => {
     if (after) {
       showRecipes(queryClient, after);
     }
+    const { queryKey } = collectionsQueryOptions;
+    const listed = queryClient.getQueryData(queryKey);
+    const editedAt = new Date().toISOString();
+    queryClient.setQueryData(
+      queryKey,
+      listed && [
+        {
+          ...(listed.find(
+            ({ name }) => name === (change.from ?? change.name),
+          ) ?? { count: change.add.length, covers: [] }),
+          name: change.name,
+          editedAt,
+        },
+        ...listed.filter(
+          ({ name }) => name !== change.name && name !== change.from,
+        ),
+      ],
+    );
     try {
       await fetchJson(COLLECTIONS_URL, {
         method: "POST",
@@ -110,6 +131,7 @@ export const useChangeCollection = () => {
       if (before) {
         showRecipes(queryClient, before);
       }
+      queryClient.setQueryData(queryKey, listed);
     }
     void queryClient.invalidateQueries({ queryKey: ["recipes"] });
     void queryClient.invalidateQueries({ queryKey: ["collections"] });

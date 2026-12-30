@@ -1,16 +1,34 @@
 import { changedTags, collectionsOf } from "./collections";
 
 describe("collectionsOf", () => {
-  it("counts each recipe once, largest first, with a photo as the cover", () => {
+  it("counts each recipe once, last edited first, photos before emoji", () => {
     expect(
-      collectionsOf([
-        { tags: ["baking", "dinner"], emoji: "🍞" },
-        { tags: ["dinner", "dinner"], emoji: "🍲", imageURL: "soup.jpg" },
-        { tags: null },
-      ]),
+      collectionsOf(
+        [
+          { tags: ["baking", "dinner"], emoji: "🍞", createdAt: "2026-01-02" },
+          {
+            tags: ["dinner", "dinner"],
+            emoji: "🍲",
+            imageURL: "soup.jpg",
+            createdAt: "2026-01-01",
+          },
+          { tags: null },
+        ],
+        (name) => (name === "baking" ? "2026-01-03" : undefined),
+      ),
     ).toEqual([
-      { name: "dinner", count: 2, emoji: "🍞", imageURL: "soup.jpg" },
-      { name: "baking", count: 1, emoji: "🍞", imageURL: undefined },
+      {
+        name: "baking",
+        count: 1,
+        editedAt: "2026-01-03T00:00:00.000Z",
+        covers: [{ emoji: "🍞" }],
+      },
+      {
+        name: "dinner",
+        count: 2,
+        editedAt: "2026-01-02T00:00:00.000Z",
+        covers: [{ emoji: "🍲", imageURL: "soup.jpg" }, { emoji: "🍞" }],
+      },
     ]);
   });
 });

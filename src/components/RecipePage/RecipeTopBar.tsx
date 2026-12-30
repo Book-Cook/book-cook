@@ -3,6 +3,7 @@ import { CookingPotIcon, DotsThreeIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
 import type { AutosaveStatus } from "./useRecipeAutosave";
+import { Button } from "../Button";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
 
@@ -29,9 +30,14 @@ const SaveStatus = ({
 }: Pick<RecipeTopBarProps, "status" | "onRetry">) => {
   if (status === "error") {
     return (
-      <button type="button" className={styles.retry} onClick={onRetry}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className={styles.retry}
+        onClick={onRetry}
+      >
         Save failed · Retry
-      </button>
+      </Button>
     );
   }
   return (
@@ -119,15 +125,19 @@ export const RecipeTopBar = ({
         )}
         {/* The header's Start cooking button stands in until it scrolls away. */}
         {onCook && scrolledAway && (
-          <button type="button" className={styles.cook} onClick={onCook}>
-            <CookingPotIcon size={16} />
+          <Button
+            variant="ghost"
+            size="sm"
+            startIcon={<CookingPotIcon size={16} />}
+            onClick={onCook}
+          >
             Cook
-          </button>
+          </Button>
         )}
         {onShare && (
-          <button type="button" className={styles.cook} onClick={onShare}>
+          <Button variant="ghost" size="sm" onClick={onShare}>
             Share
-          </button>
+          </Button>
         )}
         {onDelete && <RecipeOptions onDelete={onDelete} />}
       </div>

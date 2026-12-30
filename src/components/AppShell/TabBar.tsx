@@ -24,7 +24,10 @@ export const TabBar = ({ markPantry }: { markPantry: boolean }) => {
           href={href}
           className={styles.tab}
           aria-current={
-            pathname === href || pathname.startsWith(`${href}/`)
+            pathname === href ||
+            pathname.startsWith(`${href}/`) ||
+            // Its heading leads there.
+            (href === "/recipes" && pathname === "/collections")
               ? "page"
               : undefined
           }

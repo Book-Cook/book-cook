@@ -2,9 +2,10 @@ import { useContext, useState } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/router";
 
-import { MAX_VISIBLE_TAGS, NEW_RECIPE_THRESHOLD_MS } from "./cardLimits";
+import { CARD_PHOTO_SIZES, NEW_RECIPE_THRESHOLD_MS } from "./cardLimits";
 import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
 import { BodyText, MetaLabel } from "../Typography";
@@ -13,14 +14,13 @@ import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { formatDate } from "../../utils/formatDate";
 import { isOwnImage } from "../../utils/isOwnImage";
+import { endRecipeDrag, startRecipeDrag } from "../../utils/recipeDrag";
 
 const SkeletonContent = () => (
   <>
     <div className={clsx(styles.skeletonBlock, styles.skeletonMedia)} />
     <div className={styles.skeletonBody}>
       <div className={clsx(styles.skeletonBlock, styles.skeletonTitle)} />
-      <div className={clsx(styles.skeletonBlock, styles.skeletonTitleSecond)} />
-      <div className={clsx(styles.skeletonBlock, styles.skeletonCreator)} />
       <div className={clsx(styles.skeletonBlock, styles.skeletonMeta)} />
     </div>
   </>
@@ -59,39 +59,26 @@ export const RecipeCard = ({
   }
 
   const creatorName = recipe.creatorName;
-  const allTags = recipe.tags ?? [];
-  const visibleTags = allTags.slice(0, MAX_VISIBLE_TAGS);
-  const hiddenTagCount = allTags.length - visibleTags.length;
   const hasImage = Boolean(recipe.imageURL) && brokenImage !== recipe.imageURL;
   const isNew =
+    !shared &&
     Boolean(recipe.createdAt) &&
     Date.now() - new Date(recipe.createdAt).getTime() < NEW_RECIPE_THRESHOLD_MS;
 
-  const href = recipe._id
-    ? `/${shared ? "community" : "recipes"}/${recipe._id}`
-    : undefined;
-
-  const handleClick = () => {
-    onClick?.(recipe);
-    if (href) {
-      void router.push(href);
-    }
-  };
+  const href = `/${shared ? "community" : "recipes"}/${recipe._id}`;
 
   // Warm the route chunk and the recipe itself on intent, so the click opens
   // a fully rendered recipe instead of a spinner.
   const handlePrefetch = () => {
-    if (href) {
-      router.prefetch?.(href)?.catch(() => {});
-      if (shared) {
-        void queryClient?.prefetchQuery(sharedRecipeQueryOptions(recipe._id));
-        return;
-      }
-      void queryClient?.prefetchQuery({
-        ...recipeQueryOptions(queryClient, recipe._id),
-        staleTime: 60 * 1000,
-      });
+    router.prefetch?.(href)?.catch(() => {});
+    if (shared) {
+      void queryClient?.prefetchQuery(sharedRecipeQueryOptions(recipe._id));
+      return;
     }
+    void queryClient?.prefetchQuery({
+      ...recipeQueryOptions(queryClient, recipe._id),
+      staleTime: 60 * 1000,
+    });
   };
 
   const content = (
@@ -106,7 +93,9 @@ export const RecipeCard = ({
             src={recipe.imageURL}
             alt={recipe.title}
             fill
-            sizes="(max-width: 720px) 50vw, 240px"
+            // Dragging it drags the recipe, not the picture.
+            draggable={false}
+            sizes={CARD_PHOTO_SIZES}
             className={styles.mediaImage}
             priority={priority}
             unoptimized={!isOwnImage(recipe.imageURL)}
@@ -127,45 +116,30 @@ export const RecipeCard = ({
         >
           {recipe.title || "Untitled Recipe"}
         </BodyText>
-        {showMeta && creatorName ? (
-          <MetaLabel as="span" className={styles.creator}>
-            By {creatorName}
+        {showMeta && (
+          <MetaLabel as="span" className={styles.meta}>
+            {creatorName ? `By ${creatorName}` : formatDate(recipe.createdAt)}
           </MetaLabel>
-        ) : (
-          showMeta && (
-            <div className={styles.metaRow}>
-              <MetaLabel as="span" className={styles.metaItem}>
-                {formatDate(recipe.createdAt)}
-              </MetaLabel>
-            </div>
-          )
-        )}
-        {showMeta && !shared && (
-          <div className={styles.tags}>
-            {visibleTags.map((tag) => (
-              <span key={tag} className={styles.tag}>
-                {tag}
-              </span>
-            ))}
-            {hiddenTagCount > 0 && (
-              <span className={styles.tagMore}>+{hiddenTagCount} more</span>
-            )}
-          </div>
         )}
       </div>
     </>
   );
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
+    <Link
+      href={href}
+      prefetch={false}
+      onClick={() => onClick?.(recipe)}
       onPointerEnter={handlePrefetch}
       onFocus={handlePrefetch}
+      onDragStart={
+        shared ? undefined : (event) => startRecipeDrag(event, recipe)
+      }
+      onDragEnd={shared ? undefined : endRecipeDrag}
       aria-label={recipe.title || "Untitled Recipe"}
       className={clsx(styles.card, styles.interactive, className)}
     >
       {content}
-    </button>
+    </Link>
   );
 };

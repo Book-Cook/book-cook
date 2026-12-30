@@ -46,7 +46,6 @@
 .weekReset,
 .addButton,
 .entryMain,
-.pickRow,
 .quickNote,
 .dayChip {
   font-family: inherit;
@@ -100,7 +99,6 @@
 @media (hover: hover) {
   .iconButton:not(:disabled):hover,
   .addButton:hover,
-  .pickRow:hover,
   .quickNote:hover,
   .weekReset:hover {
     background: var(--ui-ControlHover);
@@ -122,7 +120,6 @@
 .weekReset:focus-visible,
 .addButton:focus-visible,
 .entryMain:focus-visible,
-.pickRow:focus-visible,
 .quickNote:focus-visible,
 .dayChip:focus-visible {
   outline: 2px solid var(--focus-Ring);
@@ -405,31 +402,15 @@
 }
 
 .pickRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  margin: 0 calc(-1 * var(--space-2));
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  border-radius: var(--radius-md);
-  background: none;
-  text-align: left;
+  composes: row from "../Sheet/rows.module.css";
 }
 
 .pickTitle {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--type-size-md);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  composes: title from "../Sheet/rows.module.css";
 }
 
 .pickEmpty {
-  margin: var(--space-2) 0;
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-sm);
+  composes: empty from "../Sheet/rows.module.css";
 }
 
 .quickNotes {

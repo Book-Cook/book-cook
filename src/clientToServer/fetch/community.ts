@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import type { Category } from "src/recipeReader";
 import { fetchJson } from "src/utils";
@@ -6,9 +6,10 @@ import type { Recipe } from "../types";
 
 export type CommunityPage = {
   recipes: Recipe[];
-  totalCount: number;
-  /** Those with something in them. */
-  categories: Category[];
+  /** Where the next page starts; absent on the last. */
+  next?: string;
+  /** Those with something in them, on the first page of an unsearched list. */
+  categories?: Category[];
 };
 
 export type SharedRecipe = Pick<
@@ -23,28 +24,49 @@ export type SharedRecipe = Pick<
 /** Every list and recipe of Community, for refreshing them together. */
 export const COMMUNITY_KEY = "community";
 
+export type CommunitySort = "popular" | "new";
+
+/** Fills every row at 2 to 6 across. */
+const PAGE_SIZE = 60;
+
+const fetchPage = (params: Record<string, string | undefined>) =>
+  fetchJson<CommunityPage>(
+    `/api/community?${new URLSearchParams(
+      Object.entries(params).flatMap(([name, value]) =>
+        value ? [[name, value]] : [],
+      ),
+    )}`,
+  );
+
 export const communityQueryOptions = ({
   search = "",
-  category,
-  offset = 0,
-  limit,
+  category = "",
+  sort,
 }: {
   search?: string;
   category?: string;
-  offset?: number;
-  limit: number;
+  sort: CommunitySort;
 }) =>
+  infiniteQueryOptions({
+    queryKey: [COMMUNITY_KEY, "list", "pages", search, category, sort],
+    queryFn: ({ pageParam }) =>
+      fetchPage({
+        search,
+        category,
+        sort,
+        after: pageParam,
+        limit: String(PAGE_SIZE),
+      }),
+    initialPageParam: "",
+    getNextPageParam: ({ next }) => next,
+    staleTime: 60 * 1000,
+  });
+
+/** The best few, for showing beside the cook's own. */
+export const communitySearchQueryOptions = (search: string, limit: number) =>
   queryOptions({
-    queryKey: [COMMUNITY_KEY, "list", search, category ?? "", offset, limit],
-    queryFn: () =>
-      fetchJson<CommunityPage>(
-        `/api/community?${new URLSearchParams({
-          ...(search && { search }),
-          ...(category && { category }),
-          offset: String(offset),
-          limit: String(limit),
-        })}`,
-      ),
+    queryKey: [COMMUNITY_KEY, "list", "search", search, limit],
+    queryFn: () => fetchPage({ search, limit: String(limit) }),
     staleTime: 60 * 1000,
   });
 

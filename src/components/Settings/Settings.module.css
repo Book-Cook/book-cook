@@ -127,107 +127,6 @@
   width: 100%;
 }
 
-/* -- Controls --------------------------------------------------------- */
-
-/* Segmented control */
-.radioGroup {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--ui-ControlHover);
-  border-radius: var(--radius-md);
-}
-
-.radioBtn {
-  height: var(--control-height-xs);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-medium);
-  color: var(--ui-TextLabel);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast),
-    color var(--motion-fast),
-    box-shadow var(--motion-fast);
-}
-
-.radioBtn:hover {
-  color: var(--ui-TextPrimary);
-}
-
-.radioBtn:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--focus-Ring);
-}
-
-.radioBtnActive,
-.radioBtnActive:hover {
-  background: var(--ui-Canvas);
-  color: var(--ui-TextPrimary);
-  box-shadow:
-    var(--shadow-xs),
-    0 0 0 1px var(--ui-Divider);
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--ui-ControlBorder);
-  border-radius: var(--radius-md);
-  background: var(--ui-Canvas);
-  font-size: var(--type-size-xs);
-  font-family: var(--font-sans);
-  font-weight: var(--type-weight-medium);
-  color: var(--ui-TextPrimary);
-  cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition:
-    background-color var(--motion-fast),
-    border-color var(--motion-fast);
-  white-space: nowrap;
-}
-
-.btn:hover:not(:disabled) {
-  background: var(--ui-ControlHover);
-  border-color: var(--ui-ControlBorderHover);
-}
-
-.btn:active:not(:disabled) {
-  background: var(--ui-ControlPressed);
-}
-
-.btn:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--ui-Canvas),
-    0 0 0 4px var(--focus-Ring);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btnDanger {
-  border-color: color-mix(in srgb, var(--danger-Primary) 35%, transparent);
-  color: var(--danger-Text);
-}
-
-.btnDanger:hover:not(:disabled) {
-  background: var(--danger-Subtle);
-  border-color: color-mix(in srgb, var(--danger-Primary) 55%, transparent);
-}
-
 /* -- Profile ---------------------------------------------------------- */
 
 .profileRow {
@@ -276,36 +175,6 @@
 .shareInput {
   flex: 1;
   min-width: 0;
-  height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--ui-ControlBorder);
-  border-radius: var(--radius-md);
-  background: var(--ui-Canvas);
-  font-size: var(--type-size-sm);
-  font-family: var(--font-sans);
-  color: var(--ui-TextPrimary);
-  outline: none;
-  transition:
-    border-color var(--motion-fast),
-    box-shadow var(--motion-fast);
-}
-
-.shareInput:hover:not(:disabled) {
-  border-color: var(--ui-ControlBorderHover);
-}
-
-.shareInput:focus {
-  border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--brand-Primary) 20%, transparent);
-}
-
-.shareInput[aria-invalid="true"] {
-  border-color: var(--danger-Primary);
-}
-
-.shareInput::placeholder {
-  color: var(--ui-TextCaption);
 }
 
 .sharedUsersList {
@@ -330,10 +199,6 @@
 
 .sharedUserItem + .sharedUserItem {
   border-top: 1px solid var(--ui-Divider);
-}
-
-.sharedUserItem .btn {
-  height: var(--control-height-sm);
 }
 
 .sharedUserInfo {
@@ -385,21 +250,5 @@
   .settingControl {
     width: 100%;
     justify-content: flex-start;
-  }
-}
-
-@media (pointer: coarse) {
-  .btn,
-  .shareInput {
-    min-height: 44px;
-  }
-
-  /* Below 16px iOS Safari zooms the page when the input gains focus. */
-  .shareInput {
-    font-size: var(--type-size-md);
-  }
-
-  .radioBtn {
-    min-height: 40px;
   }
 }

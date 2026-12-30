@@ -1,11 +1,19 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 
-import { collectionName, MAX_COLLECTION_NAME } from "src/utils/collections";
+import {
+  collectionName,
+  collectionTitle,
+  MAX_COLLECTION_NAME,
+} from "src/utils/collections";
 import styles from "./RecipeTags.module.css";
 import type { RecipeTagsProps } from "./RecipeTags.types";
 
+import { useDeferredMenu } from "../../../../hooks/useDeferredMenu";
 import { Tag } from "../../../Tag";
+
+const loadInput = () =>
+  import("./CollectionInput").then((m) => m.CollectionInput);
 
 export const RecipeTags = ({
   tags,
@@ -14,9 +22,13 @@ export const RecipeTags = ({
   onTagsChange,
   suggestions = [],
 }: RecipeTagsProps) => {
-  const listId = useId();
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const {
+    Menu: CollectionInput,
+    menuProps,
+    triggerProps,
+  } = useDeferredMenu(loadInput);
 
   const addTag = (raw: string) => {
     const tag = collectionName(raw).slice(0, MAX_COLLECTION_NAME);
@@ -40,6 +52,21 @@ export const RecipeTags = ({
     }
   };
 
+  const inputProps = {
+    ref: inputRef,
+    className: styles.tagInput,
+    onKeyDown: handleKeyDown,
+    placeholder: tags.length === 0 ? "Add to a collection…" : "",
+    "aria-label": "Add to a collection",
+    autoComplete: "off",
+    size: Math.max(inputValue.length + 1, tags.length === 0 ? 20 : 2),
+  };
+  const addTyped = (): void => {
+    if (inputValue) {
+      addTag(inputValue);
+    }
+  };
+
   if (!editable) {
     return (
       <div className={styles.tagList}>
@@ -49,7 +76,7 @@ export const RecipeTags = ({
             className={styles.tag}
             onClick={onTagClick ? () => onTagClick(tag) : undefined}
           >
-            {tag}
+            {collectionTitle(tag)}
           </Tag>
         ))}
       </div>
@@ -60,7 +87,7 @@ export const RecipeTags = ({
     <div className={styles.tagEditor} onClick={() => inputRef.current?.focus()}>
       {tags.map((tag) => (
         <span key={tag} className={styles.editableTag}>
-          {tag}
+          {collectionTitle(tag)}
           <button
             type="button"
             className={styles.removeBtn}
@@ -74,42 +101,27 @@ export const RecipeTags = ({
           </button>
         </span>
       ))}
-      <input
-        ref={inputRef}
-        className={styles.tagInput}
-        value={inputValue}
-        onChange={(e) => {
-          const { value } = e.target;
-          // A pick from the list arrives as one change, not as typing.
-          const { inputType } = e.nativeEvent as InputEvent;
-          if (
-            (!inputType || inputType === "insertReplacementText") &&
-            suggestions.includes(value)
-          ) {
-            addTag(value);
-          } else {
-            setInputValue(value);
-          }
-        }}
-        onKeyDown={handleKeyDown}
-        onBlur={() => {
-          if (inputValue) {
-            addTag(inputValue);
-          }
-        }}
-        placeholder={tags.length === 0 ? "Add to a collection…" : ""}
-        aria-label="Add to a collection"
-        autoComplete="off"
-        list={listId}
-        size={Math.max(inputValue.length + 1, tags.length === 0 ? 20 : 2)}
-      />
-      <datalist id={listId}>
-        {suggestions
-          .filter((name) => !tags.includes(name))
-          .map((name) => (
-            <option key={name} value={name} />
-          ))}
-      </datalist>
+      {CollectionInput ? (
+        <CollectionInput
+          text={inputValue}
+          onTextChange={setInputValue}
+          suggestions={suggestions.filter((name) => !tags.includes(name))}
+          onAdd={addTag}
+          inputProps={{ ...inputProps, onBlur: addTyped }}
+          {...menuProps}
+        />
+      ) : (
+        <input
+          {...inputProps}
+          value={inputValue}
+          onChange={(event) => setInputValue(event.target.value)}
+          {...triggerProps}
+          onBlur={(event) => {
+            triggerProps.onBlur?.(event);
+            addTyped();
+          }}
+        />
+      )}
     </div>
   );
 };

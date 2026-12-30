@@ -9,3 +9,7 @@
   position: relative;
   display: inline-flex;
 }
+
+.groupStart.groupStart {
+  margin-top: var(--space-4);
+}

@@ -4,9 +4,9 @@ import { useSession } from "next-auth/react";
 import styles from "./AppSidebar.module.css";
 import { LazyMenuRow } from "./LazyMenuRow";
 import { Sidebar } from "./Sidebar";
-import { SidebarCollections } from "./SidebarCollections";
 import { SidebarContent } from "./SidebarContent";
 import { Avatar } from "../Avatar";
+import { CollectionDrop } from "../Collections/CollectionDrop";
 
 type AppSidebarProps = {
   onSearch: () => void;
@@ -36,7 +36,7 @@ export const AppSidebar = ({
         onNewRecipe={onNewRecipe}
         onImportRecipe={onImportRecipe}
       />
-      <SidebarCollections />
+      <CollectionDrop />
       <div className={styles.profileFooter}>
         <LazyMenuRow
           loader={loadProfileMenu}

@@ -13,6 +13,7 @@ import {
 } from "src/utils/collections";
 import styles from "./CollectionSheet.module.css";
 import { Button } from "../Button";
+import { Input } from "../Input";
 import { PlanThumb } from "../Plan/PlanThumb";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
@@ -20,11 +21,14 @@ import { Sheet } from "../Sheet/Sheet";
 /** Names a collection and picks what is in it. */
 export const CollectionSheet = ({
   name: opened,
+  startWith,
   onClose,
   onSaved,
 }: {
   /** The collection to change; absent for a new one. */
   name?: string;
+  /** The id of a recipe already picked for a new one. */
+  startWith?: string;
   onClose: () => void;
   /** With its name from now on, or nothing when it is empty and so gone. */
   onSaved: (name?: string) => void;
@@ -37,7 +41,9 @@ export const CollectionSheet = ({
   });
   const [text, setText] = useState(opened ? collectionTitle(opened) : "");
   const [search, setSearch] = useState("");
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(
+    () => new Set(startWith ? [startWith] : []),
+  );
   const [isAskingToDelete, setIsAskingToDelete] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -94,9 +100,10 @@ export const CollectionSheet = ({
       initialFocus={opened ? undefined : nameRef}
       search={
         <div className={styles.form}>
-          <input
+          <Input
             ref={nameRef}
-            className={styles.name}
+            size="lg"
+            fullWidth
             aria-label="Name"
             placeholder="Name"
             autoComplete="off"

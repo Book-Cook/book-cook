@@ -1,6 +1,7 @@
 import { findDurations } from "./durations";
 import { foodsIn } from "./foods";
 import { readRecipeText } from "./readRecipeText";
+import { searchWords } from "./searchWords";
 
 /** What Community can be narrowed to, in the order shown. */
 export const CATEGORIES = [
@@ -15,9 +16,9 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 
 /** Raise it when the rules change, so stored answers are worked out again. */
-export const SHELF_VERSION = 1;
+export const SHELF_VERSION = 2;
 
-export type Shelf = { v: number; categories: Category[]; foods: string[] };
+export type Shelf = { v: number; categories: Category[]; words: string[] };
 
 const BREAKFAST =
   /\b(?:breakfast|brunch|pancakes?|waffles?|oatmeal|oats|porridge|granola|muesli|omelett?es?|frittatas?|french toast|scrambled eggs?|eggs benedict|shakshuka|chilaquiles|crepes?|hash browns?)\b/;
@@ -60,7 +61,7 @@ type RecipeText = {
   data?: unknown;
 };
 
-/** Where a recipe belongs, and the foods in it, worked out from its words. */
+/** Where a recipe belongs, and what finds it in a search. */
 export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
   const text = typeof data === "string" ? data : "";
   const { ingredients, steps } = readRecipeText(text);
@@ -112,6 +113,6 @@ export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
   return {
     v: SHELF_VERSION,
     categories: CATEGORIES.filter((category) => fits[category]),
-    foods: [...new Set(foods.map(({ name }) => name))],
+    words: searchWords([title ?? "", ...foods.map(({ name }) => name)]),
   };
 };
