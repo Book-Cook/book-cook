@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isIsoDate } from "src/components/Plan/planDates";
 import { PLACES } from "src/recipeReader";
 import { type GroceryOp, MAX_ITEM_LENGTH, MAX_OPS } from "src/utils/groceryOps";
 
@@ -32,6 +33,7 @@ const opSchema = z.discriminatedUnion("type", [
           name: food,
           from: id.optional(),
           at: z.number().int().positive().optional(),
+          useBy: z.string().refine(isIsoDate).optional(),
         }),
       )
       .max(50),

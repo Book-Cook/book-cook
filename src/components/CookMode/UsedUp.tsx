@@ -26,10 +26,10 @@ export const UsedUp = ({ markdown }: { markdown: string }) => {
   }
 
   const toggle = (item: PantryItem) => {
-    const { food, name, from, at } = item;
+    const { food } = item;
     if (isGone(food)) {
       setGone(gone.filter((other) => other.food !== food));
-      change({ type: "stock", items: [{ food, name, from, at }] });
+      change({ type: "stock", items: [item] });
     } else {
       setGone([...gone, item]);
       change({ type: "use", foods: [food] });

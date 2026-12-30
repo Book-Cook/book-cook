@@ -1,4 +1,5 @@
 import {
+  isByProduct,
   isHousehold,
   type Purchase,
   purchasesIn,
@@ -110,7 +111,12 @@ const rowOf = (
       ).values(),
     ],
     typed: needs.filter(isTyped).map(({ entry }) => entry),
-    isFood: !needs.every(isTyped) || !isHousehold(needs[0].purchase.name),
+    isFood:
+      !needs.every(isTyped) ||
+      !(
+        isHousehold(needs[0].purchase.name) ||
+        isByProduct(needs[0].purchase.name)
+      ),
     // What was typed in, or bought for only some of these meals, is wanted
     // whatever is at home.
     atHome:

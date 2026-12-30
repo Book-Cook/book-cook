@@ -63,6 +63,9 @@ export const placeFor = (name: string): Place => {
   if (/\bfrozen\b/i.test(name)) {
     return "Freezer";
   }
+  if (/\b(?:left[- ]?overs?|cooked)\b/i.test(name)) {
+    return "Fridge";
+  }
   if (/\b(?:canned|tinned|dried)\b/i.test(name)) {
     return "Cupboard";
   }
