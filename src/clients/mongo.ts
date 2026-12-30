@@ -160,6 +160,19 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
         { partialFilterExpression: { featuredAt: { $exists: true } } },
       ),
     db
+      .collection("community_tags")
+      .createIndex(
+        { trend: -1 },
+        { partialFilterExpression: { isOpen: true } },
+      ),
+    db.collection("community_tags").createIndex(
+      { key: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { key: { $exists: true } },
+      },
+    ),
+    db
       .collection("follows")
       .createIndex({ userId: 1, cook: 1 }, { unique: true }),
     db.collection("follows").createIndex({ cook: 1 }),

@@ -56,7 +56,7 @@
 }
 
 .search {
-  flex: 0 1 320px;
+  max-width: 640px;
 }
 
 /* A cook's page. */
@@ -108,11 +108,5 @@
   .title.title {
     font-size: var(--type-size-xl);
     line-height: 44px;
-  }
-
-  /* Under the title, the width of the page. */
-  .search {
-    flex: 1 0 100%;
-    order: 1;
   }
 }

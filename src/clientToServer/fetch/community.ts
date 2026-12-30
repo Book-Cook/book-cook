@@ -8,7 +8,6 @@ import {
 import { useSession } from "next-auth/react";
 
 import { fetchJson } from "src/utils";
-import type { CommunityTag } from "src/utils/communityTags";
 import { toast } from "src/utils/toast";
 import { storeRecipeText } from "./recipeTexts";
 import type { Cook, Recipe } from "../types/recipes.types";
@@ -20,16 +19,14 @@ export type CommunityPage = {
 };
 
 export type Shelf = {
-  name: "following" | "trending" | "picks" | "top" | "new" | CommunityTag;
+  name: "following" | "trending" | "picks" | "top" | "new" | (string & {});
   recipes: Recipe[];
 };
 
 export type CommunityFront = {
   hero?: Recipe & { isPicked: boolean };
   shelves: Shelf[];
-  trendingTags: CommunityTag[];
-  /** Those with something in them. */
-  tags: CommunityTag[];
+  trendingTags: string[];
   /** Some the viewer does not follow yet. */
   cooks: Cook[];
 };
@@ -45,7 +42,7 @@ export type SharedRecipe = Pick<
   | "cook"
   | "stars"
 > & {
-  tags: CommunityTag[];
+  tags: string[];
   data: string;
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
@@ -86,9 +83,20 @@ export const communityFrontQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 });
 
+/** Tags for what is being typed. */
+export const communityTagsQueryOptions = (search: string) =>
+  queryOptions({
+    queryKey: [COMMUNITY_KEY, "tags", search],
+    queryFn: () =>
+      fetchJson<string[]>(
+        `/api/community/tags?${new URLSearchParams({ search })}`,
+      ),
+    staleTime: 5 * 60 * 1000,
+  });
+
 export type CommunityQuery = {
   search?: string;
-  tags?: CommunityTag[];
+  tags?: string[];
   sort?: CommunitySort;
   from?: CommunitySource;
   /** Only this cook's. */
@@ -124,7 +132,7 @@ export const communitySearchQueryOptions = (search: string, limit: number) =>
 const MORE_LENGTH = 16;
 
 /** Others with this tag, for under a recipe. */
-export const communityMoreQueryOptions = (tag: CommunityTag) =>
+export const communityMoreQueryOptions = (tag: string) =>
   queryOptions({
     queryKey: [COMMUNITY_KEY, "list", "more", tag],
     queryFn: () => fetchPage({ tags: tag, limit: String(MORE_LENGTH) }),
@@ -140,6 +148,43 @@ export const sharedRecipeQueryOptions = (id: string) =>
     queryFn: () => fetchJson<SharedRecipe>(sharedUrl(id)),
     staleTime: 60 * 1000,
   });
+
+/** What a list already says of a recipe, to show while the rest loads. */
+export const listedRecipe = (
+  queryClient: QueryClient,
+  id: string,
+): SharedRecipe | undefined => {
+  const lists = queryClient.getQueriesData<
+    CommunityFront | CommunityPage | InfiniteData<CommunityPage>
+  >({ queryKey: [COMMUNITY_KEY, "list"] });
+  for (const [, list] of lists) {
+    const recipes = !list
+      ? []
+      : "shelves" in list
+        ? [
+            ...(list.hero ? [list.hero] : []),
+            ...list.shelves.flatMap((shelf) => shelf.recipes),
+          ]
+        : "pages" in list
+          ? list.pages.flatMap((page) => page.recipes)
+          : list.recipes;
+    const recipe = recipes.find(({ _id }) => _id === id);
+    if (recipe) {
+      return {
+        ...recipe,
+        tags: recipe.tags ?? [],
+        data: "",
+        isOwn: recipe.inLibrary === id,
+        views: 0,
+        adds: 0,
+        isFollowing: false,
+        isFeatured: false,
+        canFeature: false,
+      };
+    }
+  }
+  return undefined;
+};
 
 type Action =
   | { action: "add" | "report" | "view" }

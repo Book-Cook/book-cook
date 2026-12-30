@@ -3,19 +3,18 @@
   width: 100%;
 }
 
-/* Full-bleed: break out of AppShell's side padding when a cover exists. The
-   recipe top bar above it already absorbs the top padding. */
+/* As wide as the text under it; edge to edge on a phone. */
 .root.hasCover {
-  margin-inline: calc(-1 * var(--page-x-padding, 40px));
-  width: calc(100% + 2 * var(--page-x-padding, 40px));
+  max-width: var(--recipe-column-width);
+  margin: var(--space-4) auto 0;
 }
 
 .cover {
   display: block;
   width: 100%;
-  height: clamp(280px, 38vh, 440px);
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-xl);
   object-fit: cover;
-  object-position: center;
   background: var(--ui-ControlHover);
 }
 
@@ -67,7 +66,14 @@
 }
 
 @media (max-width: 720px) {
+  .root.hasCover {
+    width: calc(100% + 2 * var(--page-x-padding, 40px));
+    max-width: none;
+    margin: 0 calc(-1 * var(--page-x-padding, 40px));
+  }
+
   .cover {
-    height: 220px;
+    aspect-ratio: 4 / 3;
+    border-radius: 0;
   }
 }

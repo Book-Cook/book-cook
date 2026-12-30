@@ -1,6 +1,7 @@
 /**
- * Every tag Community knows, by what it says about a dish. A cook's own tags
- * stay private, so "date night" is never shown to strangers.
+ * The tags told from a recipe's text, by what they say about a dish. Community
+ * has more: a dish that enough cooks name in their titles becomes one too. A
+ * cook's own tags stay private, so "date night" is never shown to strangers.
  */
 export const TAG_GROUPS = [
   {
@@ -91,15 +92,16 @@ export const COMMUNITY_TAGS: CommunityTag[] = TAG_GROUPS.flatMap(
   ({ tags }): readonly CommunityTag[] => tags,
 );
 
-export const isCommunityTag = (tag: string): tag is CommunityTag =>
-  (COMMUNITY_TAGS as string[]).includes(tag);
+/** Could be one, wherever it came from. */
+export const isTagName = (tag: string): boolean =>
+  /^[\p{L}\p{N}][\p{L}\p{N}' -]{0,39}$/u.test(tag);
 
-export const groupOf = (tag: CommunityTag): string =>
+export const groupOf = (tag: string): string =>
   TAG_GROUPS.find(({ tags }) => (tags as readonly string[]).includes(tag))
-    ?.name ?? "";
+    ?.name ?? "Dishes";
 
 /** The first of each kind: enough to find a recipe by, without a wall of tags. */
-export const mainTags = (tags: CommunityTag[]): CommunityTag[] => {
+export const mainTags = (tags: string[]): string[] => {
   const seen = new Set<string>();
   return tags.filter((tag) => {
     const group = groupOf(tag);

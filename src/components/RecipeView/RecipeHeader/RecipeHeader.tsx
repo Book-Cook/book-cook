@@ -1,21 +1,11 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import {
-  CalendarBlankIcon,
-  CalendarPlusIcon,
-  ChartBarIcon,
-  CookingPotIcon,
-  LinkIcon,
-  TagIcon,
-  UsersIcon,
-} from "@phosphor-icons/react";
+import { CalendarPlusIcon, CookingPotIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
 import { RecipeEmoji } from "./RecipeEmoji";
 import styles from "./RecipeHeader.module.css";
 import type { RecipeHeaderProps } from "./RecipeHeader.types";
-import { RecipePropertyRow } from "./RecipePropertyRow";
-import { RecipeStats } from "./RecipeStats";
 import { RecipeTags } from "./RecipeTags";
 
 import { formatDate } from "../../../utils/formatDate";
@@ -60,7 +50,6 @@ export const RecipeHeader = ({
   const [photoShown, setPhotoShown] = useState(Boolean(recipe.imageURL));
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sourceHost = hostnameOf(recipe.sourceUrl);
-  const hasStats = (recipe.viewCount ?? 0) > 0 || (recipe.savedCount ?? 0) > 0;
 
   // The title is uncontrolled: it is seeded once, then the DOM owns it so
   // re-renders never move the caret. Seeded before the first paint, or the
@@ -173,60 +162,50 @@ export const RecipeHeader = ({
           }}
         />
         <div className={styles.properties}>
-          <RecipePropertyRow icon={<TagIcon size={14} />} label="Tags">
-            <RecipeTags
-              tags={tags}
-              onTagsChange={
-                canFile
-                  ? (next) => {
-                      setTags(next);
-                      onTagsChange(next);
-                    }
-                  : undefined
-              }
-            />
-          </RecipePropertyRow>
-          <RecipePropertyRow
-            icon={<CalendarBlankIcon size={14} />}
-            label="Created"
-          >
-            {formatDate(recipe.createdAt)}
-          </RecipePropertyRow>
-          {recipe.copiedFrom && (
-            <RecipePropertyRow icon={<UsersIcon size={14} />} label="From">
-              <Link
-                className={styles.sourceLink}
-                href={`/community/${recipe.copiedFrom.id}`}
-              >
-                {recipe.copiedFrom.name ?? "Community"}
-              </Link>
-            </RecipePropertyRow>
-          )}
-          {sourceHost && (
-            <RecipePropertyRow icon={<LinkIcon size={14} />} label="Source">
-              <a
-                className={styles.sourceLink}
-                href={recipe.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {sourceHost}
-              </a>
-            </RecipePropertyRow>
-          )}
-          {hasStats && (
-            <RecipePropertyRow icon={<ChartBarIcon size={14} />} label="Stats">
-              <RecipeStats
-                viewCount={recipe.viewCount}
-                savedCount={recipe.savedCount}
-              />
-            </RecipePropertyRow>
-          )}
+          <p className={styles.about}>
+            {recipe.copiedFrom && (
+              <span>
+                From{" "}
+                <Link
+                  className={styles.sourceLink}
+                  href={`/community/${recipe.copiedFrom.id}`}
+                >
+                  {recipe.copiedFrom.name ?? "Community"}
+                </Link>
+              </span>
+            )}
+            {sourceHost && (
+              <span>
+                From{" "}
+                <a
+                  className={styles.sourceLink}
+                  href={recipe.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {sourceHost}
+                </a>
+              </span>
+            )}
+            <span>{formatDate(recipe.createdAt)}</span>
+          </p>
+          <RecipeTags
+            tags={tags}
+            onTagsChange={
+              canFile
+                ? (next) => {
+                    setTags(next);
+                    onTagsChange(next);
+                  }
+                : undefined
+            }
+          />
           {(onCook ?? onPlan) && (
             <div className={styles.actions}>
               {onCook && (
                 <Button
-                  variant="secondary"
+                  variant="primary"
+                  size="lg"
                   className={styles.action}
                   startIcon={<CookingPotIcon size={18} />}
                   onClick={onCook}
@@ -236,6 +215,7 @@ export const RecipeHeader = ({
               )}
               {onPlan && (
                 <Button
+                  size="lg"
                   variant="secondary"
                   className={styles.action}
                   startIcon={<CalendarPlusIcon size={18} />}

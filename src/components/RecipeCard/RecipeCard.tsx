@@ -115,9 +115,7 @@ export const RecipeCard = ({
         )}
         {isNew && <span className={styles.newBadge}>NEW</span>}
       </div>
-      <div
-        className={clsx(styles.body, (!shared || onAdd) && styles.hasAction)}
-      >
+      <div className={styles.body}>
         <BodyText
           as="h3"
           className={clsx(styles.title, !recipe.title && styles.untitled)}
@@ -161,7 +159,7 @@ export const RecipeCard = ({
             aria-label="In your recipes"
             title="In your recipes"
           >
-            <CheckIcon size={18} />
+            <CheckIcon size={18} weight="bold" />
           </span>
         ) : (
           <button
@@ -171,7 +169,7 @@ export const RecipeCard = ({
             title="Add to your recipes"
             onClick={() => onAdd(recipe)}
           >
-            <PlusIcon size={18} />
+            <PlusIcon size={18} weight="bold" />
           </button>
         )}
       </div>

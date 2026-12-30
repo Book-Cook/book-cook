@@ -69,11 +69,6 @@
   padding: 10px 2px 0;
 }
 
-/* Kept clear even before the button is there, so titles never rewrap. */
-.hasAction {
-  padding-right: 30px;
-}
-
 .withAction {
   position: relative;
   display: flex;
@@ -81,40 +76,69 @@
   min-width: 0;
 }
 
-/* Level with the title. A margin's percentage is of the card's width, so this
-   starts it at the bottom of the 4:3 photo. */
+/* On the corner of the photo. A margin's percentage is of the card's width, so
+   this ends it just above the bottom of the 4:3 photo. */
 .action {
   position: absolute;
   top: 0;
-  right: -11px;
+  right: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-top: calc(75% - 2px);
+  width: 36px;
+  height: 36px;
+  margin-top: calc(75% - 44px);
+  padding: 0;
   border: none;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--ui-TextLabel);
+  border-radius: 50%;
+  background: var(--ui-Canvas);
+  box-shadow: var(--shadow-md);
+  color: var(--ui-TextPrimary);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A thumb-sized target around it. */
+.action::after {
+  position: absolute;
+  inset: -6px;
+  content: "";
+}
+
+.action:active {
+  transform: scale(0.92);
+}
+
 .done {
-  color: var(--ui-TextPrimary);
+  background: var(--brand-Primary);
+  color: var(--brand-OnPrimary);
   pointer-events: none;
+  animation: added 260ms var(--ease-out);
+}
+
+@keyframes added {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done {
+    animation: none;
+  }
 }
 
 .action:focus-visible {
   outline: 2px solid var(--focus-Ring);
-  outline-offset: -6px;
+  outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .action {
     opacity: 0;
-    transition: opacity var(--motion-fast);
+    transition:
+      opacity var(--motion-fast),
+      transform var(--motion-fast);
   }
 
   .action.done,
@@ -125,7 +149,15 @@
   }
 
   .action:hover {
-    color: var(--ui-TextPrimary);
+    background: var(--ui-ControlHover);
+  }
+}
+
+/* No hover to show it on, and one on every photo is noise: a recipe's own page
+   has its tags. */
+@media (hover: none) {
+  .action:not(.done, .alwaysShown) {
+    display: none;
   }
 }
 

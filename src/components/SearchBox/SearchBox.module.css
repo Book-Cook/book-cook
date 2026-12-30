@@ -100,6 +100,44 @@
     color var(--motion-fast);
 }
 
+.large .input {
+  height: 48px;
+  padding: 0 44px;
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+  background: var(--ui-ControlHover);
+  box-shadow: none;
+  font-size: var(--type-size-md);
+}
+
+.large .input:hover:not(:disabled):not(:focus) {
+  border-color: transparent;
+  background: var(--ui-ControlPressed);
+}
+
+.large .input:focus {
+  border-color: var(--brand-Primary);
+  background: var(--ui-Canvas);
+}
+
+.large .contentBefore {
+  left: 16px;
+}
+
+.large .contentBefore svg {
+  width: 18px;
+  height: 18px;
+}
+
+.large .clearButton {
+  right: 14px;
+}
+
+.large .clearButton svg {
+  width: 16px;
+  height: 16px;
+}
+
 .clearButton:hover {
   background: var(--ui-ControlHover);
   color: var(--ui-TextSecondary);

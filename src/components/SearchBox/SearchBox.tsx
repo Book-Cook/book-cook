@@ -9,6 +9,7 @@ export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
   (
     {
       allowClear = true,
+      large = false,
       className,
       onChange,
       value,
@@ -52,7 +53,7 @@ export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
     );
 
     return (
-      <div className={styles.root}>
+      <div className={cx(styles.root, large && styles.large)}>
         {contentBefore ? (
           <span className={styles.contentBefore}>{contentBefore}</span>
         ) : null}

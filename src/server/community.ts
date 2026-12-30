@@ -8,7 +8,6 @@ import {
   type RecipeDocument,
   recipesIn,
   shelveOlder,
-  type TagRecord,
   tagsIn,
   wordsIn,
 } from "./shelves";
@@ -16,12 +15,7 @@ import { raiseTrend, starsBy } from "./signals";
 import { WORTH } from "./trend";
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
 import { searchedWords } from "../recipeReader";
-import {
-  type CommunityTag,
-  groupOf,
-  isCommunityTag,
-  mainTags,
-} from "../utils/communityTags";
+import { groupOf, isTagName, mainTags } from "../utils/communityTags";
 import { withDishEmoji } from "../utils/recipeEmoji";
 
 import { randomUUID } from "node:crypto";
@@ -34,7 +28,7 @@ export type SharedRecipe = Pick<
   "title" | "emoji" | "imageURL" | "createdAt"
 > & {
   _id: string;
-  tags: CommunityTag[];
+  tags: string[];
   creatorName?: string;
   cook?: Cook;
   stars?: { average: number; count: number };
@@ -67,10 +61,23 @@ const namesOf = async (
   );
 };
 
+/** Which of these recipes' tags everyone may see. */
+const openTagsOf = async (
+  db: Db,
+  recipes: RecipeDocument[],
+): Promise<Set<string>> => {
+  const tags = [...new Set(recipes.flatMap(({ shelf }) => shelf?.tags ?? []))];
+  const open = await tagsIn(db)
+    .find({ _id: { $in: tags }, isOpen: true }, { projection: { _id: 1 } })
+    .toArray();
+  return new Set(open.map(({ _id }) => _id));
+};
+
 /** Only what a stranger may see: none of the cook's own tags. */
 const asShared = (
   recipe: RecipeDocument,
   names: Map<string, string>,
+  openTags: Set<string>,
 ): SharedRecipe => {
   const { _id, title, emoji, imageURL, createdAt, publishedAt, stars } =
     withDishEmoji(recipe);
@@ -82,7 +89,7 @@ const asShared = (
     emoji,
     imageURL,
     createdAt: publishedAt ?? createdAt,
-    tags: (recipe.shelf?.tags ?? []).filter(isCommunityTag),
+    tags: (recipe.shelf?.tags ?? []).filter((tag) => openTags.has(tag)),
     ...(name && { creatorName: name, cook: { id: recipe.owner, name } }),
     ...(stars &&
       stars.count > 0 && {
@@ -207,11 +214,12 @@ const shownTo = async (
   viewer: string,
   recipes: RecipeDocument[],
 ): Promise<SharedRecipe[]> => {
-  const [names, copies] = await Promise.all([
+  const [names, openTags, copies] = await Promise.all([
     namesOf(
       db,
       recipes.map(({ owner }) => owner),
     ),
+    openTagsOf(db, recipes),
     recipesIn(db)
       .find(
         {
@@ -228,7 +236,7 @@ const shownTo = async (
   return recipes.map((recipe) => {
     const id = recipe._id.toString();
     return {
-      ...asShared(recipe, names),
+      ...asShared(recipe, names, openTags),
       inLibrary: recipe.owner === viewer ? id : copyIds.get(id),
     };
   });
@@ -270,7 +278,7 @@ const searchPage = async (
   db: Db,
   visible: Filter<RecipeDocument>,
   search: string,
-  tags: CommunityTag[],
+  tags: string[],
   after: Cursor | undefined,
   limit: number,
 ): Promise<Page & { firstCount: number }> => {
@@ -359,7 +367,7 @@ export const listCommunity = async (
   }: {
     search: string;
     /** Recipes must have all of them. */
-    tags: CommunityTag[];
+    tags: string[];
     sort: CommunitySort;
     from?: CommunitySource;
     cook?: string;
@@ -390,7 +398,10 @@ export const listCommunity = async (
     }
     const sizes = new Map(
       tags.length > 1
-        ? (await tagsInUse(db)).map(({ _id, recipes }) => [_id, recipes])
+        ? await tagsIn(db)
+            .find({ _id: { $in: tags } })
+            .map(({ _id, recipes }): [string, number] => [_id, recipes])
+            .toArray()
         : [],
     );
     const rarestFirst = tags.toSorted(
@@ -422,38 +433,80 @@ export const listCommunity = async (
   };
 };
 
-const TAGS_FRESH_MS = 60 * 1000;
-let tagsRead: { at: number; tags: Promise<TagRecord[]> } | undefined;
+/** Of these tags, those with a recipe in them now. */
+const usedOf = async (db: Db, tags: string[]): Promise<string[]> => {
+  const used = await Promise.all(
+    tags.map((tag) =>
+      recipesIn(db).findOne(
+        { "shelf.at": { $exists: true }, "shelf.tags": tag },
+        { projection: { _id: 1 } },
+      ),
+    ),
+  );
+  return tags.filter((_tag, index) => used[index]);
+};
 
-/** Tags with something in them, the most looked at first; a minute old at most. */
-const tagsInUse = (db: Db): Promise<TagRecord[]> => {
+const TAGS_FRESH_MS = 60 * 1000;
+/** Enough to choose the trending ones from, however many there are. */
+const TAGS_READ = 80;
+let tagsRead: { at: number; tags: Promise<string[]> } | undefined;
+
+/** The most looked at tags; a minute old at most. */
+const topTags = (db: Db): Promise<string[]> => {
   if (!tagsRead || Date.now() - tagsRead.at > TAGS_FRESH_MS) {
-    const read = async (): Promise<TagRecord[]> => {
-      const tags = await tagsIn(db).find().sort({ trend: -1 }).toArray();
-      const inUse = await Promise.all(
-        tags.map(({ _id }) =>
-          recipesIn(db).findOne(
-            { "shelf.at": { $exists: true }, "shelf.tags": _id },
-            { projection: { _id: 1 } },
-          ),
-        ),
-      );
-      return tags.filter(
-        ({ _id }, index) => inUse[index] && isCommunityTag(_id),
-      );
-    };
-    const tags = read();
+    const tags = tagsIn(db)
+      .find({ isOpen: true }, { projection: { _id: 1 } })
+      .sort({ trend: -1 })
+      .limit(TAGS_READ)
+      .map(({ _id }) => _id)
+      .toArray()
+      .then((read) => usedOf(db, read));
     tagsRead = { at: Date.now(), tags };
     tags.catch(() => (tagsRead = undefined));
   }
   return tagsRead.tags;
 };
 
+const TAGS_FOUND = 8;
+/** Read before the plainest are chosen. */
+const MATCHES_READ = 60;
+
+/**
+ * Tags with a word that starts with what is typed: "lasagne" before "garlic
+ * lasagne", then the liveliest.
+ */
+export const findTags = async (db: Db, typed: string): Promise<string[]> => {
+  const start = typed
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim();
+  if (!start || !isTagName(start)) {
+    return [];
+  }
+  const found = await tagsIn(db)
+    // Letters, digits, spaces, ' and - only, so safe in a pattern.
+    .find(
+      { isOpen: true, _id: new RegExp(`(?:^| )${start}`) },
+      { projection: { _id: 1 }, maxTimeMS: MAX_LIST_MS },
+    )
+    .sort({ trend: -1 })
+    .limit(MATCHES_READ)
+    .map(({ _id }) => _id)
+    .toArray();
+  const extra = (tag: string): number =>
+    tag.split(" ").length + (tag.startsWith(start) ? 0 : 1);
+  return usedOf(
+    db,
+    found.sort((a, b) => extra(a) - extra(b)).slice(0, TAGS_FOUND),
+  );
+};
+
 const TRENDING_TAGS = 12;
 /** So that they are not all cuisines. */
 const TRENDING_PER_GROUP = 3;
 
-const trendingOf = (tags: CommunityTag[]): CommunityTag[] => {
+const trendingOf = (tags: string[]): string[] => {
   const counts = new Map<string, number>();
   return tags
     .filter((tag) => {
@@ -478,17 +531,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A row on the front page. */
 export type ShelfName =
-  "following" | "trending" | "picks" | "top" | "new" | CommunityTag;
+  "following" | "trending" | "picks" | "top" | "new" | (string & {});
 
 /** The front page: one recipe large, then short rows, none of it repeated. */
 export const readFrontPage = async (db: Db, viewer: string) => {
   await shelveOlder(db);
-  const [visible, inUse, followed] = await Promise.all([
+  const [visible, tags, followed] = await Promise.all([
     visibleTo(db, viewer),
-    tagsInUse(db),
+    topTags(db),
     followedBy(db, viewer),
   ]);
-  const tags = inUse.map(({ _id }) => _id);
   const trendingTags = trendingOf(tags);
   // One of each kind of row, such as a cuisine, a dish and an ingredient.
   const shelfTags = SHELF_GROUPS.flatMap(
@@ -559,7 +611,6 @@ export const readFrontPage = async (db: Db, viewer: string) => {
       recipes: shown.slice(start, (start += recipes.length)),
     })),
     trendingTags,
-    tags,
     cooks: cooks.flatMap((id): Cook[] => {
       const name = names.get(id);
       return name ? [{ id, name }] : [];
@@ -585,8 +636,9 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   if (!recipe) {
     return null;
   }
-  const [names, copy, myStars, follow] = await Promise.all([
+  const [names, openTags, copy, myStars, follow] = await Promise.all([
     namesOf(db, [recipe.owner]),
+    openTagsOf(db, [recipe]),
     viewer ? copyOf(db, viewer, id) : null,
     viewer ? starsBy(db, recipe._id, viewer) : undefined,
     viewer
@@ -595,7 +647,7 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   ]);
   const isOwn = viewer !== undefined && recipe.owner === viewer;
   return {
-    ...asShared(recipe, names),
+    ...asShared(recipe, names, openTags),
     data: recipe.data ?? "",
     /** The viewer's own recipe, or the copy they added. */
     inLibrary: isOwn ? id : copy?._id.toString(),
@@ -656,8 +708,11 @@ export const addShared = async (
   if (existing) {
     return { recipeId: existing._id.toString(), tags: existing.tags };
   }
-  const names = await namesOf(db, [recipe.owner]);
-  const shared = asShared(recipe, names);
+  const [names, openTags] = await Promise.all([
+    namesOf(db, [recipe.owner]),
+    openTagsOf(db, [recipe]),
+  ]);
+  const shared = asShared(recipe, names, openTags);
   const { creatorName } = shared;
   // So it can be found in the library without being filed by hand.
   const tags = mainTags(shared.tags);

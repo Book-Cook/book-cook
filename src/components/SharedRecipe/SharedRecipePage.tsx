@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   CaretLeftIcon,
+  CaretRightIcon,
   CheckIcon,
   DotsThreeIcon,
   PlusIcon,
@@ -9,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Head from "next/head";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { signIn, useSession } from "next-auth/react";
@@ -16,6 +18,7 @@ import { signIn, useSession } from "next-auth/react";
 import {
   COMMUNITY_KEY,
   communityMoreQueryOptions,
+  listedRecipe,
   postShared,
   type SharedRecipe,
   sharedRecipeQueryOptions,
@@ -24,12 +27,14 @@ import {
 } from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import { collectionTitle } from "src/utils/collections";
-import { type CommunityTag, groupOf } from "src/utils/communityTags";
-import { countOf } from "src/utils/countOf";
+import { groupOf } from "src/utils/communityTags";
+import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
+import { isOwnImage } from "src/utils/isOwnImage";
 import { toast } from "src/utils/toast";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
 import styles from "./SharedRecipePage.module.css";
+import { Avatar } from "../Avatar";
 import { BookCookMark } from "../BookCookMark";
 import { Button } from "../Button";
 import { communityUrl } from "../Community/communityUrl";
@@ -38,10 +43,6 @@ import { RecipeShelf } from "../Community/RecipeShelf";
 import { StarRating } from "../Community/StarRating";
 import { ErrorScreen, LoadingScreen } from "../FallbackScreens";
 import bar from "../RecipePage/RecipeTopBar.module.css";
-import cover from "../RecipeView/RecipeHeader/RecipeCoverUpload/RecipeCoverUpload.module.css";
-import emojiStyles from "../RecipeView/RecipeHeader/RecipeEmoji/RecipeEmoji.module.css";
-import header from "../RecipeView/RecipeHeader/RecipeHeader.module.css";
-import view from "../RecipeView/RecipeView.module.css";
 import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
 
@@ -86,7 +87,7 @@ const FileButton = ({ recipeId }: { recipeId: string }) => {
       <Button
         variant="secondary"
         size="lg"
-        className={styles.add}
+        className={styles.file}
         startIcon={<TagIcon size={18} />}
         onClick={() => {
           request();
@@ -110,71 +111,100 @@ const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
     mutationFn: () => add(recipe._id),
   });
 
-  if (recipe.inLibrary) {
+  // Said at once: the copy is only waited for to open it.
+  if (recipe.inLibrary || isPending) {
     return (
-      <div className={styles.added}>
+      <div className={styles.actions}>
         <Button
           variant="secondary"
           size="lg"
           className={styles.add}
-          startIcon={<CheckIcon size={18} />}
-          onClick={() => void router.push(`/recipes/${recipe.inLibrary}`)}
+          startIcon={
+            <CheckIcon size={18} weight="bold" className={styles.check} />
+          }
+          endIcon={<CaretRightIcon size={14} />}
+          onClick={() =>
+            recipe.inLibrary && void router.push(`/recipes/${recipe.inLibrary}`)
+          }
         >
-          {recipe.inLibrary === recipe._id
-            ? "Open your recipe"
-            : "Open in your recipes"}
+          {recipe.isOwn ? "Your recipe" : "In your recipes"}
         </Button>
-        <FileButton recipeId={recipe.inLibrary} />
+        {recipe.inLibrary && <FileButton recipeId={recipe.inLibrary} />}
       </div>
     );
   }
   return (
-    <Button
-      variant="primary"
-      size="lg"
-      className={styles.add}
-      startIcon={<PlusIcon size={18} />}
-      disabled={isPending}
-      onClick={() => {
-        if (status === "authenticated") {
-          mutate();
-        } else {
-          void signIn("google", { callbackUrl: `/community/${recipe._id}` });
-        }
-      }}
-    >
-      Add to your recipes
-    </Button>
+    <div className={styles.actions}>
+      <Button
+        variant="primary"
+        size="lg"
+        className={styles.add}
+        startIcon={<PlusIcon size={18} weight="bold" />}
+        onClick={() => {
+          if (status === "authenticated") {
+            mutate();
+          } else {
+            void signIn("google", { callbackUrl: `/community/${recipe._id}` });
+          }
+        }}
+      >
+        Add to your recipes
+      </Button>
+    </div>
   );
 };
 
-/** What others made of it. */
-const Counts = ({
+/** What others made of it, on one line. */
+const Facts = ({
   recipe: { stars, views, adds },
+  isLoading,
 }: {
   recipe: SharedRecipe;
-}) =>
-  stars || views > 0 || adds > 0 ? (
-    <p className={styles.counts}>
-      {stars && (
-        <span className={styles.stars}>
-          <StarIcon size={14} weight="fill" aria-label="Rated" />
-          {stars.average.toFixed(1)} ({stars.count.toLocaleString("en")})
-        </span>
-      )}
-      {views > 0 && <span>{countOf(views, "view")}</span>}
-      {adds > 0 && <span>{adds.toLocaleString("en")} added</span>}
+  isLoading: boolean;
+}) => {
+  const facts = [
+    stars && (
+      <span className={styles.stars}>
+        <StarIcon size={14} weight="fill" aria-label="Rated" />
+        {stars.average.toFixed(1)}
+        <span className={styles.quiet}>({shortCount(stars.count)})</span>
+      </span>
+    ),
+    adds > 0 && `${shortCount(adds)} added`,
+    views > 0 && `${shortCount(views)} ${views === 1 ? "view" : "views"}`,
+  ].filter(Boolean);
+  if (facts.length === 0 && !isLoading) {
+    facts.push("New");
+  }
+  return (
+    <p className={styles.facts}>
+      {facts.map((fact, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span aria-hidden="true">·</span>}
+          <span>{fact}</span>
+        </Fragment>
+      ))}
     </p>
-  ) : null;
+  );
+};
+
+/** Lines where the recipe's text will be. */
+const TextSkeleton = () => (
+  <div className={styles.skeleton} aria-label="Loading" role="status">
+    {[40, 85, 70, 90, 60, 40, 95, 80].map((width, index) => (
+      <span key={index} style={{ width: `${width}%` }} />
+    ))}
+  </div>
+);
 
 /** The tag that says most about what else the reader would like. */
 const LIKENESS = ["Dishes", "Cuisines", "Ingredients", "Meals"];
-const mainTag = (tags: CommunityTag[]): CommunityTag | undefined =>
+const mainTag = (tags: string[]): string | undefined =>
   LIKENESS.flatMap((group) => tags.filter((tag) => groupOf(tag) === group)).at(
     0,
   );
 
-const MoreLikeThis = ({ id, tag }: { id: string; tag: CommunityTag }) => {
+const MoreLikeThis = ({ id, tag }: { id: string; tag: string }) => {
   const { data } = useQuery(communityMoreQueryOptions(tag));
   const add = useAddShared();
   const others = data?.recipes.filter(({ _id }) => _id !== id) ?? [];
@@ -203,12 +233,17 @@ export const SharedRecipePage = () => {
     data: recipe,
     error,
     isPending,
-  } = useQuery({ ...sharedRecipeQueryOptions(id), enabled: id !== "" });
+    isPlaceholderData,
+  } = useQuery({
+    ...sharedRecipeQueryOptions(id),
+    enabled: id !== "",
+    placeholderData: () => listedRecipe(queryClient, id),
+  });
 
   const isSignedOut = status === "unauthenticated";
   const isSignedIn = status === "authenticated";
   const rate = useRateShared();
-  const isViewed = isSignedIn && recipe?.isOwn === false;
+  const isViewed = isSignedIn && !isPlaceholderData && recipe?.isOwn === false;
   useEffect(() => {
     if (isViewed) {
       postShared(id, { action: "view" }).catch(() => undefined);
@@ -253,103 +288,109 @@ export const SharedRecipePage = () => {
         <ErrorScreen />
       );
     }
-    const { cook } = recipe;
+    const { cook, creatorName, imageURL } = recipe;
     const likeness = mainTag(recipe.tags);
-    const hasPhoto = recipe.imageURL && recipe.imageURL !== brokenImage;
+    const canTell = isSignedIn && !isPlaceholderData && !recipe.isOwn;
+    const byline = (
+      <>
+        <Avatar name={creatorName ?? "Cook"} size="sm" />
+        <span className={styles.name}>{cook?.name ?? creatorName}</span>
+      </>
+    );
     return (
-      <article className={view.container}>
+      <article className={styles.page}>
         <Head>
           <title>{`${recipe.title} · Book Cook`}</title>
         </Head>
-        <header className={header.header}>
-          {hasPhoto && (
-            <div className={`${cover.root} ${cover.hasCover}`}>
-              <img
-                src={recipe.imageURL}
+        <div className={styles.columns}>
+          <div className={styles.photo}>
+            {imageURL && imageURL !== brokenImage ? (
+              <Image
+                src={imageURL}
                 alt=""
-                className={cover.cover}
+                fill
+                priority
+                sizes="(max-width: 860px) 100vw, 520px"
+                className={styles.image}
+                unoptimized={!isOwnImage(imageURL)}
                 referrerPolicy="no-referrer"
-                onError={() => setBrokenImage(recipe.imageURL)}
+                onError={() => setBrokenImage(imageURL)}
               />
-            </div>
-          )}
-          <div className={header.main}>
-            {!hasPhoto && (
-              <div className={emojiStyles.emoji} aria-hidden="true">
+            ) : (
+              <span className={styles.emoji} aria-hidden="true">
                 {recipe.emoji || "🍲"}
+              </span>
+            )}
+          </div>
+          <div className={styles.about}>
+            <h1 className={styles.title}>{recipe.title}</h1>
+            <Facts recipe={recipe} isLoading={isPlaceholderData} />
+            {creatorName && (
+              <div className={styles.creator}>
+                {cook && isSignedIn ? (
+                  <Link href={`/cooks/${cook.id}`} className={styles.cook}>
+                    {byline}
+                  </Link>
+                ) : (
+                  <span className={styles.cook}>{byline}</span>
+                )}
+                {cook && canTell && (
+                  <FollowButton
+                    isQuiet
+                    cook={cook.id}
+                    isFollowing={recipe.isFollowing}
+                  />
+                )}
               </div>
             )}
-            <h1 className={`${header.title} ${styles.title}`}>
-              {recipe.title}
-            </h1>
-            <div className={styles.about}>
-              {recipe.creatorName && (
-                <div className={styles.creator}>
-                  <span>
-                    By{" "}
-                    {cook && isSignedIn ? (
-                      <Link href={`/cooks/${cook.id}`} className={styles.cook}>
-                        {cook.name}
-                      </Link>
-                    ) : (
-                      recipe.creatorName
-                    )}
-                  </span>
-                  {cook && isSignedIn && !recipe.isOwn && (
-                    <FollowButton
-                      isQuiet
-                      cook={cook.id}
-                      isFollowing={recipe.isFollowing}
-                    />
-                  )}
-                </div>
+            <AddButton recipe={recipe} />
+            <div className={styles.text}>
+              {isPlaceholderData ? (
+                <TextSkeleton />
+              ) : (
+                <MarkdownPreview text={recipe.data} />
               )}
-              <Counts recipe={recipe} />
-              {isSignedIn && recipe.tags.length > 0 && (
-                <div className={styles.tags}>
-                  {recipe.tags.map((tag) => (
-                    <Link
-                      key={tag}
-                      href={communityUrl({ tags: [tag] })}
-                      className={tagStyles.tag}
-                    >
-                      {collectionTitle(tag)}
-                    </Link>
-                  ))}
-                </div>
-              )}
-              <AddButton recipe={recipe} />
             </div>
-          </div>
-        </header>
-        <div className={view.content}>
-          <MarkdownPreview text={recipe.data} />
-          {isSignedIn && (
-            <div className={styles.after}>
-              {!recipe.isOwn && (
+            {isSignedIn && recipe.tags.length > 0 && (
+              <div className={styles.tags}>
+                {recipe.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={communityUrl({ tags: [tag] })}
+                    className={tagStyles.tag}
+                  >
+                    {collectionTitle(tag)}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {canTell && (
+              <div className={styles.rating}>
                 <StarRating
                   value={recipe.myStars}
                   onChange={(stars) => void rate(id, stars)}
                 />
-              )}
-              {likeness && <MoreLikeThis id={id} tag={likeness} />}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
+        {isSignedIn && likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );
   };
 
   return (
-    <div className={isSignedOut ? styles.standalone : undefined}>
-      <div className={bar.bar}>
+    <div data-immersive className={isSignedOut ? styles.standalone : undefined}>
+      <div className={`${bar.bar} ${styles.bar}`}>
         <Link href={isSignedOut ? "/" : "/community"} className={styles.back}>
           {isSignedOut ? (
             <BookCookMark size={22} />
           ) : (
             <CaretLeftIcon size={16} />
           )}
-          {isSignedOut ? "Book Cook" : "Community"}
+          <span className={isSignedOut ? undefined : styles.backLabel}>
+            {isSignedOut ? "Book Cook" : "Community"}
+          </span>
         </Link>
         {recipe && isSignedIn && (!recipe.isOwn || recipe.canFeature) && (
           <div className={bar.actions}>

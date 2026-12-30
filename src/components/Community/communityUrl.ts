@@ -1,6 +1,5 @@
 import type { CommunityQuery, Shelf } from "src/clientToServer/fetch/community";
 import { collectionTitle } from "src/utils/collections";
-import { isCommunityTag } from "src/utils/communityTags";
 
 /** The address of a list in Community; of its front page, given nothing. */
 export const communityUrl = ({
@@ -26,11 +25,14 @@ const TITLES = {
   new: "New",
 };
 
+const isRow = (name: string): name is keyof typeof TITLES =>
+  Object.hasOwn(TITLES, name);
+
 export const shelfTitle = (name: Shelf["name"]): string =>
-  name in TITLES ? TITLES[name as keyof typeof TITLES] : collectionTitle(name);
+  isRow(name) ? TITLES[name] : collectionTitle(name);
 
 export const shelfUrl = (name: Shelf["name"]) => {
-  if (isCommunityTag(name)) {
+  if (!isRow(name)) {
     return communityUrl({ tags: [name] });
   }
   return name === "following" || name === "picks"
