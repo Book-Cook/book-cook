@@ -379,10 +379,6 @@ export const listCommunity = async (
 };
 
 const SHELF_LENGTH = 12;
-/** Fewer look unfinished in a row. */
-const SHELF_MIN = 4;
-/** With no more than this many recipes, they are all shown together. */
-const FEW_RECIPES = 24;
 /** Enough to fill a shelf after leaving out what is on those above. */
 const SHELF_CANDIDATES = 36;
 
@@ -400,18 +396,6 @@ export const readFrontPage = async (db: Db, viewer: string) => {
     ),
   ]);
   const categories = CATEGORIES.filter((_, index) => byCategory[index].length);
-  if (popular.length <= FEW_RECIPES) {
-    return {
-      shelves: [
-        {
-          name: "Popular" as const,
-          recipes: await shownTo(db, viewer, popular),
-        },
-      ],
-      categories,
-    };
-  }
-
   const placed = new Set<string>();
   const shelves = [
     { name: "Popular" as ShelfName, found: popular },
@@ -424,7 +408,7 @@ export const readFrontPage = async (db: Db, viewer: string) => {
     const recipes = found
       .filter(({ _id }) => !placed.has(_id.toString()))
       .slice(0, SHELF_LENGTH);
-    if (recipes.length < SHELF_MIN) {
+    if (recipes.length === 0) {
       return [];
     }
     recipes.forEach(({ _id }) => placed.add(_id.toString()));

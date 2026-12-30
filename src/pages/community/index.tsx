@@ -116,10 +116,8 @@ export default function Community() {
       placeholderData: keepPreviousData,
     });
   const shelves = front.data?.shelves;
-  // A handful of recipes needs no sorting into rows.
-  const isSmall = isFront && shelves?.length === 1;
   const recipes = isFront
-    ? (shelves?.[0]?.recipes ?? [])
+    ? []
     : (data?.pages.flatMap((page) => page.recipes) ?? []);
 
   const addShared = useAddShared();
@@ -284,7 +282,7 @@ export default function Community() {
           })}
         </nav>
       )}
-      {isFront && !isSmall && !front.error ? (
+      {isFront && !front.error && shelves?.length !== 0 ? (
         <div className={styles.shelves}>
           {shelves
             ? shelves.map((shelf) => (
