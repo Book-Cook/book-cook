@@ -1,0 +1,82 @@
+/* On a wide screen the panel keeps its size while results come and go. */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 344px;
+}
+
+.heading {
+  margin: 0 0 var(--space-1);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--ui-TextPrimary);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ui-ControlHover);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-size: var(--type-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator {
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+}
+
+.more {
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ui-TextLabel);
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--ui-TextPrimary);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+}
+
+.empty {
+  margin: var(--space-2) 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+}

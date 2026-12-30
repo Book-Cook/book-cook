@@ -6,7 +6,6 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { AppShell } from "./AppShell";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { RecipeSortProvider } from "../context/RecipeSortProvider";
-import { SearchBoxProvider } from "../context/SearchBoxProvider";
 import { useAppUpdates } from "../hooks/useAppUpdates";
 import { useIdleImport, whenIdle } from "../hooks/useIdleImport";
 import { clearSignedInState, setSignedInHint } from "../utils/appCache";
@@ -73,14 +72,12 @@ export const AppContainer: React.FC<{ children?: React.ReactNode }> = ({
     <SessionProvider refetchInterval={0} refetchOnWindowFocus={false}>
       <SessionSync />
       <WarmUp />
-      <SearchBoxProvider>
-        <RecipeSortProvider>
-          <IdleToast />
-          <AppShell>
-            <ErrorBoundary resetKey={asPath}>{children}</ErrorBoundary>
-          </AppShell>
-        </RecipeSortProvider>
-      </SearchBoxProvider>
+      <RecipeSortProvider>
+        <IdleToast />
+        <AppShell>
+          <ErrorBoundary resetKey={asPath}>{children}</ErrorBoundary>
+        </AppShell>
+      </RecipeSortProvider>
     </SessionProvider>
   );
 };

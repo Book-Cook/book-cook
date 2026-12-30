@@ -9,6 +9,7 @@ import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
 import { BodyText, MetaLabel } from "../Typography";
 
+import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { formatDate } from "../../utils/formatDate";
 import { isOwnImage } from "../../utils/isOwnImage";
@@ -32,6 +33,7 @@ export const RecipeCard = ({
   showMeta = true,
   isLoading = false,
   priority = false,
+  shared = false,
 }: RecipeCardProps) => {
   const router = useRouter();
   // Read from context directly so the card still renders without a provider
@@ -57,7 +59,6 @@ export const RecipeCard = ({
   }
 
   const creatorName = recipe.creatorName;
-  const savedCount = recipe.savedCount ?? 0;
   const allTags = recipe.tags ?? [];
   const visibleTags = allTags.slice(0, MAX_VISIBLE_TAGS);
   const hiddenTagCount = allTags.length - visibleTags.length;
@@ -66,7 +67,9 @@ export const RecipeCard = ({
     Boolean(recipe.createdAt) &&
     Date.now() - new Date(recipe.createdAt).getTime() < NEW_RECIPE_THRESHOLD_MS;
 
-  const href = recipe._id ? `/recipes/${recipe._id}` : undefined;
+  const href = recipe._id
+    ? `/${shared ? "community" : "recipes"}/${recipe._id}`
+    : undefined;
 
   const handleClick = () => {
     onClick?.(recipe);
@@ -80,6 +83,10 @@ export const RecipeCard = ({
   const handlePrefetch = () => {
     if (href) {
       router.prefetch?.(href)?.catch(() => {});
+      if (shared) {
+        void queryClient?.prefetchQuery(sharedRecipeQueryOptions(recipe._id));
+        return;
+      }
       void queryClient?.prefetchQuery({
         ...recipeQueryOptions(queryClient, recipe._id),
         staleTime: 60 * 1000,
@@ -99,7 +106,7 @@ export const RecipeCard = ({
             src={recipe.imageURL}
             alt={recipe.title}
             fill
-            sizes="(max-width: 720px) 100vw, 240px"
+            sizes="(max-width: 720px) 50vw, 240px"
             className={styles.mediaImage}
             priority={priority}
             unoptimized={!isOwnImage(recipe.imageURL)}
@@ -122,7 +129,7 @@ export const RecipeCard = ({
         </BodyText>
         {showMeta && creatorName ? (
           <MetaLabel as="span" className={styles.creator}>
-            By {creatorName} • {savedCount} saves
+            By {creatorName}
           </MetaLabel>
         ) : (
           showMeta && (
@@ -133,7 +140,7 @@ export const RecipeCard = ({
             </div>
           )
         )}
-        {showMeta && (
+        {showMeta && !shared && (
           <div className={styles.tags}>
             {visibleTags.map((tag) => (
               <span key={tag} className={styles.tag}>

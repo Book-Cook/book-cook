@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import { ListIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
 import styles from "./AppShell.module.css";
+import { TabBar } from "./TabBar";
+import { Avatar } from "../Avatar";
 import { BookCookMark } from "../BookCookMark";
-import { PantryDue } from "../Pantry/PantryDue";
 import { AppSidebar } from "../Sidebar";
+import { loadProfileMenu } from "../Sidebar/AppSidebar";
+import { LazyMenuRow } from "../Sidebar/LazyMenuRow";
+import { loadNewRecipeMenu } from "../Sidebar/SidebarContent";
+import { SidebarIcon } from "../Sidebar/SidebarIcon";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -15,6 +19,9 @@ import { findUrl, isSingleUrl } from "../../utils/recipeImportLinks";
 
 const loadImportDialog = () =>
   import("../ImportRecipeDialog").then((m) => m.ImportRecipeDialog);
+
+const loadSearchSheet = () =>
+  import("../SearchSheet/SearchSheet").then((m) => m.SearchSheet);
 
 /** The share sheet target: the shared link is imported over the recipe list. */
 export const IMPORT_PATH = "/import";
@@ -27,7 +34,8 @@ export const AppShell = ({ children }: AppShellProps) => {
   const { data: session, status } = useSession();
   const router = useRouter();
   const isMobile = useMediaQuery("(max-width: 640px)");
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [SearchSheet, loadSearchNow] = useIdleImport(loadSearchSheet);
+  const [searchOpen, setSearchOpen] = useState(false);
   // `key` remounts the dialog so each import starts fresh.
   const [importDialog, setImportDialog] = useState<{
     key: number;
@@ -37,35 +45,23 @@ export const AppShell = ({ children }: AppShellProps) => {
     useIdleImport(loadImportDialog);
 
   const openImport = (url?: string): void => {
-    setDrawerOpen(false);
     loadImportDialogNow();
     setImportDialog({ key: Date.now(), url });
   };
 
   // Opens an unsaved draft; the recipe is only created on its first Save.
   const handleNewRecipe = (): void => {
-    setDrawerOpen(false);
     void router.push("/recipes/new");
   };
 
-  // Close drawer on route change
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [router.pathname]);
-
-  // Prevent body scroll when drawer is open
-  useEffect(() => {
-    if (drawerOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [drawerOpen]);
+  const openSearch = (): void => {
+    loadSearchNow();
+    setSearchOpen(true);
+  };
 
   const signedIn = Boolean(session);
+  const profileName = session?.user?.name ?? "Account";
+  const profileImage = session?.user?.image ?? undefined;
   const isImportRoute = router.pathname === IMPORT_PATH;
   useEffect(() => {
     if (!signedIn || !isImportRoute || !router.isReady) {
@@ -108,6 +104,30 @@ export const AppShell = ({ children }: AppShellProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn]);
 
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== "k" ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        // Whatever is open keeps the keyboard, cook mode included.
+        document.querySelector("[role=dialog]")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      openSearch();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+    // openSearch only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
+
   // App routes keep the shell while the session resolves. Swapping it in
   // afterwards remounted the whole page (losing its state and refetching)
   // and shifted the layout by the sidebar's width on every cold open.
@@ -118,45 +138,56 @@ export const AppShell = ({ children }: AppShellProps) => {
 
   return (
     <div className={styles.shell}>
-      {/* Mobile top header — hidden on desktop via CSS */}
+      {/* Phones only: the sidebar's place is taken by this and the tabs. */}
       <header className={styles.mobileHeader}>
-        <button
-          className={styles.mobileMenuBtn}
-          onClick={() => setDrawerOpen((o) => !o)}
-          aria-label={drawerOpen ? "Close menu" : "Open menu"}
-        >
-          {drawerOpen ? <XIcon size={20} /> : <ListIcon size={20} />}
-          {isMobile && !drawerOpen && <PantryDue asDot />}
-        </button>
         <Link href="/recipes" className={styles.mobileLogo}>
           <BookCookMark size={24} />
-          <span className={styles.mobileLogoText}>Book Cook</span>
+          Book Cook
         </Link>
-        {/* Mirrors the menu button so the logo stays centred */}
-        <span className={styles.mobileHeaderSpacer} aria-hidden="true" />
+        <button
+          type="button"
+          className={styles.headerButton}
+          aria-label="Search"
+          onClick={openSearch}
+        >
+          <SidebarIcon name="search" size={20} />
+        </button>
+        <LazyMenuRow
+          loader={loadNewRecipeMenu}
+          menuProps={{
+            onNewRecipe: handleNewRecipe,
+            onImportRecipe: () => openImport(),
+          }}
+          icon={<SidebarIcon name="newRecipe" size={20} />}
+          label="New recipe"
+          iconOnly
+          className={styles.headerButton}
+        />
+        <LazyMenuRow
+          loader={loadProfileMenu}
+          menuProps={{ profileName, profileImage }}
+          icon={<Avatar name={profileName} imageURL={profileImage} size="sm" />}
+          label={profileName}
+          iconOnly
+          className={styles.headerButton}
+        />
       </header>
 
-      {/* Backdrop */}
-      <div
-        className={styles.backdrop}
-        data-open={drawerOpen ? "true" : "false"}
-        onClick={() => setDrawerOpen(false)}
-        aria-hidden="true"
-      />
-
-      {/* Sidebar — normal on desktop, drawer on mobile */}
-      <div
-        className={styles.sidebarWrap}
-        data-open={drawerOpen ? "true" : "false"}
-      >
+      <div className={styles.sidebarWrap}>
         <AppSidebar
-          forceExpanded={isMobile}
+          onSearch={openSearch}
           onNewRecipe={handleNewRecipe}
           onImportRecipe={() => openImport()}
         />
       </div>
 
       <main className={styles.main}>{children}</main>
+
+      <TabBar markPantry={isMobile} />
+
+      {searchOpen && SearchSheet && (
+        <SearchSheet onClose={() => setSearchOpen(false)} />
+      )}
 
       {importDialog && ImportRecipeDialog && (
         <ImportRecipeDialog

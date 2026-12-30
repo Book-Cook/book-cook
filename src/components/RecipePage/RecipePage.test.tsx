@@ -23,6 +23,10 @@ jest.mock("next/router", () => ({
   useRouter: jest.fn(),
 }));
 
+jest.mock("next-auth/react", () => ({
+  useSession: () => ({ data: { user: { id: "u1" } }, status: "authenticated" }),
+}));
+
 jest.mock("../../clientToServer", () => ({
   createRecipe: jest.fn(),
   deleteRecipe: jest.fn(),

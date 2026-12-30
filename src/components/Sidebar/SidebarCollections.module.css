@@ -1,0 +1,85 @@
+.collections {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: var(--space-4);
+}
+
+.heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 0 2px 0 8px;
+}
+
+.title {
+  margin: 0;
+  color: var(--ui-TextCaption);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ui-TextLabel);
+  cursor: pointer;
+}
+
+.add:hover {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextPrimary);
+}
+
+.add:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding-bottom: var(--space-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* No icon, so the name takes the row. */
+.row.row {
+  flex: none;
+  grid-template-columns: 1fr;
+}
+
+.row > :first-child {
+  display: none;
+}
+
+.more {
+  flex: none;
+  min-height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ui-TextLabel);
+  font-family: inherit;
+  font-size: var(--type-size-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--ui-TextPrimary);
+}

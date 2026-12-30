@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
+import type { MenuRowProps } from "./LazyMenuRow";
 import { SidebarItem } from "./SidebarItem";
 import { Avatar } from "../Avatar";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
-import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 import { signOutAndClear } from "../../utils/appCache";
 
-export type ProfileMenuProps = DeferredMenuProps & {
+export type ProfileMenuProps = MenuRowProps & {
   profileName: string;
   profileImage?: string;
 };
@@ -19,6 +19,8 @@ export const ProfileMenu = ({
   profileImage,
   defaultOpen = false,
   autoFocus = false,
+  iconOnly,
+  className,
 }: ProfileMenuProps): React.ReactElement => {
   const router = useRouter();
 
@@ -60,12 +62,14 @@ export const ProfileMenu = ({
           ref={triggerRef}
           icon={<Avatar name={profileName} imageURL={profileImage} size="sm" />}
           label={profileName}
+          iconOnly={iconOnly}
+          className={className}
         />
       </MenuTrigger>
       <MenuContent
-        side="top"
-        align="start"
-        alignOffset={avatarOffset}
+        side={iconOnly ? "bottom" : "top"}
+        align={iconOnly ? "end" : "start"}
+        alignOffset={iconOnly ? 0 : avatarOffset}
         // The focus ring would show on the row after a click or tap.
         finalFocus={(closedWith) => closedWith === "keyboard"}
       >

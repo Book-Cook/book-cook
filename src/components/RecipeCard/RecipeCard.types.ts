@@ -33,4 +33,10 @@ export type RecipeCardProps = {
    * @default false
    */
   priority?: boolean;
+
+  /**
+   * Another cook's recipe, which opens in Community.
+   * @default false
+   */
+  shared?: boolean;
 };

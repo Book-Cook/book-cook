@@ -17,7 +17,8 @@ export const recipeListMarker = { [RECIPE_LIST_ATTRIBUTE]: "" };
 export const TARGET_RECIPES_PER_PAGE = 20;
 
 export const recipeGridStyle = {
-  "--recipe-card-min-width": `${RECIPE_CARD_MIN_WIDTH}px`,
+  // Never so wide that only one fits; a pixel under half, against rounding.
+  "--recipe-card-min-width": `min(${RECIPE_CARD_MIN_WIDTH}px, calc(50% - ${RECIPE_GRID_GAP / 2 + 1}px))`,
   "--recipe-grid-gap": `${RECIPE_GRID_GAP}px`,
   "--recipe-grid-padding-inline": `${RECIPE_GRID_PADDING_INLINE}px`,
 } as CSSProperties;
@@ -29,7 +30,7 @@ export const recipeGridStyle = {
 export const getRecipeGridColumnCount = (width: number): number => {
   const available = width - RECIPE_GRID_PADDING_INLINE * 2;
   return Math.max(
-    1,
+    2,
     Math.floor(
       (available + RECIPE_GRID_GAP) / (RECIPE_CARD_MIN_WIDTH + RECIPE_GRID_GAP),
     ),

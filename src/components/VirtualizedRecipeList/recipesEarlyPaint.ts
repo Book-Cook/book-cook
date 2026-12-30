@@ -29,7 +29,7 @@ export const recipesEarlyPaintScript = `
       if (index < 4) image.fetchPriority = 'high';
       else image.loading = 'lazy';
       if (isOwn(url)) {
-        image.sizes = '(max-width: 720px) 100vw, 240px';
+        image.sizes = '(max-width: 720px) 50vw, 240px';
         image.srcset = ${JSON.stringify(PHOTO_WIDTHS)}.map(function(width){
           return resized(url, width) + ' ' + width + 'w';
         }).join(', ');
@@ -73,6 +73,5 @@ export const recipesEarlyPaintScript = `
     };
     drawReply(recipesResponse, function(body){ drawCards(body.recipes); });
     var seen = JSON.parse(localStorage.getItem('${RECIPES_SNAPSHOT_KEY}') || 'null');
-    if (seen) drawShelf(seen.collections);
     if (seen && seen.pageSize === pageSize) drawCards(seen.recipes);
 `.trim();

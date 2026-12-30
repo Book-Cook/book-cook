@@ -137,6 +137,18 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
   const db = client.db(dbName);
   await Promise.all([
     db.collection("recipes").createIndex({ owner: 1 }),
+    db.collection("recipes").createIndex({ isPublic: 1 }),
+    // Adding a shared recipe twice at once must not make two copies.
+    db.collection("recipes").createIndex(
+      { owner: 1, "copiedFrom.id": 1 },
+      {
+        unique: true,
+        partialFilterExpression: { "copiedFrom.id": { $exists: true } },
+      },
+    ),
+    db
+      .collection("recipe_reports")
+      .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
     db.collection("users").createIndex({ sharedWithUsers: 1 }),
     db
       .collection("mealPlans")

@@ -29,6 +29,7 @@ export const warmApp = async (
     router.prefetch("/groceries"),
     router.prefetch("/pantry"),
     router.prefetch("/recipes"),
+    router.prefetch("/community"),
     queryClient.prefetchQuery(planQueryOptions(week, addDays(week, 6))),
     // Ticked off in a shop without signal, last time.
     sendGroceries(queryClient),

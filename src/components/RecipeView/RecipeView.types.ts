@@ -18,6 +18,8 @@ export type Recipe = {
   creatorName?: string;
   /** Page the recipe was imported from. */
   sourceUrl?: string;
+  /** The shared recipe this one was added from. */
+  copiedFrom?: { id: string; name?: string };
 };
 
 export type RecipeEditHandlers = {

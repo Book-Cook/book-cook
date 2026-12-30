@@ -1,4 +1,3 @@
-import { COLLECTIONS_URL } from "./collections";
 import { EARLY_FETCH_GLOBAL, SESSION_URL } from "./earlyFetch";
 import { earlyPageScript } from "./earlyPageScript";
 import { EARLY_SLOT_ATTRIBUTE } from "./earlySlot";
@@ -6,7 +5,6 @@ import { fetchJson } from "./fetchJson";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
-import { EARLY_SHELF_ATTRIBUTE } from "../components/Collections/earlyShelf";
 import { planQueryOptions } from "../components/Plan/planApi";
 import { today, weekStartOf } from "../components/Plan/planDates";
 import { PLAN_SNAPSHOT_KEY } from "../components/Plan/planSnapshot";
@@ -15,7 +13,6 @@ import {
   getRecipeGridColumnCount,
   RECIPE_LIST_ATTRIBUTE,
 } from "../components/VirtualizedRecipeList/gridLayout";
-import { RECIPES_SNAPSHOT_KEY } from "../components/VirtualizedRecipeList/recipesSnapshot";
 import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
 
 const jsonResponse = (body: unknown) =>
@@ -61,7 +58,6 @@ describe("earlyPageScript", () => {
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
         SESSION_URL,
         pageUrl,
-        COLLECTIONS_URL,
       ]);
     },
   );
@@ -71,10 +67,10 @@ describe("earlyPageScript", () => {
     const [, [pageUrl]] = fetchMock.mock.calls;
 
     await expect(fetchJson(pageUrl)).resolves.toEqual({ recipes: [] });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
 
     await fetchJson(pageUrl);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("requests the open recipe on a recipe page", () => {
@@ -139,21 +135,6 @@ describe("earlyPageScript", () => {
     expect(card?.getAttribute("href")).toBe("/recipes/a");
     expect(card?.querySelector("h3")?.textContent).toBe("<b>Soup</b>");
     expect(card?.textContent).toContain("+1 more");
-  });
-
-  it("draws the collections as last seen, names as plain text", () => {
-    localStorage.setItem(
-      RECIPES_SNAPSHOT_KEY,
-      JSON.stringify({ collections: [{ name: "<b>baking", count: 3 }] }),
-    );
-    document.body.innerHTML = `<div ${EARLY_SHELF_ATTRIBUTE}="{}"></div><div ${EARLY_SLOT_ATTRIBUTE}="{}"></div>`;
-    runScript(1100);
-
-    const tile = document.querySelector("a");
-    expect(tile?.getAttribute("href")).toBe(
-      "/recipes?collection=%3Cb%3Ebaking",
-    );
-    expect(tile?.textContent).toBe("🍲<b>baking3");
   });
 
   it("leaves a collection to its page", () => {

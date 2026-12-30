@@ -221,7 +221,7 @@ describe("VirtualizedRecipeList", () => {
       </TestWrapper>,
     );
 
-    expect(screen.getByText("By John Doe • 10 saves")).toBeInTheDocument();
+    expect(screen.getByText("By John Doe")).toBeInTheDocument();
   });
 
   it("uses custom loading message", () => {

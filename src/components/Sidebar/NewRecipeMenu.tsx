@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
 
+import type { MenuRowProps } from "./LazyMenuRow";
 import { SidebarIcon } from "./SidebarIcon";
 import { SidebarItem } from "./SidebarItem";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
-import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
-
-export type NewRecipeMenuProps = DeferredMenuProps & {
+export type NewRecipeMenuProps = MenuRowProps & {
   onNewRecipe: () => void;
   onImportRecipe: () => void;
 };
@@ -17,6 +16,8 @@ export const NewRecipeMenu = ({
   onImportRecipe,
   defaultOpen = false,
   autoFocus = false,
+  iconOnly,
+  className,
 }: NewRecipeMenuProps): React.ReactElement => {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -45,12 +46,14 @@ export const NewRecipeMenu = ({
       <MenuTrigger>
         <SidebarItem
           ref={triggerRef}
-          icon={<SidebarIcon name="newRecipe" />}
+          icon={<SidebarIcon name="newRecipe" size={iconOnly ? 20 : 16} />}
           label="New recipe"
+          iconOnly={iconOnly}
+          className={className}
         />
       </MenuTrigger>
       <MenuContent
-        align="start"
+        align={iconOnly ? "end" : "start"}
         finalFocus={() => {
           const picked = pickedRef.current;
           pickedRef.current = false;

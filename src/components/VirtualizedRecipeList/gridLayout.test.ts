@@ -8,9 +8,9 @@ describe("getRecipeGridColumnCount", () => {
     expect(getRecipeGridColumnCount(1376)).toBe(4);
   });
 
-  it("never drops below one column", () => {
-    expect(getRecipeGridColumnCount(0)).toBe(1);
-    expect(getRecipeGridColumnCount(200)).toBe(1);
+  it("shows two across on a phone", () => {
+    expect(getRecipeGridColumnCount(288)).toBe(2);
+    expect(getRecipeGridColumnCount(358)).toBe(2);
   });
 });
 

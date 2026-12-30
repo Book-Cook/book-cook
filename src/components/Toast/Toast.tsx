@@ -29,7 +29,8 @@ const toastOptions = {
 };
 
 const mobileOffset = {
-  bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+  bottom:
+    "calc(16px + var(--tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px))",
 };
 
 /** Where every toast appears. Show one with `toast` from `src/utils/toast`. */

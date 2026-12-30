@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
+import { SHAREABLE } from "src/server/community";
 import { authOptions } from "../auth/[...nextauth]";
 
 const putBodySchema = z.object({
@@ -26,6 +27,7 @@ type UpdateFields = {
   imageURL?: string;
   emoji?: string;
   isPublic?: boolean;
+  publishedAt?: Date;
 };
 
 type ResponseData =
@@ -94,46 +96,54 @@ export default async function handler(
     return recipe;
   };
 
-  const isAuthorized = async (id: string) => {
-    const recipe = await recipesCollection.findOne({ _id: new ObjectId(id) });
+  const readRecipe = async (id: string) => {
+    const recipe = await recipesCollection.findOne(
+      { _id: new ObjectId(id) },
+      { projection: { shelf: 0 } },
+    );
 
     if (!recipe) {
       res.status(404).json({ message: "Recipe not found" });
       return undefined;
     }
 
-    // Check if the user is authorized to view:
-    // 1. Recipe is public, OR
-    // 2. User is the recipe owner, OR
-    // 3. Recipe owner has shared with the current user via sharedWithUsers
-    const isPublic = recipe.isPublic === true;
-    const isOwner = isOwnedByViewer(recipe.owner);
-
-    // Check if user is part of sharedWithUsers in the owner's profile
-    let isSharedViaUser = false;
-    if (!isPublic && !isOwner && session?.user?.email && recipe.owner) {
-      // Find if the owner has shared with this user
+    // The owner, and those they share their recipes with, can change it.
+    let canEdit = isOwnedByViewer(recipe.owner);
+    if (!canEdit && session?.user?.email && recipe.owner) {
       const ownerUser = await db.collection("users").findOne({
         _id: new ObjectId(recipe.owner),
         sharedWithUsers: session.user.email,
       });
-
-      isSharedViaUser = Boolean(ownerUser);
+      canEdit = Boolean(ownerUser);
+    }
+    if (canEdit) {
+      return { ...recipe, canEdit };
     }
 
-    if (!isPublic && !isOwner && !isSharedViaUser) {
-      res.status(403).json({ message: "Not authorized to view this recipe" });
-      return undefined;
+    // Anyone else reads it in Community, and learns no more than that here.
+    if (recipe.isPublic === true && recipe.hidden !== true) {
+      const { _id, title, data, emoji, imageURL, createdAt } = recipe;
+      return {
+        _id,
+        title,
+        data,
+        emoji,
+        imageURL,
+        createdAt,
+        tags: [],
+        canEdit,
+      };
     }
 
-    return recipe;
+    res.status(403).json({ message: "Not authorized to view this recipe" });
+    return undefined;
   };
 
   if (req.method === "GET") {
     // Get a certain recipe
     try {
       // Find the recipe with the given ID
-      const recipe = await isAuthorized(id);
+      const recipe = await readRecipe(id);
       if (recipe === undefined) {
         return;
       }
@@ -170,6 +180,9 @@ export default async function handler(
       }
       if (isPublic !== undefined) {
         setFields.isPublic = isPublic;
+        if (isPublic) {
+          setFields.publishedAt = new Date();
+        }
       }
       if (tags) {
         setFields.tags = tags;
@@ -179,11 +192,23 @@ export default async function handler(
         return res.status(400).json({ message: "Nothing to update." });
       }
 
+      // Community works out its categories again from the new words.
+      const update = {
+        $set: setFields,
+        ...((title ?? data ?? tags) !== undefined && {
+          $unset: { shelf: "" as const },
+        }),
+      };
+
       // Nearly every save is the owner's: check and write in one trip.
       if (session?.user?.id) {
         const own = await recipesCollection.updateOne(
-          { _id: new ObjectId(id), owner: session.user.id },
-          { $set: setFields },
+          {
+            _id: new ObjectId(id),
+            owner: session.user.id,
+            ...(isPublic && SHAREABLE),
+          },
+          update,
         );
         if (own.matchedCount > 0) {
           return res
@@ -203,9 +228,15 @@ export default async function handler(
           .json({ message: "Only the owner can change who sees this recipe" });
       }
 
+      if (isPublic) {
+        return res
+          .status(403)
+          .json({ message: "Only your own recipes can be shared" });
+      }
+
       const result = await recipesCollection.updateOne(
         { _id: new ObjectId(id) },
-        { $set: setFields },
+        update,
       );
 
       if (result.matchedCount === 0) {

@@ -3,7 +3,13 @@ import { getDb } from "../utils/db";
 const WINDOW_MS = 60 * 60 * 1000;
 
 /** What one person may do in an hour before it stops looking like cooking. */
-const HOURLY_LIMITS = { upload: 20, import: 60, alert: 200 } as const;
+const HOURLY_LIMITS = {
+  upload: 20,
+  import: 60,
+  alert: 200,
+  copy: 100,
+  report: 20,
+} as const;
 
 /**
  * Counts one attempt and says whether it is over the hourly limit. Attempts are

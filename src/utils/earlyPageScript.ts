@@ -1,10 +1,8 @@
-import { COLLECTIONS_URL } from "./collections";
 import { EARLY_FETCH_GLOBAL, SESSION_URL } from "./earlyFetch";
 import { earlySlotScript } from "./earlySlot";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
-import { earlyShelfScript } from "../components/Collections/earlyShelf";
 import { planEarlyPaintScript } from "../components/Plan/planEarlyPaint";
 import { recipeEarlyPaintScript } from "../components/RecipePage/recipeEarlyPaint";
 import {
@@ -75,8 +73,6 @@ export const earlyPageScript = `
     var columns = Math.max(1, Math.floor((width + ${RECIPE_GRID_GAP}) / (${RECIPE_CARD_MIN_WIDTH} + ${RECIPE_GRID_GAP})));
     var pageSize = store.recipesPageSize = Math.ceil(${TARGET_RECIPES_PER_PAGE} / columns) * columns;
     var recipesResponse = ask(${JSON.stringify(firstPageUrlPrefix)} + pageSize);
-    var collectionsResponse = ask('${COLLECTIONS_URL}');
-    ${earlyShelfScript}
     ${recipesEarlyPaintScript}
   } catch (e) {}
 })();

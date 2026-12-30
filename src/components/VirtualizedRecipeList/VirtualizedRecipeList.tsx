@@ -21,6 +21,8 @@ export interface VirtualizedRecipeListProps {
   emptyStateMessage?: string;
   emptyStateHint?: string;
   loadingMessage?: string;
+  /** Other cooks' recipes, which open in Community. */
+  shared?: boolean;
 }
 
 export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
@@ -35,6 +37,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
   emptyStateMessage = "No recipes found.",
   emptyStateHint = "Try another search.",
   loadingMessage = "Loading recipes...",
+  shared,
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -76,7 +79,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
       <div className={styles.grid} style={recipeGridStyle}>
         {recipes.map((recipe, index) => (
           <div key={recipe._id} className={styles.cardWrapper}>
-            <RecipeCard recipe={recipe} priority={index < 4} />
+            <RecipeCard recipe={recipe} priority={index < 4} shared={shared} />
           </div>
         ))}
       </div>

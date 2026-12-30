@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getEarlyFetchStore } from "./earlyFetch";
-import { collectionsQueryOptions } from "../clientToServer/fetch/collections";
 import { recipesPageQueryOptions } from "../clientToServer/fetch/fetchAllRecipes";
 import { fetchRecipe } from "../clientToServer/fetch/fetchRecipe";
 import { planQueryOptions } from "../components/Plan/planApi";
@@ -43,5 +42,4 @@ export const seedEarlyQueries = (queryClient: QueryClient): void => {
       pageSize,
     }),
   );
-  void queryClient.prefetchQuery(collectionsQueryOptions);
 };

@@ -4,7 +4,7 @@ import { Inter } from "next/font/google";
 import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 
-import { RecipeSortProvider, SearchBoxProvider } from "../context";
+import { RecipeSortProvider } from "../context";
 
 // Mirrors _app.tsx, which Storybook does not render.
 const inter = Inter({ subsets: ["latin"], display: "swap" });
@@ -36,13 +36,11 @@ const StoryWrapper: React.FC<{ Story: React.ComponentType; theme: string }> = ({
   }, []);
 
   return (
-    <SearchBoxProvider>
-      <RecipeSortProvider>
-        <div style={{ padding: "12px 24px", boxSizing: "border-box" }}>
-          <Story />
-        </div>
-      </RecipeSortProvider>
-    </SearchBoxProvider>
+    <RecipeSortProvider>
+      <div style={{ padding: "12px 24px", boxSizing: "border-box" }}>
+        <Story />
+      </div>
+    </RecipeSortProvider>
   );
 };
 
