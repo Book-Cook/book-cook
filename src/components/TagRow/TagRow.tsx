@@ -10,6 +10,30 @@ import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadSheet = () => import("./AllTagsSheet").then((m) => m.AllTagsSheet);
 
+const TagLink = ({
+  tag,
+  href,
+  isChosen,
+  replace,
+}: {
+  tag: string;
+  href: string;
+  isChosen: boolean;
+  replace: boolean;
+}) => (
+  <Link
+    href={href}
+    shallow
+    scroll={false}
+    replace={replace}
+    className={styles.tag}
+    aria-current={isChosen || undefined}
+  >
+    {collectionTitle(tag)}
+    {isChosen && <XIcon size={12} weight="bold" aria-hidden />}
+  </Link>
+);
+
 /**
  * Tags to narrow a list by, one row high: those chosen, then the best few. The
  * rest are a tap away.
@@ -51,23 +75,15 @@ export const TagRow = ({
         </button>
       )}
       {[...chosen, ...suggested.filter((tag) => !chosen.includes(tag))].map(
-        (tag) => {
-          const isChosen = chosen.includes(tag);
-          return (
-            <Link
-              key={`tag-${tag}`}
-              href={hrefOf(toggled(tag))}
-              shallow
-              scroll={false}
-              replace={chosen.length > 0}
-              className={styles.tag}
-              aria-current={isChosen || undefined}
-            >
-              {collectionTitle(tag)}
-              {isChosen && <XIcon size={12} weight="bold" aria-hidden />}
-            </Link>
-          );
-        },
+        (tag) => (
+          <TagLink
+            key={tag}
+            tag={tag}
+            href={hrefOf(toggled(tag))}
+            isChosen={chosen.includes(tag)}
+            replace={chosen.length > 0}
+          />
+        ),
       )}
       {isOpen && Sheet && groups && (
         <Sheet
