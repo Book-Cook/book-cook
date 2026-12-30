@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { CaretLeftIcon, DotsThreeIcon, TagIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, DotsThreeIcon, StarIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Head from "next/head";
 import Image from "next/image";
@@ -16,7 +16,6 @@ import {
   sharedRecipeQueryOptions,
   useAddShared,
 } from "src/clientToServer/fetch/community";
-import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import { collectionTitle } from "src/utils/collections";
 import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
@@ -26,7 +25,6 @@ import { toast } from "src/utils/toast";
 import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
 import styles from "./SharedRecipePage.module.css";
-import { AddRecipeButton } from "../AddRecipeButton/AddRecipeButton";
 import { Avatar } from "../Avatar";
 import { BookCookMark } from "../BookCookMark";
 import { Button } from "../Button";
@@ -36,11 +34,11 @@ import { RecipeShelf } from "../Community/RecipeShelf";
 import { ErrorScreen, LoadingScreen } from "../FallbackScreens";
 import { Score } from "../Rating";
 import bar from "../RecipePage/RecipeTopBar.module.css";
+import { SaveButton } from "../SaveButton";
 import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
-import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadMenu = () =>
   import("./SharedRecipeMenu").then((m) => m.SharedRecipeMenu);
@@ -62,57 +60,35 @@ const MoreMenu = (actions: SharedRecipeActions) => {
   );
 };
 
-const loadCollections = () =>
-  import("../Collections/RecipeCollections").then((m) => m.RecipeCollections);
+const showReviews = (): void =>
+  document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" });
 
-/** Once it is in the library, how to find it again. */
-const FileButton = ({ recipeId }: { recipeId: string }) => {
-  // Only the recipes on the device say what it is in already.
-  const { data: recipes } = useQuery({
-    ...recipeTextsQueryOptions,
-    enabled: false,
-  });
-  const recipe = recipes?.find(({ _id }) => _id === recipeId);
-  const [Collections, request] = useIdleImport(loadCollections);
-  const [isOpen, setIsOpen] = useState(false);
-  return recipe ? (
-    <>
-      <Button
-        variant="secondary"
-        size="lg"
-        shape="pill"
-        className={styles.file}
-        startIcon={<TagIcon size={18} />}
-        onClick={() => {
-          request();
-          setIsOpen(true);
-        }}
-      >
-        Tags
-      </Button>
-      {isOpen && Collections && (
-        <Collections recipe={recipe} onClose={() => setIsOpen(false)} />
-      )}
-    </>
-  ) : null;
-};
-
-const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
+const Actions = ({ recipe }: { recipe: SharedRecipe }) => {
   const { status } = useSession();
-  const add = useAddShared();
+  const save = useAddShared();
   return (
     <div className={styles.actions}>
-      <AddRecipeButton
-        inLibrary={recipe.inLibrary}
-        isOwn={recipe.isOwn}
-        className={styles.add}
-        onAdd={async () =>
-          status === "authenticated"
-            ? add(recipe._id)
-            : signIn("google", { callbackUrl: `/community/${recipe._id}` })
+      <SaveButton
+        recipe={recipe}
+        className={styles.action}
+        onSave={() =>
+          void (status === "authenticated"
+            ? save(recipe._id)
+            : signIn("google", { callbackUrl: `/community/${recipe._id}` }))
         }
       />
-      {recipe.inLibrary && <FileButton recipeId={recipe.inLibrary} />}
+      {!recipe.isOwn && (
+        <Button
+          variant="secondary"
+          size="lg"
+          shape="pill"
+          className={styles.action}
+          startIcon={<StarIcon size={18} />}
+          onClick={showReviews}
+        >
+          {recipe.myStars ? "Your review" : "Review"}
+        </Button>
+      )}
     </div>
   );
 };
@@ -127,20 +103,12 @@ const Facts = ({
 }) => {
   const facts = [
     stars && (
-      <button
-        type="button"
-        className={styles.score}
-        onClick={() =>
-          document
-            .getElementById("reviews")
-            ?.scrollIntoView({ behavior: "smooth" })
-        }
-      >
+      <button type="button" className={styles.score} onClick={showReviews}>
         <Score stars={stars} showCount />
       </button>
     ),
     views > 0 && `${shortCount(views)} ${views === 1 ? "view" : "views"}`,
-    adds > 0 && `${shortCount(adds)} added`,
+    adds > 0 && `${shortCount(adds)} saved`,
   ].filter(Boolean);
   if (facts.length === 0 && !isLoading) {
     facts.push("New");
@@ -175,18 +143,14 @@ const mainTag = (tags: string[]): string | undefined =>
 
 const MoreLikeThis = ({ id, tag }: { id: string; tag: string }) => {
   const { data } = useQuery(communityMoreQueryOptions(tag));
-  const add = useAddShared();
+  const save = useAddShared();
   const others = data?.recipes.filter(({ _id }) => _id !== id) ?? [];
   return others.length > 0 ? (
     <RecipeShelf
       name="More like this"
       recipes={others}
       moreHref={communityUrl({ tags: [tag] })}
-      onAdd={({ _id }) =>
-        void add(_id).then(
-          (added) => added && toast.success("Added to your recipes"),
-        )
-      }
+      onAdd={({ _id }) => void save(_id)}
     />
   ) : null;
 };
@@ -311,7 +275,7 @@ export const SharedRecipePage = () => {
                 )}
               </div>
             )}
-            <AddButton recipe={recipe} />
+            <Actions recipe={recipe} />
             <div className={styles.text}>
               {isPlaceholderData ? (
                 <TextSkeleton />
@@ -334,9 +298,7 @@ export const SharedRecipePage = () => {
             )}
           </div>
         </div>
-        {!isPlaceholderData && (
-          <Reviews key={id} recipe={recipe} canReview={canTell} />
-        )}
+        {!isPlaceholderData && <Reviews key={id} recipe={recipe} />}
         {isSignedIn && likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );

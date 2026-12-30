@@ -1,5 +1,5 @@
 import { useContext, useRef, useState } from "react";
-import { CheckIcon, PlusIcon, TagIcon } from "@phosphor-icons/react";
+import { TagIcon } from "@phosphor-icons/react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -10,6 +10,7 @@ import { CARD_PHOTO_SIZES, NEW_RECIPE_THRESHOLD_MS } from "./cardLimits";
 import { RecipeByline } from "./RecipeByline";
 import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
+import { SaveButton } from "../SaveButton";
 import { BodyText } from "../Typography";
 
 import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
@@ -152,26 +153,12 @@ export const RecipeCard = ({
     return (
       <div className={styles.withAction}>
         {link}
-        {recipe.inLibrary ? (
-          <span
-            className={clsx(styles.action, styles.done)}
-            role="img"
-            aria-label="In your recipes"
-            title="In your recipes"
-          >
-            <CheckIcon size={18} weight="bold" />
-          </span>
-        ) : (
-          <button
-            type="button"
-            className={clsx(styles.action, styles.alwaysShown)}
-            aria-label={`Add ${name} to your recipes`}
-            title="Add to your recipes"
-            onClick={() => onAdd(recipe)}
-          >
-            <PlusIcon size={18} weight="bold" />
-          </button>
-        )}
+        <SaveButton
+          isIcon
+          recipe={recipe}
+          className={clsx(styles.action, styles.alwaysShown)}
+          onSave={() => onAdd(recipe)}
+        />
       </div>
     );
   }

@@ -41,11 +41,14 @@ const TagLink = ({
 export const TagRow = ({
   chosen,
   suggested,
+  isNarrowing = chosen.length > 0,
   groups,
   hrefOf,
 }: {
   chosen: string[];
   suggested: string[];
+  /** Whether the suggested ones cut a list down, rather than open one. */
+  isNarrowing?: boolean;
   /** Every tag there is, for a list of them all; absent until known. */
   groups?: TagGroup[];
   /** Where these being chosen leads. */
@@ -57,6 +60,17 @@ export const TagRow = ({
     chosen.includes(tag)
       ? chosen.filter((other) => other !== tag)
       : [...chosen, tag];
+
+  const others = suggested.filter((tag) => !chosen.includes(tag));
+  const link = (tag: string): React.ReactElement => (
+    <TagLink
+      key={tag}
+      tag={tag}
+      href={hrefOf(toggled(tag))}
+      isChosen={chosen.includes(tag)}
+      replace={chosen.length > 0}
+    />
+  );
 
   return (
     <nav className={styles.row} aria-label="Tags">
@@ -74,17 +88,11 @@ export const TagRow = ({
           All tags
         </button>
       )}
-      {[...chosen, ...suggested.filter((tag) => !chosen.includes(tag))].map(
-        (tag) => (
-          <TagLink
-            key={tag}
-            tag={tag}
-            href={hrefOf(toggled(tag))}
-            isChosen={chosen.includes(tag)}
-            replace={chosen.length > 0}
-          />
-        ),
+      {chosen.map(link)}
+      {isNarrowing && others.length > 0 && (
+        <span className={styles.label}>Narrow by</span>
       )}
+      {others.map(link)}
       {isOpen && Sheet && groups && (
         <Sheet
           groups={groups}

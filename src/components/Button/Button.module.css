@@ -46,23 +46,13 @@
 /* Appearance-based classes (FluentUI-compatible API) */
 .primary {
   background-color: var(--brand-Primary);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--brand-OnPrimary) 12%, transparent),
-    transparent
-  );
   color: var(--brand-OnPrimary);
-  border-color: var(--brand-Pressed);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--brand-OnPrimary) 16%, transparent),
-    var(--shadow-xs);
 }
 .primary:hover:not(:disabled) {
   background-color: var(--brand-Hover);
 }
 .primary:active:not(:disabled) {
   background-color: var(--brand-Pressed);
-  background-image: none;
 }
 
 .secondary {

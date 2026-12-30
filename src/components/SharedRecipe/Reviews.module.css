@@ -1,4 +1,5 @@
 .reviews {
+  container-type: inline-size;
   scroll-margin-top: 72px;
   padding-top: var(--space-8);
   border-top: 1px solid var(--ui-Divider);
@@ -206,13 +207,24 @@
   outline-offset: 2px;
 }
 
+.missing {
+  align-self: flex-start;
+  margin: 0;
+  color: var(--danger-Text);
+  font-size: var(--type-size-sm);
+}
+
+.signIn {
+  align-self: flex-start;
+}
+
 .none {
   margin: 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-sm);
 }
 
-@media (max-width: 860px) {
+@container (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
