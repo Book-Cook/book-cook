@@ -17,10 +17,10 @@ export const MAX_DELAY_SECONDS = 24 * 60 * 60;
 export const isCookAlertsConfigured = () =>
   Boolean(
     process.env.QSTASH_TOKEN &&
-      process.env.QSTASH_CURRENT_SIGNING_KEY &&
-      process.env.QSTASH_NEXT_SIGNING_KEY &&
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
-      process.env.VAPID_PRIVATE_KEY,
+    process.env.QSTASH_CURRENT_SIGNING_KEY &&
+    process.env.QSTASH_NEXT_SIGNING_KEY &&
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY &&
+    process.env.VAPID_PRIVATE_KEY,
   );
 
 /** The public URL QStash calls back, which its signature is bound to. */

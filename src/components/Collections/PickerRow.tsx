@@ -9,7 +9,7 @@ export const PickerRow = ({
   isPicked,
   onToggle,
 }: {
-  thumb: React.ReactNode;
+  thumb?: React.ReactNode;
   label: string;
   isPicked: boolean;
   onToggle: () => void;

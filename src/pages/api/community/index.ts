@@ -3,19 +3,26 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { listCommunity, readCursor } from "src/server/community";
-import { CATEGORIES } from "src/utils/communityCategories";
+import { COMMUNITY_TAGS } from "src/utils/communityTags";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
+const MAX_TAGS = 10;
+
 const querySchema = z.object({
   search: z.string().trim().max(100).default(""),
-  // Several, as "Dinner,Quick".
-  category: z
+  // Several, as "dinner,quick".
+  tags: z
     .string()
     .default("")
     .transform((names) => names.split(",").filter(Boolean))
-    .pipe(z.array(z.enum(CATEGORIES)).max(CATEGORIES.length)),
-  sort: z.enum(["popular", "new"]).default("popular"),
+    .pipe(z.array(z.enum(COMMUNITY_TAGS)).max(MAX_TAGS)),
+  sort: z.enum(["trending", "top", "new"]).default("trending"),
+  from: z.enum(["following", "picks"]).optional(),
+  cook: z
+    .string()
+    .regex(/^[a-f\d]{24}$/)
+    .optional(),
   after: z
     .string()
     .transform(readCursor)
@@ -42,11 +49,11 @@ export default async function handler(
     return res.status(400).json({ message: "Invalid query parameters." });
   }
   try {
-    const { category: categories, ...rest } = query.data;
-    const page = await listCommunity(await getDb(), session.user.id, {
-      ...rest,
-      categories,
-    });
+    const page = await listCommunity(
+      await getDb(),
+      session.user.id,
+      query.data,
+    );
     // A recipe must be gone the moment its cook stops sharing it.
     res.setHeader("Cache-Control", "private, no-cache");
     return res.status(200).json(page);

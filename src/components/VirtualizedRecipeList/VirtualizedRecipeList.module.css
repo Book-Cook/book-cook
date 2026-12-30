@@ -58,14 +58,15 @@
   min-width: 0;
 }
 
-/* Hundreds may have been loaded; those out of view cost nothing. */
-.offscreenSkipped {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
+.long {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 
 @media (max-width: 640px) {
-  .grid {
+  .grid,
+  .long {
     row-gap: 20px;
   }
 }

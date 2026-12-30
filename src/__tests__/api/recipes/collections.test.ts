@@ -134,9 +134,7 @@ describe("/api/recipes/collections", () => {
     const { req, res } = createMocks({ method: "GET" });
     await handler(req, res);
 
-    expect(res._getJSONData()).toMatchObject([
-      { name: "picnics", count: 0, covers: [] },
-    ]);
+    expect(res._getJSONData()).toMatchObject([{ name: "picnics", count: 0 }]);
   });
 
   it("deletes a collection from the cook's recipes only", async () => {

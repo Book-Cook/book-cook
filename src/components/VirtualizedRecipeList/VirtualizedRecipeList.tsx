@@ -1,7 +1,7 @@
 import * as React from "react";
-import { clsx } from "clsx";
 
 import { recipeGridStyle } from "./gridLayout";
+import { LongGrid } from "./LongGrid";
 import styles from "./VirtualizedRecipeList.module.css";
 import { PaginationControls } from "../PaginationControls/PaginationControls";
 import { RecipeCard } from "../RecipeCard";
@@ -26,7 +26,7 @@ export interface VirtualizedRecipeListProps {
   /** Other cooks' recipes, which open in Community. */
   shared?: boolean;
   viewer?: string;
-  /** Offered on the viewer's own recipes, to choose their collections. */
+  /** Offered on the viewer's own recipes, to choose their tags. */
   onOrganize?: (recipe: Recipe) => void;
   /** Offered on shared recipes, to put them in the library. */
   onAdd?: (recipe: Recipe) => void;
@@ -90,27 +90,23 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
 
   return (
     <div className={styles.container}>
-      <div className={styles.grid} style={recipeGridStyle}>
-        {recipes.map((recipe, index) => (
-          <div
-            key={recipe._id}
-            className={clsx(
-              styles.cardWrapper,
-              shared && styles.offscreenSkipped,
-            )}
-          >
-            <RecipeCard
-              recipe={recipe}
-              priority={index < 4}
-              shared={shared}
-              onAdd={onAdd}
-              onOrganize={
-                viewer && recipe.owner === viewer ? onOrganize : undefined
-              }
-            />
-          </div>
-        ))}
-      </div>
+      {shared ? (
+        <LongGrid recipes={recipes} onAdd={onAdd} />
+      ) : (
+        <div className={styles.grid} style={recipeGridStyle}>
+          {recipes.map((recipe, index) => (
+            <div key={recipe._id} className={styles.cardWrapper}>
+              <RecipeCard
+                recipe={recipe}
+                priority={index < 4}
+                onOrganize={
+                  viewer && recipe.owner === viewer ? onOrganize : undefined
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
       {totalPages > 1 && (
         <PaginationControls

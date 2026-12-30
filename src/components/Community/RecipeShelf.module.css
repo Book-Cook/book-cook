@@ -1,15 +1,20 @@
 .shelf {
+  --across: 5;
+  --row-gap: 16px;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-1);
   min-height: 44px;
 }
 
 .name {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--ui-TextPrimary);
   font-size: var(--type-size-lg);
@@ -21,7 +26,6 @@
   display: inline-flex;
   align-items: center;
   height: 44px;
-  margin-right: calc(-1 * var(--space-2));
   padding: 0 var(--space-2);
   border-radius: var(--radius-md);
   color: var(--ui-TextSecondary);
@@ -42,10 +46,51 @@
   }
 }
 
-/* The last card is cut off, which says there are more. */
+/* Only where there is a mouse, which can't swipe. */
+.arrows {
+  display: none;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-TextSecondary);
+  cursor: pointer;
+}
+
+.arrow:disabled {
+  color: var(--ui-TextCaption);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrows {
+    display: flex;
+  }
+
+  .arrow:not(:disabled):hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
+}
+
 .row {
   display: flex;
-  gap: 16px;
+  gap: var(--row-gap);
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
@@ -58,18 +103,73 @@
 
 .card {
   display: flex;
-  flex: 0 0 220px;
+  /* Whole cards, so that none is cut off. */
+  flex: 0 0 calc((100% - (var(--across) - 1) * var(--row-gap)) / var(--across));
   min-width: 0;
   scroll-snap-align: start;
 }
 
+.cook {
+  display: flex;
+  flex: 0 0 104px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-lg);
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-align: center;
+  text-decoration: none;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cook:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -2px;
+}
+
+.cook .face {
+  width: 72px;
+  height: 72px;
+  font-size: var(--type-size-xl);
+}
+
+.cookName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 1000px) {
+  .card {
+    --across: 4;
+  }
+}
+
+@container (max-width: 760px) {
+  .card {
+    --across: 3;
+  }
+}
+
 @media (max-width: 640px) {
-  /* Edge to edge. */
+  .shelf {
+    --row-gap: 12px;
+  }
+
+  /* Edge to edge, with the next card cut off to show there are more. */
   .row {
-    gap: 12px;
     margin: 0 calc(-1 * var(--page-x-padding));
     padding: 0 var(--page-x-padding);
     scroll-padding: 0 var(--page-x-padding);
+  }
+
+  .more {
+    margin-right: calc(-1 * var(--space-2));
   }
 
   .card {

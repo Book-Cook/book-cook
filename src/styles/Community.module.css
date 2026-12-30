@@ -16,8 +16,12 @@
 
 .title.title {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   line-height: 40px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .listTitle {
@@ -32,9 +36,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-left: -14px;
+  width: 40px;
+  height: 40px;
+  margin-left: -12px;
   border-radius: var(--radius-md);
   color: var(--ui-TextSecondary);
   -webkit-tap-highlight-color: transparent;
@@ -55,57 +59,44 @@
   flex: 0 1 320px;
 }
 
+/* A cook's page. */
+.cook {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cookAbout {
+  flex: 1;
+  min-width: 0;
+}
+
+.cookAbout .title {
+  line-height: 1.3;
+}
+
+.cookCounts {
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+}
+
 .more {
   align-self: center;
   margin-top: var(--space-3);
-}
-
-.categories {
-  display: flex;
-  /* Holds its place until they are known. */
-  min-height: 32px;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.category {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  background: var(--ui-Surface);
-  color: var(--ui-TextSecondary);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  text-decoration: none;
-  white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.category[aria-current] {
-  background: var(--ui-TextPrimary);
-  color: var(--ui-PageBackground);
-}
-
-.category:focus-visible {
-  outline: 2px solid var(--focus-Ring);
-  outline-offset: 1px;
 }
 
 @media (hover: hover) {
   .back:hover {
     color: var(--ui-TextPrimary);
   }
-
-  .category:not([aria-current]):hover {
-    background: var(--ui-ControlHover);
-  }
 }
 
 @media (max-width: 640px) {
+  .back {
+    height: 44px;
+  }
+
   .page {
     gap: var(--space-3);
   }
@@ -123,23 +114,5 @@
   .search {
     flex: 1 0 100%;
     order: 1;
-  }
-
-  /* One row that scrolls sideways, edge to edge. */
-  .categories {
-    flex-wrap: nowrap;
-    min-height: 40px;
-    margin: 0 calc(-1 * var(--page-x-padding));
-    padding: 2px var(--page-x-padding);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .categories::-webkit-scrollbar {
-    display: none;
-  }
-
-  .category {
-    height: 36px;
   }
 }

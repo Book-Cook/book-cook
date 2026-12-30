@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { GearSixIcon, SignOutIcon } from "@phosphor-icons/react";
+import { GearSixIcon, SignOutIcon, UserIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
 
 import type { MenuRowProps } from "./LazyMenuRow";
 import { SidebarItem } from "./SidebarItem";
@@ -23,6 +24,7 @@ export const ProfileMenu = ({
   className,
 }: ProfileMenuProps): React.ReactElement => {
   const router = useRouter();
+  const viewer = useSession().data?.user?.id;
 
   // The trigger is the whole sidebar row, so start-aligning the menu lines it
   // up with the row's padding edge. Shift it by the avatar's offset inside the
@@ -73,6 +75,14 @@ export const ProfileMenu = ({
         // The focus ring would show on the row after a click or tap.
         finalFocus={(closedWith) => closedWith === "keyboard"}
       >
+        {viewer && (
+          <MenuItem
+            startIcon={<UserIcon />}
+            onSelect={() => router.push(`/cooks/${viewer}`)}
+          >
+            Your profile
+          </MenuItem>
+        )}
         <MenuItem
           startIcon={<GearSixIcon />}
           onSelect={() => router.push("/settings")}

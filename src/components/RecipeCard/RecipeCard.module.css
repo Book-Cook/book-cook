@@ -149,13 +149,27 @@
 }
 
 .meta.meta {
-  overflow: hidden;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-xs);
   font-weight: var(--type-weight-regular);
   line-height: 1.4;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.by {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
 }
 
 .newBadge {

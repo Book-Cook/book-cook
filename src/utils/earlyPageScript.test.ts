@@ -136,8 +136,8 @@ describe("earlyPageScript", () => {
     expect(card?.querySelector("h3")?.textContent).toBe("<b>Soup</b>");
   });
 
-  it("leaves a collection to its page", () => {
-    window.history.pushState({}, "", "/recipes?collection=baking");
+  it("leaves a tag to its page", () => {
+    window.history.pushState({}, "", "/recipes?tag=baking");
     runScript(1100);
     expect(fetchMock.mock.calls).toEqual([[SESSION_URL]]);
   });

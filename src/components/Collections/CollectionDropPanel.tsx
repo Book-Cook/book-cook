@@ -70,26 +70,26 @@ export const CollectionDropPanel = ({
     }
     void change(viewer, { name, add: [_id], remove: [] });
     toast.undo(
-      `Added to ${collectionTitle(name)}`,
+      `Tagged ${collectionTitle(name)}`,
       () => void change(viewer, { name, add: [], remove: [_id] }),
     );
   };
 
   return (
     <div className={styles.panel}>
-      <h2 className={styles.heading}>Add to a collection</h2>
+      <h2 className={styles.heading}>Add a tag</h2>
       <ul className={styles.targets}>
         {collections.map(({ name }) => (
           <Target key={name} onDrop={() => add(name)}>
             <span className={styles.name}>{collectionTitle(name)}</span>
             {recipe.tags?.includes(name) && (
-              <CheckIcon size={14} weight="bold" aria-label="Already in it" />
+              <CheckIcon size={14} weight="bold" aria-label="Already tagged" />
             )}
           </Target>
         ))}
         <Target onDrop={() => onNew(_id)}>
           <PlusIcon size={14} weight="bold" aria-hidden="true" />
-          <span className={styles.name}>New collection</span>
+          <span className={styles.name}>New tag</span>
         </Target>
       </ul>
     </div>

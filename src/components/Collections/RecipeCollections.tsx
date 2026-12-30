@@ -8,12 +8,12 @@ const described = (before: string[], after: string[]): string => {
   const added = after.filter((name) => !before.includes(name));
   const removed = before.filter((name) => !after.includes(name));
   if (added.length === 1 && removed.length === 0) {
-    return `Added to ${collectionTitle(added[0])}`;
+    return `Tagged ${collectionTitle(added[0])}`;
   }
   if (removed.length === 1 && added.length === 0) {
-    return `Removed from ${collectionTitle(removed[0])}`;
+    return `Removed ${collectionTitle(removed[0])}`;
   }
-  return "Collections updated";
+  return "Tags updated";
 };
 
 /** The picker for a saved recipe, wherever it is shown. */

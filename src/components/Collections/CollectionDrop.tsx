@@ -13,12 +13,12 @@ const loadPanel = () =>
 const loadNameSheet = () =>
   import("./CollectionNameSheet").then((m) => m.CollectionNameSheet);
 
-/** While a recipe is dragged, the sidebar becomes the places to drop it. */
+/** While a recipe is dragged, the sidebar becomes the tags to drop it on. */
 export const CollectionDrop = () => {
   const dragged = useDraggedRecipe();
   const [Panel] = useIdleImport(loadPanel);
   const [NameSheet] = useIdleImport(loadNameSheet);
-  // The one a new collection is being made for.
+  // The one a new tag is being made for.
   const [startWith, setStartWith] = useState<string>();
   const close = (): void => setStartWith(undefined);
   const viewer = useSession().data?.user?.id;
@@ -27,7 +27,7 @@ export const CollectionDrop = () => {
     close();
     if (viewer && startWith) {
       void change(viewer, { name, add: [startWith], remove: [] });
-      toast.success(`Added to ${collectionTitle(name)}`);
+      toast.success(`Tagged ${collectionTitle(name)}`);
     }
   };
 

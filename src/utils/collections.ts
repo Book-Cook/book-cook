@@ -1,18 +1,12 @@
 export const COLLECTIONS_URL = "/api/recipes/collections";
 
-/** A collection is every recipe with the same tag. */
+/** Every recipe with the same tag; the app calls it just a tag. */
 export type Collection = {
   name: string;
   count: number;
   /** When it last gained, lost or changed something. */
   editedAt: string;
-  /** Its newest recipes, those with a photo first. */
-  covers: Cover[];
 };
-
-export type Cover = { emoji?: string; imageURL?: string };
-
-export const MAX_COVERS = 3;
 
 export type CollectionChange = {
   name: string;
@@ -26,7 +20,7 @@ export type CollectionChange = {
 
 export const MAX_COLLECTION_NAME = 40;
 
-export type Tagged = Cover & {
+export type Tagged = {
   tags?: string[] | null;
   createdAt?: string | Date;
 };
@@ -67,12 +61,6 @@ export const collectionsOf = (
       editedAt: new Date(
         Math.max(timeOf(editedAt(name)), timeOf(inside.at(0)?.createdAt)),
       ).toISOString(),
-      covers: [
-        ...inside.filter(({ imageURL }) => imageURL),
-        ...inside.filter(({ imageURL }) => !imageURL),
-      ]
-        .slice(0, MAX_COVERS)
-        .map(({ emoji, imageURL }) => ({ emoji, imageURL })),
     }))
     .sort(
       (a, b) =>

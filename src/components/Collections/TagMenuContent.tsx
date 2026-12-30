@@ -1,7 +1,7 @@
 import {
   DotsThreeIcon,
   PencilSimpleIcon,
-  SortAscendingIcon,
+  PlusIcon,
 } from "@phosphor-icons/react";
 
 import {
@@ -9,24 +9,20 @@ import {
   MenuContent,
   MenuDeleteItem,
   MenuItem,
-  MenuOptions,
   MenuTrigger,
 } from "../Menu";
 import bar from "../RecipePage/RecipeTopBar.module.css";
-import { RECIPE_SORT_OPTIONS } from "../RecipeSortDropdown/sortOptions";
 
 import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 
-export const CollectionMenu = ({
-  sort,
-  onSortChange,
+export const TagMenuContent = ({
+  onAdd,
   onRename,
   onDelete,
   defaultOpen,
   autoFocus,
 }: DeferredMenuProps & {
-  sort: string;
-  onSortChange: (sort: string) => void;
+  onAdd: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) => (
@@ -35,20 +31,16 @@ export const CollectionMenu = ({
       <button
         type="button"
         className={bar.iconButton}
-        aria-label="More"
+        aria-label="Edit tag"
         autoFocus={autoFocus}
       >
         <DotsThreeIcon size={18} weight="bold" />
       </button>
     </MenuTrigger>
     <MenuContent align="end">
-      <MenuOptions
-        label="Sort by"
-        startIcon={<SortAscendingIcon size={16} />}
-        options={RECIPE_SORT_OPTIONS}
-        value={sort}
-        onValueChange={onSortChange}
-      />
+      <MenuItem startIcon={<PlusIcon size={16} />} onSelect={onAdd}>
+        Add recipes
+      </MenuItem>
       <MenuItem startIcon={<PencilSimpleIcon size={16} />} onSelect={onRename}>
         Rename
       </MenuItem>

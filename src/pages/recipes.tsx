@@ -4,8 +4,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
+import { useCollections } from "src/clientToServer/fetch/collections";
 import { recipesPageQueryOptions } from "src/clientToServer/fetch/fetchAllRecipes";
 import {
+  isEveryRecipe,
   recipesPageOnDevice,
   recipeTextsQueryOptions,
 } from "src/clientToServer/fetch/recipeTexts";
@@ -13,9 +15,10 @@ import type { Recipe } from "src/clientToServer/types";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
 import { Button } from "../components/Button";
-import { CollectionHeader } from "../components/Collections/CollectionHeader";
-import { LibraryHeading } from "../components/Collections/LibraryHeading";
+import { TagMenu } from "../components/Collections/TagMenu";
 import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
+import { TagRow } from "../components/TagRow/TagRow";
+import { PageTitle } from "../components/Typography";
 import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
 import { RecipesEarlySlot } from "../components/VirtualizedRecipeList/RecipesEarlySlot";
 import { saveRecipesSnapshot } from "../components/VirtualizedRecipeList/recipesSnapshot";
@@ -26,6 +29,11 @@ import { useRecipeGridPageSize } from "../hooks";
 import { useHydrated } from "../hooks/useHydrated";
 import { useIdleImport } from "../hooks/useIdleImport";
 
+import type { ParsedUrlQuery } from "querystring";
+
+/** More than one row holds. */
+const SUGGESTED_TAGS = 20;
+
 const loadAddRecipes = () =>
   import("../components/Collections/AddRecipesSheet").then(
     (module) => module.AddRecipesSheet,
@@ -35,25 +43,57 @@ const loadRecipeCollections = () =>
     (module) => module.RecipeCollections,
   );
 
-/** The cook's library: every recipe, or one collection. */
-export default function Recipes() {
-  const { collection } = useRouter().query;
-  const name = typeof collection === "string" ? collection : "";
-  return <Library key={name} collection={name || undefined} />;
-}
+/** `?tag=dinner&tag=quick`; links from before tags said `collection`. */
+const tagsIn = ({ tag, collection }: ParsedUrlQuery): string[] =>
+  [tag ?? collection ?? []].flat().filter(Boolean);
 
-const Library = ({ collection }: { collection?: string }) => {
+const hrefOf = (tags: string[]): string => {
+  const query = new URLSearchParams(tags.map((tag) => ["tag", tag])).toString();
+  return query ? `/recipes?${query}` : "/recipes";
+};
+
+/** Tags that would leave something in the list, the most used first. */
+const useTagChoices = (
+  chosen: string[],
+  recipes: Recipe[] | undefined,
+): string[] | undefined => {
+  const all = useCollections();
+  if (!all) {
+    return undefined;
+  }
+  const counts = new Map(all.map(({ name, count }) => [name, count]));
+  if (chosen.length > 0 && isEveryRecipe(recipes)) {
+    counts.clear();
+    for (const { tags } of recipes) {
+      if (chosen.every((tag) => tags?.includes(tag))) {
+        tags?.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1));
+      }
+    }
+  }
+  return [...counts]
+    .filter(([, count]) => count > 0)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([name]) => name);
+};
+
+/** The cook's library: every recipe, or those with the tags chosen. */
+export default function Recipes() {
   const { data: session, status } = useSession();
 
   const { sortOption, onSortOptionChange } = useRecipeSort();
-  const selectedTags = collection ? [collection] : [];
+  const selectedTags = tagsIn(useRouter().query);
+  const onlyTag = selectedTags.length === 1 ? selectedTags[0] : undefined;
   const [AddRecipes, requestAddRecipes] = useIdleImport(loadAddRecipes);
   const [isAdding, setIsAdding] = React.useState(false);
   const [RecipeCollections, requestCollections] = useIdleImport(
     loadRecipeCollections,
   );
   const [organizing, setOrganizing] = React.useState<Recipe>();
-  const [currentPage, setCurrentPage] = React.useState(1);
+  // A page belongs to the list it was turned in; any other starts at its first.
+  const listKey = [sortOption, ...selectedTags].join("\n");
+  const [turned, setTurned] = React.useState({ listKey, page: 1 });
+  const currentPage = turned.listKey === listKey ? turned.page : 1;
+  const setCurrentPage = (page: number): void => setTurned({ listKey, page });
 
   // Rounded to whole rows for the current column count so a full page never
   // leaves empty slots at the end of the grid
@@ -71,15 +111,11 @@ const Library = ({ collection }: { collection?: string }) => {
     if (!previous || !measuredPageSize || previous === measuredPageSize) {
       return;
     }
-    setCurrentPage(
-      (page) => Math.floor(((page - 1) * previous) / measuredPageSize) + 1,
-    );
+    setTurned((old) => ({
+      ...old,
+      page: Math.floor(((old.page - 1) * previous) / measuredPageSize) + 1,
+    }));
   }, [measuredPageSize]);
-
-  // Reset to page 1 whenever the sort changes
-  React.useEffect(() => {
-    setCurrentPage(1);
-  }, [sortOption]);
 
   const {
     data: answer,
@@ -119,6 +155,7 @@ const Library = ({ collection }: { collection?: string }) => {
         })
       : undefined;
   const data = onDevice ?? answer;
+  const choices = useTagChoices(selectedTags, downloaded);
 
   const recipes = data?.recipes ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -132,7 +169,9 @@ const Library = ({ collection }: { collection?: string }) => {
   const [openedHere] = React.useState(!hydrated);
 
   const isFirstPage =
-    currentPage === 1 && !collection && sortOption === DEFAULT_RECIPE_SORT;
+    currentPage === 1 &&
+    selectedTags.length === 0 &&
+    sortOption === DEFAULT_RECIPE_SORT;
   React.useEffect(() => {
     if (answer && isFirstPage && !isPlaceholderData && session) {
       saveRecipesSnapshot(pageSize, answer.recipes);
@@ -157,23 +196,27 @@ const Library = ({ collection }: { collection?: string }) => {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.header}>
-        {collection ? (
-          <CollectionHeader
-            name={collection}
-            onAdd={isEmpty ? undefined : addRecipes}
+        <PageTitle as="h1" className={styles.title}>
+          Your recipes
+        </PageTitle>
+        <div className={styles.controls}>
+          {onlyTag && (
+            <TagMenu key={onlyTag} name={onlyTag} onAdd={addRecipes} />
+          )}
+          <RecipeSortDropdown
+            value={sortOption}
+            onValueChange={onSortOptionChange}
           />
-        ) : (
-          <>
-            <LibraryHeading current="/recipes" />
-            <div className={styles.controls}>
-              <RecipeSortDropdown
-                value={sortOption}
-                onValueChange={onSortOptionChange}
-              />
-            </div>
-          </>
-        )}
+        </div>
       </div>
+      {(choices?.length !== 0 || selectedTags.length > 0) && (
+        <TagRow
+          chosen={selectedTags}
+          suggested={choices?.slice(0, SUGGESTED_TAGS) ?? []}
+          groups={choices && [{ tags: [...choices].sort() }]}
+          hrefOf={hrefOf}
+        />
+      )}
       <div ref={listRef} {...recipeListMarker}>
         {openedHere && isListLoading && <RecipesEarlySlot />}
         <VirtualizedRecipeList
@@ -191,13 +234,12 @@ const Library = ({ collection }: { collection?: string }) => {
             setOrganizing(recipe);
           }}
           {...(isEmpty && {
-            emptyStateMessage: collection
-              ? "Nothing here yet"
-              : "No recipes yet",
-            emptyStateHint: collection
+            emptyStateMessage:
+              selectedTags.length > 0 ? "Nothing here yet" : "No recipes yet",
+            emptyStateHint: onlyTag
               ? "Pick from your recipes."
               : "Write one or import it with New recipe.",
-            emptyStateAction: collection && (
+            emptyStateAction: onlyTag && (
               <Button
                 startIcon={<PlusIcon size={14} weight="bold" />}
                 onClick={addRecipes}
@@ -208,8 +250,8 @@ const Library = ({ collection }: { collection?: string }) => {
           })}
         />
       </div>
-      {collection && isAdding && AddRecipes && (
-        <AddRecipes name={collection} onClose={() => setIsAdding(false)} />
+      {onlyTag && isAdding && AddRecipes && (
+        <AddRecipes name={onlyTag} onClose={() => setIsAdding(false)} />
       )}
       {organizing && RecipeCollections && (
         <RecipeCollections
@@ -219,4 +261,4 @@ const Library = ({ collection }: { collection?: string }) => {
       )}
     </div>
   );
-};
+}

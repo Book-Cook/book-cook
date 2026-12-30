@@ -5,12 +5,26 @@ import { z } from "zod";
 
 import { addShared, readShared, reportShared } from "src/server/community";
 import { isRateLimited } from "src/server/rateLimit";
+import {
+  featureShared,
+  isCurator,
+  rateShared,
+  viewShared,
+} from "src/server/signals";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
-const bodySchema = z.object({ action: z.enum(["add", "report"]) });
+const bodySchema = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["add", "report", "view"]) }),
+  z.object({
+    action: z.literal("rate"),
+    /** 0 takes it back. */
+    stars: z.number().int().min(0).max(5),
+  }),
+  z.object({ action: z.literal("feature"), isFeatured: z.boolean() }),
+]);
 
-/** GET reads a shared recipe, signed in or not. POST adds or reports it. */
+/** GET reads a shared recipe, signed in or not. POST does something with it. */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -35,7 +49,9 @@ export default async function handler(
     if (req.method === "GET") {
       const recipe = await readShared(db, recipeId, viewer);
       return recipe
-        ? res.status(200).json(recipe)
+        ? res
+            .status(200)
+            .json({ ...recipe, canFeature: isCurator(session?.user?.email) })
         : res.status(404).json({ message: "Recipe not found" });
     }
 
@@ -46,13 +62,32 @@ export default async function handler(
     if (!body.success) {
       return res.status(400).json({ message: "Invalid request body." });
     }
-    const isReport = body.data.action === "report";
-    if (await isRateLimited(isReport ? "report" : "copy", viewer)) {
+    const _id = new ObjectId(recipeId);
+    const { action } = body.data;
+    // Counted once however often it is sent.
+    if (action === "view") {
+      await viewShared(db, _id, viewer);
+      return res.status(200).json({});
+    }
+    if (action === "feature") {
+      if (!isCurator(session.user.email)) {
+        return res.status(403).json({ message: "Not allowed" });
+      }
+      return (await featureShared(db, _id, body.data.isFeatured))
+        ? res.status(200).json({})
+        : res.status(404).json({ message: "Recipe not found" });
+    }
+    if (await isRateLimited(action, viewer)) {
       return res
         .status(429)
         .json({ message: "That's a lot at once. Try again in an hour." });
     }
-    if (isReport) {
+    if (action === "rate") {
+      return (await rateShared(db, _id, viewer, body.data.stars))
+        ? res.status(200).json({})
+        : res.status(404).json({ message: "Recipe not found" });
+    }
+    if (action === "report") {
       if (!(await readShared(db, recipeId))) {
         return res.status(404).json({ message: "Recipe not found" });
       }
@@ -61,7 +96,7 @@ export default async function handler(
     }
     const added = await addShared(db, recipeId, viewer);
     return added
-      ? res.status(200).json({ recipeId: added })
+      ? res.status(200).json(added)
       : res.status(404).json({ message: "Recipe not found" });
   } catch (error) {
     console.error("Failed to handle a shared recipe:", error);

@@ -4,6 +4,7 @@ import type { Session } from "next-auth";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
+import { tagUntagged } from "src/server/autoTags";
 import { recordCollectionEdit } from "src/server/collectionEdits";
 import { getDb } from "src/utils/db";
 import { isBlankRecipe } from "src/utils/isBlankRecipe";
@@ -34,6 +35,9 @@ interface RecipeDocument {
 
 type VisibilityCondition =
   { isPublic: boolean } | { owner: string } | { owner: { $in: string[] } };
+
+/** How Community files and ranks it; no use to the app. */
+const PRIVATE = { shelf: 0, trend: 0, rating: 0, autoTagged: 0 } as const;
 
 const ALLOWED_METHODS = ["GET", "POST"];
 
@@ -74,6 +78,11 @@ const handleGetRequest = async (
     const visibilityConditions: VisibilityCondition[] = [];
 
     if (session?.user?.id) {
+      if (offsetNum === 0) {
+        await tagUntagged(db, session.user.id).catch((error) =>
+          console.error("Failed to tag older recipes:", error),
+        );
+      }
       // Always include the user's own recipes, even if the shared-owners
       // lookup below fails.
       visibilityConditions.push({ owner: session.user.id });
@@ -114,8 +123,7 @@ const handleGetRequest = async (
         : { $or: visibilityConditions };
     // Lists only show cards; the text is sent when asked for, to open recipes
     // from the device.
-    const projection =
-      include === "data" ? { shelf: 0 } : { shelf: 0, data: 0 };
+    const projection = include === "data" ? PRIVATE : { ...PRIVATE, data: 0 };
 
     if (search && typeof search === "string" && search.trim()) {
       // Match the text literally; a stray "(" or "*" would otherwise be

@@ -66,7 +66,7 @@ export const earlyPageScript = `
       ${planEarlyPaintScript}
       return;
     }
-    if (location.pathname !== '/recipes' || /[?&]collection=/.test(location.search)) return;
+    if (location.pathname !== '/recipes' || /[?&](tag|collection)=/.test(location.search)) return;
     var list = document.querySelector('[${RECIPE_LIST_ATTRIBUTE}]');
     if (!list) return;
     var width = list.getBoundingClientRect().width - ${RECIPE_GRID_PADDING_INLINE * 2};
