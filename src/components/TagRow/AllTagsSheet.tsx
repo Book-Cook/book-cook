@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
@@ -46,7 +45,6 @@ export const AllTagsSheet = ({
             aria-label="Find a tag"
             value={search}
             onChange={(_event, value) => setSearch(value)}
-            contentBefore={<MagnifyingGlassIcon size={16} />}
             enterKeyHint="done"
           />
         )

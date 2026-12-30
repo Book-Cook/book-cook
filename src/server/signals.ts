@@ -1,5 +1,6 @@
 import type { Collection, Db, ObjectId } from "mongodb";
 
+import { ratingsIn } from "./reviews";
 import {
   ANY,
   type RecipeDocument,
@@ -13,8 +14,6 @@ type By = { recipeId: ObjectId; userId: string };
 
 const viewsIn = (db: Db): Collection<By & { at: Date }> =>
   db.collection("recipe_views");
-const ratingsIn = (db: Db): Collection<By & { stars: number }> =>
-  db.collection("recipe_ratings");
 
 /** Counts attention to a recipe, for it and for each of its tags. */
 export const raiseTrend = async (
@@ -79,12 +78,16 @@ export const viewShared = async (
 const ASSUMED = { count: 5, stars: 3.5 };
 const LOVED = 4;
 
-/** Leaves, changes, or with 0 takes back, this cook's rating. */
+/**
+ * Leaves, changes, or with 0 takes back, this cook's rating. What they wrote
+ * stays unless there is new text.
+ */
 export const rateShared = async (
   db: Db,
   recipeId: ObjectId,
   userId: string,
   stars: number,
+  text?: string,
 ): Promise<boolean> => {
   const recipe = await listed(db, recipeId, userId);
   if (!recipe) {
@@ -94,7 +97,10 @@ export const rateShared = async (
   const before = stars
     ? await ratingsIn(db).findOneAndUpdate(
         mine,
-        { $set: { stars } },
+        {
+          $set: { stars, at: new Date(), ...(text && { text }) },
+          ...(text === "" && { $unset: { text: "" } }),
+        },
         { upsert: true },
       )
     : await ratingsIn(db).findOneAndDelete(mine);
@@ -145,12 +151,11 @@ export const rateShared = async (
   return true;
 };
 
-export const starsBy = async (
-  db: Db,
-  recipeId: ObjectId,
-  userId: string,
-): Promise<number | undefined> =>
-  (await ratingsIn(db).findOne({ recipeId, userId }))?.stars;
+export const ratingBy = (db: Db, recipeId: ObjectId, userId: string) =>
+  ratingsIn(db).findOne(
+    { recipeId, userId },
+    { projection: { stars: 1, text: 1 } },
+  );
 
 /** People trusted to pick recipes, by email, separated by commas. */
 export const isCurator = (email: string | null | undefined): boolean =>

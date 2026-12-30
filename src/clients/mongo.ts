@@ -180,10 +180,23 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("recipe_ratings")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
     db.collection("recipe_ratings").createIndex({ userId: 1 }),
+    db.collection("recipe_ratings").createIndex({ recipeId: 1, stars: 1 }),
+    db
+      .collection("recipe_ratings")
+      .createIndex(
+        { recipeId: 1, at: -1, _id: -1 },
+        { partialFilterExpression: { text: { $exists: true } } },
+      ),
+    db
+      .collection("recipe_cooks")
+      .createIndex({ userId: 1, recipeId: 1, day: 1 }, { unique: true }),
+    db
+      .collection("recipe_cooks")
+      .createIndex({ at: 1 }, { expireAfterSeconds: 120 * 24 * 60 * 60 }),
     db
       .collection("recipe_views")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
-    db.collection("recipe_views").createIndex({ userId: 1 }),
+    db.collection("recipe_views").createIndex({ userId: 1, at: -1 }),
     // Opening a recipe again counts again after a month.
     db
       .collection("recipe_views")

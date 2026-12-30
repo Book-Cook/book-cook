@@ -92,6 +92,7 @@ export default async function handler(
           "recipe_reports",
           "recipe_views",
           "recipe_ratings",
+          "recipe_cooks",
           "follows",
           "collection_edits",
         ]) {

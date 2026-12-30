@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import styles from "./Plan.module.css";
@@ -161,7 +160,6 @@ export const AddToDaySheet = ({
               setSearch(value);
               listRef.current?.scrollTo({ top: 0 });
             }}
-            contentBefore={<MagnifyingGlassIcon size={16} />}
             enterKeyHint="done"
           />
         </form>

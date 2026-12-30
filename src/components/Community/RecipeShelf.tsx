@@ -1,4 +1,4 @@
-import Link, { type LinkProps } from "next/link";
+import Link from "next/link";
 
 import type { Recipe } from "src/clientToServer/types";
 import styles from "./RecipeShelf.module.css";
@@ -14,20 +14,22 @@ export const RecipeShelf = ({
 }: {
   name: string;
   recipes: Recipe[];
-  moreHref: LinkProps["href"];
+  moreHref?: string;
   onAdd: (recipe: Recipe) => void;
 }) => (
   <ShelfRow
     name={name}
     more={
-      <Link
-        href={moreHref}
-        shallow
-        className={styles.more}
-        aria-label={`See all ${name}`}
-      >
-        See all
-      </Link>
+      moreHref && (
+        <Link
+          href={moreHref}
+          shallow
+          className={styles.more}
+          aria-label={`See all ${name}`}
+        >
+          See all
+        </Link>
+      )
     }
   >
     {recipes.map((recipe) => (

@@ -142,6 +142,14 @@ function RecipeDocument({
   // it and a reload comes straight back to it.
   const [CookMode, preloadCookMode] = useIdleImport(loadCookMode);
   const cooking = router.query.cook !== undefined;
+  useEffect(() => {
+    // Community suggests more of what is cooked; nothing here waits for it.
+    if (cooking && savedId) {
+      fetch(`/api/recipes/${savedId}/cooked`, { method: "POST" }).catch(
+        () => undefined,
+      );
+    }
+  }, [cooking, savedId]);
   // A planned meal opens cook mode at the size it was planned for.
   const cookScale = Number(router.query.cook);
   const initialScale = SCALES.includes(cookScale) ? cookScale : 1;

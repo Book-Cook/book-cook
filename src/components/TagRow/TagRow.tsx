@@ -15,20 +15,17 @@ const TagLink = ({
   href,
   isChosen,
   replace,
-  onChoose,
 }: {
   tag: string;
   href: string;
   isChosen: boolean;
   replace: boolean;
-  onChoose?: () => void;
 }) => (
   <Link
     href={href}
     shallow
     scroll={false}
     replace={replace}
-    onClick={onChoose}
     className={styles.tag}
     aria-current={isChosen || undefined}
   >
@@ -46,15 +43,13 @@ export const TagRow = ({
   suggested,
   groups,
   hrefOf,
-  onChoose,
 }: {
   chosen: string[];
   suggested: string[];
   /** Every tag there is, for a list of them all; absent until known. */
   groups?: TagGroup[];
   /** Where these being chosen leads. */
-  hrefOf: (chosen: string[], changed: string) => string;
-  onChoose?: (tag: string) => void;
+  hrefOf: (chosen: string[]) => string;
 }) => {
   const [Sheet, requestSheet] = useIdleImport(loadSheet);
   const [isOpen, setIsOpen] = useState(false);
@@ -84,10 +79,9 @@ export const TagRow = ({
           <TagLink
             key={tag}
             tag={tag}
-            href={hrefOf(toggled(tag), tag)}
+            href={hrefOf(toggled(tag))}
             isChosen={chosen.includes(tag)}
             replace={chosen.length > 0}
-            onChoose={() => onChoose?.(tag)}
           />
         ),
       )}
@@ -95,7 +89,7 @@ export const TagRow = ({
         <Sheet
           groups={groups}
           chosen={chosen}
-          hrefOf={(tag) => hrefOf(toggled(tag), tag)}
+          hrefOf={(tag) => hrefOf(toggled(tag))}
           onClose={() => setIsOpen(false)}
         />
       )}

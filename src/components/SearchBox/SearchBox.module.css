@@ -1,163 +1,120 @@
 .root {
+  --icon-size: 16px;
+  --edge: 12px;
   position: relative;
   display: inline-flex;
   width: 100%;
   align-items: center;
 }
 
-.input {
+.large {
+  --icon-size: 20px;
+  --edge: 16px;
+}
+
+.icon {
+  position: absolute;
+  left: var(--edge);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--ui-TextLabel);
+  pointer-events: none;
+}
+
+.field {
   width: 100%;
-  height: var(--control-height-md);
-  padding: 0 32px 0 10px;
-  border: 1px solid var(--ui-ControlBorder);
-  border-radius: var(--radius-md);
-  font-size: var(--type-size-sm);
-  line-height: 20px;
-  letter-spacing: var(--type-tracking-snug);
-  background: var(--ui-Canvas);
+  height: 40px;
+  padding: 0 40px 0 calc(var(--edge) + var(--icon-size) + 8px);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
-  box-shadow: var(--shadow-xs);
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  letter-spacing: var(--type-tracking-snug);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition:
     border-color var(--motion-default),
     box-shadow var(--motion-default),
     background-color var(--motion-default);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.input:hover:not(:disabled):not(:focus) {
-  border-color: var(--ui-ControlBorderHover);
+.large .field {
+  height: 48px;
+  padding-right: 48px;
+  font-size: var(--type-size-md);
+  cursor: text;
 }
 
-.input::placeholder {
-  color: var(--ui-TextCaption);
+.field::placeholder,
+.field[data-empty] {
+  color: var(--ui-TextLabel);
 }
 
-.input:focus {
+.field:focus-visible {
   outline: none;
   border-color: var(--brand-Primary);
+  background: var(--ui-Canvas);
   box-shadow: 0 0 0 3px
     color-mix(in srgb, var(--brand-Primary) 20%, transparent);
 }
 
 /* Native search clear button duplicates our own */
-.input::-webkit-search-cancel-button {
+.field::-webkit-search-cancel-button {
   display: none;
 }
 
-.input:disabled {
+.field:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.withContentBefore {
-  padding-left: 32px;
-}
-
-.contentBefore {
+.clear {
   position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+  right: var(--edge);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ui-TextCaption);
-  pointer-events: none;
-}
-
-.contentBefore svg {
-  width: 15px;
-  height: 15px;
-}
-
-.contentAfter {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ui-TextCaption);
-}
-
-.clearButton {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ui-TextCaption);
-  border-radius: var(--radius-xs);
-  transition:
-    background-color var(--motion-fast),
-    color var(--motion-fast);
-}
-
-.large .input {
-  height: 48px;
-  padding: 0 44px;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  background: var(--ui-ControlHover);
-  box-shadow: none;
-  font-size: var(--type-size-md);
-}
-
-.large .input:hover:not(:disabled):not(:focus) {
-  border-color: transparent;
-  background: var(--ui-ControlPressed);
-}
-
-.large .input:focus {
-  border-color: var(--brand-Primary);
-  background: var(--ui-Canvas);
-}
-
-.large .contentBefore {
-  left: 16px;
-}
-
-.large .contentBefore svg {
   width: 18px;
   height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-TextCaption);
+  color: var(--ui-Canvas);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.large .clearButton {
-  right: 14px;
+/* A thumb-sized target around the small mark. */
+.clear::after {
+  position: absolute;
+  inset: -13px;
+  content: "";
 }
 
-.large .clearButton svg {
-  width: 16px;
-  height: 16px;
+.clear:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
 }
 
-.clearButton:hover {
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextSecondary);
-}
+@media (hover: hover) {
+  .large .field:hover {
+    background: var(--ui-ControlPressed);
+  }
 
-.clearButton:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-Ring);
+  .clear:hover {
+    background: var(--ui-TextLabel);
+  }
 }
 
 @media (pointer: coarse) {
-  .input {
-    height: 40px;
+  .field {
+    height: 44px;
     font-size: var(--type-size-md);
-  }
-
-  /* A thumb-sized target around the small mark. */
-  .clearButton::after {
-    position: absolute;
-    inset: -10px;
-    content: "";
   }
 }

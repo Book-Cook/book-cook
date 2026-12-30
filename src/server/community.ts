@@ -2,20 +2,22 @@ import { CopyObjectCommand } from "@aws-sdk/client-s3";
 import type { Db, Filter, FindOptions } from "mongodb";
 import { MongoServerError, ObjectId } from "mongodb";
 
+import { namesOf } from "./names";
 import {
   ANY,
-  inTitle,
+  inMain,
   type RecipeDocument,
   recipesIn,
   shelveOlder,
   tagsIn,
   wordsIn,
 } from "./shelves";
-import { raiseTrend, starsBy } from "./signals";
+import { raiseTrend, ratingBy } from "./signals";
+import { likesToday, luckOf, type Taste, TASTE_GROUPS, tasteOf } from "./taste";
 import { WORTH } from "./trend";
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
 import { searchedWords } from "../recipeReader";
-import { groupOf, isTagName, mainTags } from "../utils/communityTags";
+import { groupOf, mainTags } from "../utils/communityTags";
 import { withDishEmoji } from "../utils/recipeEmoji";
 
 import { randomUUID } from "node:crypto";
@@ -32,6 +34,7 @@ export type SharedRecipe = Pick<
   creatorName?: string;
   cook?: Cook;
   stars?: { average: number; count: number };
+  views: number;
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
 };
@@ -42,24 +45,6 @@ const MAX_SEARCHED_WORDS = 5;
 const MEANINGS_PER_WORD = 6;
 /** Better no answer than one search holding up everyone's. */
 const MAX_LIST_MS = 5000;
-
-/** What cooks are called, by user id. */
-const namesOf = async (
-  db: Db,
-  owners: string[],
-): Promise<Map<string, string>> => {
-  const ids = [...new Set(owners)].filter((id) => ObjectId.isValid(id));
-  const users = await db
-    .collection<{ name?: string }>("users")
-    .find(
-      { _id: { $in: ids.map((id) => new ObjectId(id)) } },
-      { projection: { name: 1 } },
-    )
-    .toArray();
-  return new Map(
-    users.flatMap(({ _id, name }) => (name ? [[_id.toString(), name]] : [])),
-  );
-};
 
 /** Which of these recipes' tags everyone may see. */
 const openTagsOf = async (
@@ -79,7 +64,7 @@ const asShared = (
   names: Map<string, string>,
   openTags: Set<string>,
 ): SharedRecipe => {
-  const { _id, title, emoji, imageURL, createdAt, publishedAt, stars } =
+  const { _id, title, emoji, imageURL, createdAt, publishedAt, stars, views } =
     withDishEmoji(recipe);
   // Recipes made public before names were shown were not shared with one.
   const name = publishedAt && names.get(recipe.owner);
@@ -90,6 +75,7 @@ const asShared = (
     imageURL,
     createdAt: publishedAt ?? createdAt,
     tags: (recipe.shelf?.tags ?? []).filter((tag) => openTags.has(tag)),
+    views: views ?? 0,
     ...(name && { creatorName: name, cook: { id: recipe.owner, name } }),
     ...(stars &&
       stars.count > 0 && {
@@ -287,7 +273,7 @@ const searchPage = async (
   if (meanings.length === 0) {
     return { found: [], field: "adds", isLater: false, firstCount: 0 };
   }
-  const named = meanings.map((terms) => terms.map(inTitle));
+  const named = meanings.map((terms) => terms.map(inMain));
   const tagged = tags.map((tag) => oneOf("shelf.tags", [tag]));
   const first = after?.isLater
     ? []
@@ -467,44 +453,59 @@ const topTags = (db: Db): Promise<string[]> => {
   return tagsRead.tags;
 };
 
-const TAGS_FOUND = 8;
-/** Read before the plainest are chosen. */
+const TAGS_FOUND = 6;
+/** Read before those that fit best are chosen. */
 const MATCHES_READ = 60;
 
 /**
- * Tags with a word that starts with what is typed: "lasagne" before "garlic
- * lasagne", then the liveliest.
+ * Tags for what is typed. One word finds every tag with a word that starts so:
+ * "lasagne" before "garlic lasagne", then the liveliest. Of several, a tag must
+ * have all, or be made only of them: "thai soup" finds "thai" and "soup".
  */
 export const findTags = async (db: Db, typed: string): Promise<string[]> => {
-  const start = typed
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .trim();
-  if (!start || !isTagName(start)) {
+  const words = searchedWords(typed).slice(0, MAX_SEARCHED_WORDS);
+  if (words.length === 0) {
     return [];
   }
   const found = await tagsIn(db)
-    // Letters, digits, spaces, ' and - only, so safe in a pattern.
+    // Letters and digits only, so safe in a pattern.
     .find(
-      { isOpen: true, _id: new RegExp(`(?:^| )${start}`) },
+      {
+        isOpen: true,
+        _id: new RegExp(`(?:^|[ '-])(?:${words.flat().join("|")})`),
+      },
       { projection: { _id: 1 }, maxTimeMS: MAX_LIST_MS },
     )
     .sort({ trend: -1 })
     .limit(MATCHES_READ)
     .map(({ _id }) => _id)
     .toArray();
-  const extra = (tag: string): number =>
-    tag.split(" ").length + (tag.startsWith(start) ? 0 : 1);
+  const fitting = found.flatMap((tag) => {
+    const parts = tag.split(/[ '-]/);
+    const has = (starts: string[], part: string): boolean =>
+      starts.some((start) => part.startsWith(start));
+    const fits = words.filter((starts) =>
+      parts.some((part) => has(starts, part)),
+    ).length;
+    const others = parts.filter(
+      (part) => !words.some((starts) => has(starts, part)),
+    ).length;
+    return fits === words.length || others === 0
+      ? [{ tag, order: (words.length - fits) * 10 + others + parts.length }]
+      : [];
+  });
   return usedOf(
     db,
-    found.sort((a, b) => extra(a) - extra(b)).slice(0, TAGS_FOUND),
+    fitting
+      .sort((a, b) => a.order - b.order)
+      .slice(0, TAGS_FOUND)
+      .map(({ tag }) => tag),
   );
 };
 
-const TRENDING_TAGS = 12;
+const TRENDING_TAGS = 8;
 /** So that they are not all cuisines. */
-const TRENDING_PER_GROUP = 3;
+const TRENDING_PER_GROUP = 2;
 
 const trendingOf = (tags: string[]): string[] => {
   const counts = new Map<string, number>();
@@ -517,78 +518,174 @@ const trendingOf = (tags: string[]): string[] => {
     .slice(0, TRENDING_TAGS);
 };
 
-/** The kinds worth a row of their own: "quick" says little about a dish. */
-const TAG_SHELVES = 3;
-const SHELF_GROUPS = ["Cuisines", "Dishes", "Ingredients"];
-
 const SHELF_LENGTH = 15;
 /** Enough to fill a shelf after leaving out what is on those above. */
 const SHELF_CANDIDATES = 45;
+/** Fewer are not worth a row about what someone likes. */
+const SHELF_LEAST = 3;
+/** How many of a cook's likes a day is made of. */
+const LIKES_READ = 4;
+const LIKED_SHELVES = 2;
 const COOKS_SHOWN = 12;
 /** How many of the best take turns as the recipe of the day. */
 const DAILY_CHOICES = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** What a recipe nobody rated yet counts as. */
+const UNRATED = 3500;
 
 /** A row on the front page. */
 export type ShelfName =
-  "following" | "trending" | "picks" | "top" | "new" | (string & {});
+  "forYou" | "following" | "trending" | "picks" | "top" | "new" | (string & {});
 
-/** The front page: one recipe large, then short rows, none of it repeated. */
-export const readFrontPage = async (db: Db, viewer: string) => {
+type Row = {
+  name: ShelfName;
+  /** Of a tag: whether the viewer likes it, or might. */
+  why?: "liked" | "try";
+  found: RecipeDocument[];
+  least?: number;
+};
+
+/** One from each list in turn. */
+const inTurns = <T>(lists: T[][]): T[] =>
+  Array.from({ length: Math.max(0, ...lists.map(({ length }) => length)) })
+    .flatMap((_, index) => lists.map((list) => list.at(index)))
+    .filter((one) => one !== undefined);
+
+/** Today's best first: what fits the most likes, is well rated, and some luck. */
+const bestFor = (
+  recipes: RecipeDocument[],
+  likes: Taste["likes"],
+  luck: (name: string) => number,
+): RecipeDocument[] => {
+  const score = ({ _id, shelf, rating, imageURL }: RecipeDocument): number =>
+    (shelf?.tags ?? []).reduce((sum, tag) => sum + (likes.get(tag) ?? 0), 0) *
+    ((rating ?? UNRATED) / UNRATED) ** 2 *
+    (imageURL ? 1 : 0.5) *
+    (0.5 + luck(_id.toString()));
+  return recipes
+    .map((recipe) => ({ recipe, score: score(recipe) }))
+    .sort((a, b) => b.score - a.score)
+    .map(({ recipe }) => recipe);
+};
+
+/**
+ * The front page: one recipe large, then short rows, none of it repeated. It
+ * follows what the viewer has been adding, planning and making, and is made
+ * anew each day.
+ */
+export const readFrontPage = async (
+  db: Db,
+  viewer: string,
+  now = Date.now(),
+) => {
   await shelveOlder(db);
-  const [visible, tags, followed] = await Promise.all([
+  const [visible, tags, followed, { likes, seen }] = await Promise.all([
     visibleTo(db, viewer),
     topTags(db),
     followedBy(db, viewer),
+    tasteOf(db, viewer, now),
   ]);
-  const trendingTags = trendingOf(tags);
-  // One of each kind of row, such as a cuisine, a dish and an ingredient.
-  const shelfTags = SHELF_GROUPS.flatMap(
-    (group) => tags.find((tag) => groupOf(tag) === group) ?? [],
-  ).slice(0, TAG_SHELVES);
+  const luck = luckOf(viewer, now);
+  const byLuck = (names: string[]): string[] =>
+    names.toSorted((a, b) => luck(a) - luck(b));
+  const isNewTo = ({ _id, owner }: RecipeDocument): boolean =>
+    owner !== viewer && !seen.has(_id.toString());
+
+  const liked = likesToday(likes, luck).slice(0, LIKES_READ);
+  const others = byLuck(tags.filter((tag) => !likes.has(tag)));
+  const ofGroup = (group: string): string[] =>
+    others.filter((tag) => groupOf(tag) === group).slice(0, 1);
+  // Something else for those whose taste is known; otherwise one of each.
+  const tried =
+    liked.length > 0 ? ofGroup("Cuisines") : TASTE_GROUPS.flatMap(ofGroup);
+
   const read = (query: Filter<RecipeDocument>, field: SortField) =>
     pageAfter(db, { ...visible, ...query }, field, undefined, SHELF_CANDIDATES);
-  const [following, trending, picks, top, newest, ...byTag] = await Promise.all(
-    [
+  const tagged = (tag: string) => read({ "shelf.tags": tag }, "trend");
+  const [following, trending, picks, top, newest, byLiked, byTried] =
+    await Promise.all([
       followed.length > 0 ? read(by(followed), "shelf.at") : [],
       read({ "shelf.tags": ANY }, "trend"),
       read(PICKED, "featuredAt"),
       read({ "shelf.tags": ANY, ...rated("top") }, "rating"),
       read({ "shelf.tags": ANY }, "shelf.at"),
-      ...shelfTags.map((tag) => read({ "shelf.tags": tag }, "trend")),
-    ],
-  );
+      Promise.all(liked.map(tagged)),
+      Promise.all(tried.map(tagged)),
+    ]);
 
-  const best = [...top, ...trending]
-    .filter(({ imageURL }) => imageURL)
-    .slice(0, DAILY_CHOICES);
-  const hero = picks.length
-    ? picks[0]
-    : best.at(Math.floor(Date.now() / DAY_MS) % Math.max(1, best.length));
+  const likedLists = byLiked.map((found) =>
+    bestFor(found.filter(isNewTo), likes, luck),
+  );
+  const forYou = [
+    ...new Map(
+      inTurns(likedLists).map((recipe) => [recipe._id.toString(), recipe]),
+    ).values(),
+  ];
+
+  const ofTheDay = (from: RecipeDocument[]): RecipeDocument | undefined => {
+    const choices = from.filter(({ imageURL }) => imageURL);
+    const fresh = choices.filter(isNewTo);
+    return (fresh.length > 0 ? fresh : choices)
+      .slice(0, DAILY_CHOICES)
+      .toSorted((a, b) => luck(a._id.toString()) - luck(b._id.toString()))
+      .at(0);
+  };
+  const picked = ofTheDay(picks);
+  const suggested = picked ? undefined : ofTheDay(forYou);
+  const hero = picked ?? suggested ?? ofTheDay([...top, ...trending]);
 
   const placed = new Set<string>(hero && [hero._id.toString()]);
-  const rows: { name: ShelfName; found: RecipeDocument[] }[] = [
+  const likedRows = liked.map((name, index): Row => ({
+    name,
+    why: "liked",
+    found: likedLists[index],
+    least: SHELF_LEAST,
+  }));
+  const triedRows = tried.map((name, index): Row => ({
+    name,
+    ...(liked.length > 0 && { why: "try" }),
+    found: byTried[index],
+  }));
+  const rows: Row[] = [
+    // Of one like alone it would be that like's own row again.
+    ...(liked.length > 1
+      ? [{ name: "forYou", found: forYou, least: SHELF_LEAST }]
+      : []),
     { name: "following", found: following },
+    ...likedRows.slice(0, 1),
     { name: "trending", found: trending },
     { name: "picks", found: picks },
-    { name: "top", found: top },
+    ...likedRows.slice(1, LIKED_SHELVES),
+    {
+      name: "top",
+      // The best take turns, or it would be the same row for months.
+      found: top.toSorted(
+        (a, b) => luck(a._id.toString()) - luck(b._id.toString()),
+      ),
+    },
+    ...triedRows,
     { name: "new", found: newest },
-    ...shelfTags.map((name, index) => ({ name, found: byTag[index] })),
   ];
-  const shelves = rows.flatMap(({ name, found }) => {
-    // Those with a photo lead the row.
+  const shelves = rows.flatMap(({ name, why, found, least = 1 }) => {
+    // What is new to the viewer leads the row, then what has a photo.
     const recipes = found
       .filter(({ _id }) => !placed.has(_id.toString()))
-      .sort((a, b) => Number(!a.imageURL) - Number(!b.imageURL))
+      .sort(
+        (a, b) =>
+          Number(!isNewTo(a)) - Number(!isNewTo(b)) ||
+          Number(!a.imageURL) - Number(!b.imageURL),
+      )
       .slice(0, SHELF_LENGTH);
+    if (recipes.length < least) {
+      return [];
+    }
     recipes.forEach(({ _id }) => placed.add(_id.toString()));
-    return recipes.length > 0 ? [{ name, recipes }] : [];
+    return [{ name, why, recipes }];
   });
 
   // Whoever made what is doing well.
   const cooks = [
     ...new Set(
-      [...top, ...trending]
+      [...forYou, ...top, ...trending]
         .filter(({ publishedAt }) => publishedAt)
         .map(({ owner }) => owner),
     ),
@@ -605,12 +702,16 @@ export const readFrontPage = async (db: Db, viewer: string) => {
   ]);
   let start = hero ? 1 : 0;
   return {
-    hero: hero && { ...shown[0], isPicked: picks.length > 0 },
-    shelves: shelves.map(({ name, recipes }) => ({
+    hero: hero && {
+      ...shown[0],
+      why: picked ? "picked" : suggested ? "forYou" : "today",
+    },
+    shelves: shelves.map(({ name, why, recipes }) => ({
       name,
+      why,
       recipes: shown.slice(start, (start += recipes.length)),
     })),
-    trendingTags,
+    tags: [...new Set([...liked, ...trendingOf(tags)])].slice(0, TRENDING_TAGS),
     cooks: cooks.flatMap((id): Cook[] => {
       const name = names.get(id);
       return name ? [{ id, name }] : [];
@@ -625,6 +726,9 @@ const findShared = (db: Db, id: string): Promise<RecipeDocument | null> =>
     hidden: { $ne: true },
   });
 
+export const isShared = async (db: Db, id: string): Promise<boolean> =>
+  (await findShared(db, id)) !== null;
+
 const copyOf = (db: Db, owner: string, id: string) =>
   recipesIn(db).findOne(
     { owner, "copiedFrom.id": { $eq: id } },
@@ -636,11 +740,11 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   if (!recipe) {
     return null;
   }
-  const [names, openTags, copy, myStars, follow] = await Promise.all([
+  const [names, openTags, copy, mine, follow] = await Promise.all([
     namesOf(db, [recipe.owner]),
     openTagsOf(db, [recipe]),
     viewer ? copyOf(db, viewer, id) : null,
-    viewer ? starsBy(db, recipe._id, viewer) : undefined,
+    viewer ? ratingBy(db, recipe._id, viewer) : undefined,
     viewer
       ? db.collection("follows").findOne({ userId: viewer, cook: recipe.owner })
       : null,
@@ -652,9 +756,9 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
     /** The viewer's own recipe, or the copy they added. */
     inLibrary: isOwn ? id : copy?._id.toString(),
     isOwn,
-    views: recipe.views ?? 0,
     adds: recipe.adds ?? 0,
-    myStars,
+    myStars: mine?.stars,
+    myReview: mine?.text,
     isFollowing: follow !== null,
     isFeatured: recipe.featuredAt !== undefined,
   };

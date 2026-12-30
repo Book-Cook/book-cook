@@ -1,18 +1,29 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link, { type LinkProps } from "next/link";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/router";
 
-import { communitySearchQueryOptions } from "src/clientToServer/fetch/community";
+import {
+  communityFrontQueryOptions,
+  communitySearchQueryOptions,
+  communityTagsQueryOptions,
+} from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import type { Recipe } from "src/clientToServer/types";
+import { collectionTitle } from "src/utils/collections";
 import { searchOwn } from "./searchOwn";
 import styles from "./SearchSheet.module.css";
 import { Button } from "../Button";
+import { communityUrl } from "../Community/communityUrl";
 import { PlanThumb } from "../Plan/PlanThumb";
+import { Score } from "../Rating";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
+import tagStyles from "../TagRow/TagRow.module.css";
 
 const SHOWN_AT_FIRST = 6;
 // A few more than are shown, as some may be the cook's own.
@@ -29,7 +40,7 @@ const Results = ({
   recipes: Recipe[];
   path: "/recipes" | "/community";
   /** Where the rest are, when they are not here. */
-  moreHref?: LinkProps["href"];
+  moreHref?: string;
   onOpen: () => void;
 }) => {
   const [showAll, setShowAll] = useState(false);
@@ -55,6 +66,9 @@ const Results = ({
               <span className={styles.creator}>By {recipe.creatorName}</span>
             )}
           </span>
+          {recipe.stars && (
+            <Score stars={recipe.stars} className={styles.score} />
+          )}
         </Link>
       ))}
       {!showAll && recipes.length > SHOWN_AT_FIRST && (
@@ -72,55 +86,129 @@ const Results = ({
   );
 };
 
-/** Finds a recipe of the cook's by name or ingredient, then in Community. */
-export const SearchSheet = ({ onClose }: { onClose: () => void }) => {
+const Tag = ({ tag, onOpen }: { tag: string; onOpen: () => void }) => (
+  <Link
+    href={communityUrl({ tags: [tag] })}
+    className={tagStyles.tag}
+    onClick={onOpen}
+  >
+    {collectionTitle(tag)}
+  </Link>
+);
+
+/**
+ * The one search: tags, the cook's recipes by name or ingredient, and those
+ * shared in Community, which come first when searching from there.
+ */
+export const SearchSheet = ({
+  inCommunity = false,
+  initialText = "",
+  onClose,
+}: {
+  inCommunity?: boolean;
+  initialText?: string;
+  onClose: () => void;
+}) => {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const typed = text.trim();
 
   const { data: downloaded, isPending: isDownloading } = useQuery({
     ...recipeTextsQueryOptions,
     staleTime: Infinity,
   });
-  const query = useDeferredValue(typed);
-  const own = useMemo(
-    () => searchOwn(downloaded ?? [], query),
-    [downloaded, query],
-  );
-
   // The server is asked once typing pauses.
-  const [asked, setAsked] = useState("");
+  const [asked, setAsked] = useState(initialText);
   useEffect(() => {
     const timer = setTimeout(() => setAsked(typed), 250);
     return () => clearTimeout(timer);
   }, [typed]);
-  const { data: community, isFetching } = useQuery({
-    ...communitySearchQueryOptions(asked, COMMUNITY_LIMIT),
+  // Both at once, so that nothing moves as the second arrives.
+  const queryClient = useQueryClient();
+  const { data: found, isFetching } = useQuery({
+    queryKey: ["search", asked],
+    queryFn: async () => {
+      const [tags, { recipes }] = await Promise.all([
+        queryClient.fetchQuery(communityTagsQueryOptions(asked)),
+        queryClient.fetchQuery(
+          communitySearchQueryOptions(asked, COMMUNITY_LIMIT),
+        ),
+      ]);
+      return { text: asked, tags, recipes };
+    },
     enabled: asked.length > 1,
     placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
   });
+  const { data: front } = useQuery({
+    ...communityFrontQueryOptions,
+    enabled: inCommunity,
+  });
+  const tags =
+    (typed.length > 1 ? found?.tags : typed ? [] : front?.tags) ?? [];
+
+  // Under the shared ones, the cook's own wait for them.
+  const query = useDeferredValue(
+    inCommunity && typed ? (found?.text ?? "") : typed,
+  );
+  const own = useMemo(
+    () => searchOwn(downloaded ?? [], query),
+    [downloaded, query],
+  );
   // The cook's own are already in the first list.
   const ownIds = new Set(downloaded?.map(({ _id }) => _id));
   const shared =
     typed.length > 1
-      ? (community?.recipes ?? []).filter(({ _id }) => !ownIds.has(_id))
+      ? (found?.recipes ?? []).filter(({ _id }) => !ownIds.has(_id))
       : [];
 
   const isSettled =
-    typed === query && typed === asked && !isFetching && !isDownloading;
-  const isEmpty = own.length === 0 && shared.length === 0;
+    (inCommunity || typed === query) &&
+    typed === asked &&
+    !isFetching &&
+    !isDownloading;
+  const isEmpty = own.length === 0 && shared.length === 0 && tags.length === 0;
 
-  const openFirst = (): void => {
-    const [first] = searchOwn(downloaded ?? [], typed);
-    const href = first
-      ? `/recipes/${first._id}`
-      : isSettled && shared[0] && `/community/${shared[0]._id}`;
-    if (typed && href) {
+  const submit = (): void => {
+    const [first] = inCommunity ? [] : searchOwn(downloaded ?? [], typed);
+    if (typed) {
       onClose();
-      void router.push(href);
+      void router.push(
+        first ? `/recipes/${first._id}` : communityUrl({ search: typed }),
+      );
     }
   };
+
+  const ownResults = (
+    <Results
+      key={`own ${query}`}
+      title={query ? "Your recipes" : "Newest"}
+      recipes={query ? own : own.slice(0, SHOWN_AT_FIRST)}
+      path="/recipes"
+      onOpen={onClose}
+    />
+  );
+  const tagResults = tags.length > 0 && (
+    <section key="tags">
+      <h3 className={styles.heading}>{typed ? "Tags" : "Browse"}</h3>
+      <div className={tagStyles.group}>
+        {tags.map((tag) => (
+          <Tag key={tag} tag={tag} onOpen={onClose} />
+        ))}
+      </div>
+    </section>
+  );
+  const sharedResults = (
+    <Results
+      key={`community ${asked}`}
+      title="Community"
+      recipes={shared}
+      path="/community"
+      moreHref={communityUrl({ search: asked })}
+      onOpen={onClose}
+    />
+  );
 
   return (
     <Sheet
@@ -131,7 +219,7 @@ export const SearchSheet = ({ onClose }: { onClose: () => void }) => {
       search={
         <SearchBox
           ref={inputRef}
-          placeholder="Recipe or ingredient"
+          placeholder="Recipes, ingredients or tags"
           aria-label="Search recipes"
           value={text}
           onChange={(_event, value) => setText(value)}
@@ -139,31 +227,18 @@ export const SearchSheet = ({ onClose }: { onClose: () => void }) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               // Or it also presses the button that focus returns to.
               event.preventDefault();
-              openFirst();
+              submit();
             }
           }}
-          contentBefore={<MagnifyingGlassIcon size={16} />}
           enterKeyHint="search"
           autoComplete="off"
         />
       }
     >
       <div className={styles.results}>
-        <Results
-          key={`own ${query}`}
-          title={query ? "Your recipes" : "Newest"}
-          recipes={query ? own : own.slice(0, SHOWN_AT_FIRST)}
-          path="/recipes"
-          onOpen={onClose}
-        />
-        <Results
-          key={`community ${asked}`}
-          title="Community"
-          recipes={shared}
-          path="/community"
-          moreHref={{ pathname: "/community", query: { search: asked } }}
-          onOpen={onClose}
-        />
+        {inCommunity
+          ? [tagResults, sharedResults, query && ownResults]
+          : [ownResults, tagResults, sharedResults]}
         {isEmpty && isSettled && (
           <p className={styles.empty}>
             {typed ? "Nothing found." : "No recipes yet."}

@@ -97,17 +97,26 @@
   line-height: 20px;
 }
 
-.stars {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.score {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--ui-TextPrimary);
-  font-weight: var(--type-weight-medium);
+  font: inherit;
+  cursor: pointer;
 }
 
-.quiet {
-  color: var(--ui-TextLabel);
-  font-weight: var(--type-weight-regular);
+.score::after {
+  position: absolute;
+  inset: -12px -8px;
+  content: "";
+}
+
+.score:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
 }
 
 .creator {
@@ -146,32 +155,9 @@ a.cook:hover .name {
   margin-top: var(--space-4);
 }
 
-.add.add,
 .file.file {
   height: 52px;
-  border-radius: 14px;
   font-size: var(--type-size-md);
-}
-
-.add {
-  flex: 1;
-}
-
-.check {
-  color: var(--brand-Text);
-  animation: check 260ms var(--ease-out);
-}
-
-@keyframes check {
-  from {
-    transform: scale(0.4);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .check {
-    animation: none;
-  }
 }
 
 .text {
@@ -197,12 +183,6 @@ a.cook:hover .name {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-8);
-}
-
-.rating {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--ui-Divider);
 }
 
 @media (max-width: 1100px) {
@@ -295,6 +275,11 @@ a.cook:hover .name {
     padding: var(--space-3) 16px;
     border-top: 1px solid var(--ui-Divider);
     background: var(--ui-PageBackground);
+  }
+
+  .actions .add {
+    flex: 1;
+    min-width: 0;
   }
 
   .standalone .actions {

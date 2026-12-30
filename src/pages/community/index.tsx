@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CaretLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -12,7 +12,6 @@ import { useSession } from "next-auth/react";
 import {
   communityFrontQueryOptions,
   communityQueryOptions,
-  communityTagsQueryOptions,
   type CommunityQuery,
   type CommunitySort,
   type CommunitySource,
@@ -38,7 +37,7 @@ import {
   ShelfSkeleton,
 } from "../../components/Community/RecipeShelf";
 import { RecipeSortDropdown } from "../../components/RecipeSortDropdown";
-import { SearchBox } from "../../components/SearchBox";
+import { SearchButton } from "../../components/SearchBox";
 import { TagRow } from "../../components/TagRow/TagRow";
 import { PageTitle } from "../../components/Typography";
 import { VirtualizedRecipeList } from "../../components/VirtualizedRecipeList/VirtualizedRecipeList";
@@ -57,9 +56,7 @@ const isSort = (value: string): value is CommunitySort =>
 const isSource = (value: string): value is CommunitySource =>
   value === "following" || value === "picks";
 
-const SEARCH_PAUSE_MS = 250;
-
-const SUGGESTED_TAGS = 12;
+const SUGGESTED_TAGS = 8;
 
 /** Rows of recipes before the one of cooks. */
 const COOKS_AFTER = 2;
@@ -85,6 +82,11 @@ const read = (value: string | string[] | undefined): string =>
 const loadCollections = () =>
   import("../../components/Collections/RecipeCollections").then(
     (module) => module.RecipeCollections,
+  );
+
+const loadSearch = () =>
+  import("../../components/SearchSheet/SearchSheet").then(
+    (module) => module.SearchSheet,
   );
 
 /**
@@ -128,42 +130,14 @@ export default function Community() {
     }
   };
 
-  // What is typed goes in the address once typing pauses; undefined follows it.
-  const [text, setText] = React.useState<string>();
-  const sent = React.useRef(search);
+  const [Search, requestSearch] = useIdleImport(loadSearch);
+  const [isSearching, setIsSearching] = React.useState(false);
   const show = (next: Shown): void => {
-    sent.current = next.search ?? "";
     void router.replace(communityUrl(next), undefined, { shallow: true });
   };
-  const showTyped = (): void => {
-    const typed = text?.trim();
-    if (typed !== undefined && typed !== search) {
-      show({ ...shown, search: typed });
-    }
-  };
-  React.useEffect(() => {
-    const timer = setTimeout(showTyped, SEARCH_PAUSE_MS);
-    return () => clearTimeout(timer);
-    // Only typing sends it, not an address changed some other way.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-  React.useEffect(() => {
-    if (search !== sent.current) {
-      sent.current = search;
-      setText(undefined);
-    }
-  }, [search]);
-
-  // Tags that fit what is typed lead the row, so typing finds those too.
-  const { data: matching = [] } = useQuery({
-    ...communityTagsQueryOptions(search),
-    enabled: isReady && search !== "",
-    placeholderData: keepPreviousData,
-  });
-  const matches = search ? matching : [];
   const suggested = isFront
-    ? (front.data?.trendingTags ?? [])
-    : [...new Set([...matches, ...suggestedFor(data?.pages[0].recipes ?? [])])];
+    ? (front.data?.tags ?? [])
+    : suggestedFor(data?.pages[0].recipes ?? []);
 
   if (status === "unauthenticated") {
     return <Unauthorized />;
@@ -174,11 +148,11 @@ export default function Community() {
       return "Results";
     }
     if (from) {
-      return shelfTitle(from);
+      return shelfTitle({ name: from });
     }
     return tags.length > 0
       ? tags.map(collectionTitle).join(", ")
-      : shelfTitle(sort ?? "trending");
+      : shelfTitle({ name: sort ?? "trending" });
   };
   const cooks = front.data && front.data.cooks.length > 0 && (
     <CookShelf cooks={front.data.cooks} />
@@ -257,52 +231,35 @@ export default function Community() {
         )}
       </div>
       <div className={styles.search}>
-        <SearchBox
-          large
+        <SearchButton
+          label="Search Community"
           placeholder="Search recipes, ingredients or tags"
-          aria-label="Search Community"
-          value={text ?? search}
-          onChange={(_event, value) => setText(value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              showTyped();
-              event.currentTarget.blur();
-            }
+          value={search}
+          onClick={() => {
+            requestSearch();
+            setIsSearching(true);
           }}
-          contentBefore={<MagnifyingGlassIcon size={18} />}
-          enterKeyHint="search"
-          autoComplete="off"
+          onClear={() => show({ ...shown, search: "" })}
         />
       </div>
       {!from && (
         <TagRow
           chosen={tags}
           suggested={suggested}
-          // A tag found by typing takes the place of what was typed.
-          hrefOf={(next, tag) =>
-            communityUrl({
-              ...shown,
-              tags: next,
-              search: matches.includes(tag) ? "" : search,
-            })
-          }
-          onChoose={() => setText(undefined)}
+          hrefOf={(next) => communityUrl({ ...shown, tags: next })}
         />
       )}
       {isFront && !front.error && front.data?.shelves.length !== 0 ? (
         <div className={styles.shelves}>
           {front.data?.hero && (
-            <HeroRecipe
-              recipe={front.data.hero}
-              onAdd={(recipe) => void add(recipe)}
-            />
+            <HeroRecipe recipe={front.data.hero} onAdd={add} />
           )}
           {front.data
             ? front.data.shelves.map((shelf, index) => (
                 <React.Fragment key={shelf.name}>
                   {index === COOKS_AFTER && cooks}
                   <RecipeShelf
-                    name={shelfTitle(shelf.name)}
+                    name={shelfTitle(shelf)}
                     recipes={shelf.recipes}
                     moreHref={shelfUrl(shelf.name)}
                     onAdd={(recipe) => void add(recipe)}
@@ -314,6 +271,13 @@ export default function Community() {
         </div>
       ) : (
         list
+      )}
+      {isSearching && Search && (
+        <Search
+          inCommunity
+          initialText={search}
+          onClose={() => setIsSearching(false)}
+        />
       )}
       {filing && Collections && (
         <Collections recipe={filing} onClose={() => setFiling(undefined)} />
