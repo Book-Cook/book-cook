@@ -82,6 +82,7 @@ it("forgets a typed item some days after it was bought", async () => {
     { _id: "u1/tick/x/typed", entry: "x", food: "typed", scale: 1, at: 1 },
     { _id: "u1/typed/x", entry: "x", text: "Soap", at: 1 },
     { _id: "u1/typed/y", entry: "y", text: "Foil", at: 1 },
+    { _id: "u1/place/Limes", food: "Limes", place: "Cupboard", at: 1 },
     { _id: "u1/pantry/Limes", entry: "x", food: "Limes", text: "Limes", at: 1 },
   ]);
   const { body } = await post([]);
@@ -89,6 +90,7 @@ it("forgets a typed item some days after it was bought", async () => {
     ticks: [],
     extras: [{ id: "y", text: "Foil" }],
     pantry: [{ food: "Limes", name: "Limes", from: "x", at: 1 }],
+    places: [{ food: "Limes", place: "Cupboard" }],
   });
   expect(mockDeleteMany).toHaveBeenCalledWith({
     _id: { $in: ["u1/tick/x/typed", "u1/typed/x"] },

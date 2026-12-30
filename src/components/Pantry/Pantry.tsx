@@ -1,17 +1,26 @@
+import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { useSession } from "next-auth/react";
 
-import { purchaseTyped } from "src/recipeReader";
-import { MAX_ITEM_LENGTH, NO_GROCERIES } from "src/utils/groceryOps";
+import { placeFor, PLACES, purchaseTyped } from "src/recipeReader";
+import {
+  MAX_ITEM_LENGTH,
+  NO_GROCERIES,
+  type PantryItem,
+} from "src/utils/groceryOps";
+import { toast } from "src/utils/toast";
 import { AddItem } from "../Groceries/AddItem";
 import styles from "../Groceries/Groceries.module.css";
-import { AISLES } from "../Groceries/groceryList";
 import { useGroceries } from "../Groceries/useGroceries";
 import { fromIsoDate, toIsoDate } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
 import { PageTitle } from "../Typography";
 
 import { useHydrated } from "../../hooks/useHydrated";
+import { useIdleImport } from "../../hooks/useIdleImport";
+
+const loadSheet = () =>
+  import("./PantryItemSheet").then((module) => module.PantryItemSheet);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -42,21 +51,33 @@ export const Pantry = () => {
   const now = useToday();
   const { data, isPending, isError, fetchStatus, refetch, change } =
     useGroceries(signedIn);
-  const { pantry } = data ?? NO_GROCERIES;
+  const { pantry, places } = data ?? NO_GROCERIES;
+  const [ItemSheet, requestSheet] = useIdleImport(loadSheet);
+  const [openFood, setOpenFood] = useState<string>();
 
   const isLoading =
     !hydrated || (isPending && !isError && fetchStatus !== "paused");
+  const chosen = new Map(places.map(({ food, place }) => [food, place]));
   const items = isLoading
     ? []
     : pantry
-        .map((item) => ({ ...item, aisle: purchaseTyped(item.name).aisle }))
+        .map((item) => ({
+          ...item,
+          place: chosen.get(item.food) ?? placeFor(item.name),
+        }))
         .sort((a, b) => a.name.localeCompare(b.name));
-  const sections = AISLES.map((aisle) => ({
-    aisle,
-    rows: items.filter(
-      (item) => (item.aisle === "Tap" ? "Other" : item.aisle) === aisle,
-    ),
+  const sections = PLACES.map((place) => ({
+    place,
+    rows: items.filter((item) => item.place === place),
   })).filter(({ rows }) => rows.length > 0);
+  const opened = items.find(({ food }) => food === openFood);
+
+  const finish = ({ food, name, from, at }: PantryItem) => {
+    change({ type: "use", foods: [food] });
+    toast.undo(`${name} used up`, () =>
+      change({ type: "stock", items: [{ food, name, from, at }] }),
+    );
+  };
 
   return (
     <div className={styles.page}>
@@ -79,22 +100,30 @@ export const Pantry = () => {
       />
 
       <div className={styles.sections} aria-busy={isLoading}>
-        {sections.map(({ aisle, rows }) => (
-          <section key={aisle}>
-            <h2 className={styles.aisle}>{aisle}</h2>
+        {sections.map(({ place, rows }) => (
+          <section key={place}>
+            <h2 className={styles.aisle}>{place}</h2>
             <ul className={styles.rows}>
-              {rows.map(({ food, name, at }) => (
-                <li key={food} className={styles.item}>
-                  <div className={styles.kept}>
-                    <span className={styles.name}>{name}</span>
-                    <span className={styles.amount}>{ageOn(now, at)}</span>
-                  </div>
+              {rows.map((item) => (
+                <li key={item.food} className={styles.item}>
+                  <button
+                    type="button"
+                    className={styles.row}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      requestSheet();
+                      setOpenFood(item.food);
+                    }}
+                  >
+                    <span className={styles.name}>{item.name}</span>
+                    <span className={styles.amount}>{ageOn(now, item.at)}</span>
+                  </button>
                   <button
                     type="button"
                     className={styles.remove}
                     title="Used up"
-                    aria-label={`Used up ${name}`}
-                    onClick={() => change({ type: "use", foods: [food] })}
+                    aria-label={`Used up ${item.name}`}
+                    onClick={() => finish(item)}
                   >
                     <XIcon size={16} />
                   </button>
@@ -119,6 +148,24 @@ export const Pantry = () => {
       )}
       {!isLoading && data && items.length === 0 && (
         <p className={styles.note}>Groceries you tick off show up here.</p>
+      )}
+
+      {ItemSheet && opened && (
+        <ItemSheet
+          name={opened.name}
+          bought={toIsoDate(new Date(opened.at))}
+          today={now}
+          place={opened.place}
+          onBought={(date) => {
+            const { food, name, from } = opened;
+            const at = fromIsoDate(date).getTime();
+            change({ type: "stock", items: [{ food, name, from, at }] });
+          }}
+          onPlace={(place) =>
+            change({ type: "place", food: opened.food, place })
+          }
+          onClose={() => setOpenFood(undefined)}
+        />
       )}
     </div>
   );

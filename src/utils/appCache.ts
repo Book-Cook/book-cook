@@ -12,6 +12,14 @@ import { RECIPES_SNAPSHOT_KEY } from "../components/VirtualizedRecipeList/recipe
 const QUERY_CACHE_KEY = "book-cook-query-cache";
 
 const PERSIST_DELAY_MS = 1000;
+const UNSENT_DELAY_MS = 50;
+
+/** Whether it holds groceries that would be lost if the app closed now. */
+const hasUnsent = ({ clientState }: PersistedClient): boolean =>
+  clientState.queries.some(({ queryKey, state }) => {
+    const data = state.data as { unsent?: unknown[] } | undefined;
+    return queryKey[0] === "groceries" && Boolean(data?.unsent?.length);
+  });
 
 let pendingClient: PersistedClient | null = null;
 let persistTimer: number | undefined;
@@ -47,7 +55,12 @@ if (typeof document !== "undefined") {
 export const queryCachePersister: Persister = {
   persistClient: (client: PersistedClient) => {
     pendingClient = client;
-    persistTimer ??= window.setTimeout(persistNow, PERSIST_DELAY_MS);
+    if (hasUnsent(client)) {
+      window.clearTimeout(persistTimer);
+      persistTimer = window.setTimeout(persistNow, UNSENT_DELAY_MS);
+    } else {
+      persistTimer ??= window.setTimeout(persistNow, PERSIST_DELAY_MS);
+    }
   },
   restoreClient: () => get<PersistedClient>(QUERY_CACHE_KEY),
   removeClient: () => {

@@ -96,8 +96,9 @@ it("keeps paper towels out of the pantry", () => {
     extras: [
       { id: "x", text: "Paper towels" },
       { id: "y", text: "2 fresh limes" },
+      { id: "z", text: "Gyoza" },
     ],
   };
   const after = rows([], state, 0).reduce(toggle, state);
-  expect(foods(after)).toEqual(["Limes"]);
+  expect(foods(after)).toEqual(["Limes", "other:gyoza"]);
 });
