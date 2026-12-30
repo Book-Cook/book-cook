@@ -1,7 +1,13 @@
 import type { Collection, Db } from "mongodb";
 
 /** When each of a cook's collections last gained, lost or changed something. */
-type CollectionEdit = { userId: string; name: string; editedAt: Date };
+type CollectionEdit = {
+  userId: string;
+  name: string;
+  editedAt: Date;
+  /** It exists even with nothing in it. Absent on records from before that. */
+  isKept?: boolean;
+};
 
 const editsIn = (db: Db): Collection<CollectionEdit> =>
   db.collection("collection_edits");
@@ -19,7 +25,7 @@ export const recordCollectionEdit = async (
     names.map((name) => ({
       updateOne: {
         filter: { userId: { $eq: userId }, name: { $eq: name } },
-        update: { $set: { editedAt } },
+        update: { $set: { editedAt, isKept: true } },
         upsert: true,
       },
     })),
@@ -43,14 +49,31 @@ export const recordCollectionEdits = (
   ]);
 };
 
-/** The latest edit of each collection across these cooks. */
+export const forgetCollection = async (
+  db: Db,
+  userId: string,
+  name: string,
+): Promise<void> => {
+  await editsIn(db).deleteMany({ userId, name: { $eq: name } });
+};
+
+/**
+ * The latest edit of each collection across these cooks, and the names this
+ * cook keeps whether or not anything is in them.
+ */
 export const collectionEditsOf = async (
   db: Db,
+  userId: string,
   userIds: string[],
-): Promise<Map<string, Date>> => {
+): Promise<{ editedAt: Map<string, Date>; kept: string[] }> => {
   const edits = await editsIn(db)
     .find({ userId: { $in: userIds } })
     .sort({ editedAt: 1 })
     .toArray();
-  return new Map(edits.map(({ name, editedAt }) => [name, editedAt]));
+  return {
+    editedAt: new Map(edits.map(({ name, editedAt }) => [name, editedAt])),
+    kept: edits
+      .filter((edit) => edit.userId === userId && edit.isKept)
+      .map(({ name }) => name),
+  };
 };

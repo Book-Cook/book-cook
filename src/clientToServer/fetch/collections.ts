@@ -20,6 +20,7 @@ import {
   recipesPageOnDevice,
   recipeTextsQueryOptions,
 } from "./recipeTexts";
+import { updateRecipe } from "../post/saveRecipe";
 import type { Recipe } from "../types";
 
 export const collectionsQueryOptions = queryOptions({
@@ -43,7 +44,11 @@ export const useCollections = (): Collection[] | undefined => {
       return data;
     }
     const edits = new Map(data?.map(({ name, editedAt }) => [name, editedAt]));
-    return collectionsOf(downloaded, (name) => edits.get(name));
+    return collectionsOf(
+      downloaded,
+      (name) => edits.get(name),
+      data?.map(({ name }) => name),
+    );
   }, [downloaded, data]);
 };
 
@@ -74,66 +79,107 @@ const showRecipes = (queryClient: QueryClient, recipes: Recipe[]): void => {
   }
 };
 
+type Save = {
+  retag: (recipe: Recipe) => string[];
+  relist: (listed: Collection[]) => Collection[];
+  send: () => Promise<unknown>;
+  failed: string;
+};
+
 /** Shows the change at once, and takes it back if it can't be saved. */
+const saveCollections = async (
+  queryClient: QueryClient,
+  { retag, relist, send, failed }: Save,
+): Promise<void> => {
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: ["recipes"] }),
+    queryClient.cancelQueries({ queryKey: ["collections"] }),
+  ]);
+  const before = queryClient.getQueryData<Recipe[]>(
+    recipeTextsQueryOptions.queryKey,
+  );
+  const after = before?.map((recipe) => ({ ...recipe, tags: retag(recipe) }));
+  if (after) {
+    showRecipes(queryClient, after);
+  }
+  const { queryKey } = collectionsQueryOptions;
+  const listed = queryClient.getQueryData(queryKey);
+  queryClient.setQueryData(queryKey, listed && relist(listed));
+  try {
+    await send();
+    for (const { _id, tags } of after ?? []) {
+      queryClient.setQueryData<Recipe>(
+        ["recipe", _id],
+        (old) => old && { ...old, tags },
+      );
+    }
+  } catch {
+    toast.error(failed);
+    if (before) {
+      showRecipes(queryClient, before);
+    }
+    queryClient.setQueryData(queryKey, listed);
+  }
+  void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+  void queryClient.invalidateQueries({ queryKey: ["collections"] });
+};
+
+const editedNow = (
+  listed: Collection[],
+  name: string,
+  from = name,
+): Collection => ({
+  ...(listed.find((one) => one.name === from) ?? { count: 0, covers: [] }),
+  name,
+  editedAt: new Date().toISOString(),
+});
+
+/** Creates, renames, fills or deletes a collection. */
 export const useChangeCollection = () => {
   const queryClient = useQueryClient();
-  return async (owner: string, change: CollectionChange): Promise<void> => {
-    await Promise.all([
-      queryClient.cancelQueries({ queryKey: ["recipes"] }),
-      queryClient.cancelQueries({ queryKey: ["collections"] }),
-    ]);
-    const before = queryClient.getQueryData<Recipe[]>(
-      recipeTextsQueryOptions.queryKey,
-    );
-    const after = before?.map((recipe) =>
-      recipe.owner === owner
-        ? {
-            ...recipe,
-            tags: changedTags(recipe._id, recipe.tags ?? [], change),
-          }
-        : recipe,
-    );
-    if (after) {
-      showRecipes(queryClient, after);
-    }
-    const { queryKey } = collectionsQueryOptions;
-    const listed = queryClient.getQueryData(queryKey);
-    const editedAt = new Date().toISOString();
-    queryClient.setQueryData(
-      queryKey,
-      listed && [
-        {
-          ...(listed.find(
-            ({ name }) => name === (change.from ?? change.name),
-          ) ?? { count: change.add.length, covers: [] }),
-          name: change.name,
-          editedAt,
-        },
-        ...listed.filter(
-          ({ name }) => name !== change.name && name !== change.from,
-        ),
+  return (owner: string, change: CollectionChange): Promise<void> => {
+    const { name, from, isDeleted } = change;
+    return saveCollections(queryClient, {
+      retag: (recipe) =>
+        recipe.owner === owner
+          ? changedTags(recipe._id, recipe.tags ?? [], change)
+          : (recipe.tags ?? []),
+      relist: (listed) => [
+        ...(isDeleted ? [] : [editedNow(listed, name, from)]),
+        ...listed.filter((one) => one.name !== name && one.name !== from),
       ],
-    );
-    try {
-      await fetchJson(COLLECTIONS_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(change),
-      });
-      for (const { _id, tags } of after ?? []) {
-        queryClient.setQueryData<Recipe>(
-          ["recipe", _id],
-          (old) => old && { ...old, tags },
-        );
-      }
-    } catch {
-      toast.error("Couldn't save that collection. Try again.");
-      if (before) {
-        showRecipes(queryClient, before);
-      }
-      queryClient.setQueryData(queryKey, listed);
-    }
-    void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-    void queryClient.invalidateQueries({ queryKey: ["collections"] });
+      send: () =>
+        fetchJson(COLLECTIONS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(change),
+        }),
+      failed: "Couldn't save that collection. Try again.",
+    });
+  };
+};
+
+/** Puts one recipe in exactly these collections. */
+export const useFileRecipe = () => {
+  const queryClient = useQueryClient();
+  return (
+    recipe: { _id: string; tags?: string[] | null },
+    tags: string[],
+  ): Promise<void> => {
+    const old = recipe.tags ?? [];
+    const changed = [
+      ...tags.filter((name) => !old.includes(name)),
+      ...old.filter((name) => !tags.includes(name)),
+    ];
+    return saveCollections(queryClient, {
+      retag: ({ _id, tags: current }) =>
+        _id === recipe._id ? tags : (current ?? []),
+      relist: (listed) => [
+        ...changed.map((name) => editedNow(listed, name)),
+        ...listed.filter(({ name }) => !changed.includes(name)),
+      ],
+      send: () => updateRecipe(recipe._id, { tags }),
+      failed: "Couldn't change its collections. Try again.",
+    });
   };
 };

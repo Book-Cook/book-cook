@@ -15,7 +15,6 @@ import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
-import { useCollections } from "../../clientToServer/fetch/collections";
 import {
   recipeQueryOptions,
   removeRecipeText,
@@ -230,11 +229,6 @@ function RecipeDocument({
     },
     [schedule],
   );
-  const collections = useCollections();
-  const collectionNames = useMemo(
-    () => collections?.map(({ name }) => name),
-    [collections],
-  );
   const onTagsChange = useCallback(
     (next: string[]) => {
       fields.current.tags = next;
@@ -295,7 +289,7 @@ function RecipeDocument({
         onTitleChange={onTitleChange}
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
-        collections={collectionNames}
+        canFile={!viewer || !initial.owner || initial.owner === viewer}
       />
       {cooking && savedId && CookMode && (
         <CookMode

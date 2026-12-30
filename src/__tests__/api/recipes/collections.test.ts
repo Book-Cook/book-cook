@@ -28,11 +28,13 @@ const makeDb = (
   const find = jest.fn(() => ({ sort: () => ({ toArray }) }));
   const updateMany = jest.fn();
   const bulkWrite = jest.fn();
+  const deleteMany = jest.fn();
   const collections: Record<string, object> = {
     recipes: { find, updateMany },
     collection_edits: {
       find: () => ({ sort: () => ({ toArray: () => Promise.resolve(edits) }) }),
       bulkWrite,
+      deleteMany,
     },
   };
   const usersFind = jest.fn().mockReturnValue({
@@ -46,7 +48,7 @@ const makeDb = (
   });
   collections.users = { find: usersFind };
   const collection = (name: string) => collections[name];
-  return { db: { collection }, find, updateMany, bulkWrite };
+  return { db: { collection }, find, updateMany, bulkWrite, deleteMany };
 };
 
 describe("/api/recipes/collections", () => {
@@ -114,6 +116,47 @@ describe("/api/recipes/collections", () => {
       $addToSet: { tags: "supper" },
     });
     expect(bulkWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists the cook's own empty collections, not other cooks'", async () => {
+    const editedAt = new Date("2026-03-01");
+    const { db } = makeDb(
+      ["owner-2"],
+      [],
+      [
+        { userId: USER_ID, name: "picnics", editedAt, isKept: true },
+        { userId: USER_ID, name: "deleted long ago", editedAt },
+        { userId: "owner-2", name: "theirs", editedAt, isKept: true },
+      ],
+    );
+    mockGetDb.mockResolvedValue(db as unknown as Db);
+
+    const { req, res } = createMocks({ method: "GET" });
+    await handler(req, res);
+
+    expect(res._getJSONData()).toMatchObject([
+      { name: "picnics", count: 0, covers: [] },
+    ]);
+  });
+
+  it("deletes a collection from the cook's recipes only", async () => {
+    const { db, updateMany, bulkWrite, deleteMany } = makeDb([], []);
+    mockGetDb.mockResolvedValue(db as unknown as Db);
+
+    const { req, res } = createMocks({
+      method: "POST",
+      body: { name: "dinner", add: [], remove: [], isDeleted: true },
+    });
+    await handler(req, res);
+
+    expect(updateMany.mock.calls).toEqual([
+      [
+        { owner: USER_ID, tags: { $eq: "dinner" } },
+        { $pull: { tags: "dinner" } },
+      ],
+    ]);
+    expect(deleteMany).toHaveBeenCalledTimes(1);
+    expect(bulkWrite).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -3,6 +3,7 @@ import {
   CaretLeftIcon,
   CheckIcon,
   DotsThreeIcon,
+  FolderPlusIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,10 @@ import {
   type SharedRecipe,
   sharedRecipeQueryOptions,
 } from "src/clientToServer/fetch/community";
-import { storeRecipeText } from "src/clientToServer/fetch/recipeTexts";
+import {
+  recipeTextsQueryOptions,
+  storeRecipeText,
+} from "src/clientToServer/fetch/recipeTexts";
 import { HttpError } from "src/utils/fetchJson";
 import { toast } from "src/utils/toast";
 import styles from "./SharedRecipePage.module.css";
@@ -33,6 +37,7 @@ import view from "../RecipeView/RecipeView.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
+import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadMenu = () => import("./ReportMenu").then((m) => m.ReportMenu);
 
@@ -51,6 +56,40 @@ const Report = ({ onReport }: { onReport: () => void }) => {
       <DotsThreeIcon size={18} weight="bold" />
     </button>
   );
+};
+
+const loadCollections = () =>
+  import("../Collections/RecipeCollections").then((m) => m.RecipeCollections);
+
+/** Once it is in the library, where to keep it. */
+const FileButton = ({ recipeId }: { recipeId: string }) => {
+  // Only the recipes on the device say what it is in already.
+  const { data: recipes } = useQuery({
+    ...recipeTextsQueryOptions,
+    enabled: false,
+  });
+  const recipe = recipes?.find(({ _id }) => _id === recipeId);
+  const [Collections, request] = useIdleImport(loadCollections);
+  const [isOpen, setIsOpen] = useState(false);
+  return recipe ? (
+    <>
+      <Button
+        variant="secondary"
+        size="lg"
+        className={styles.add}
+        startIcon={<FolderPlusIcon size={18} />}
+        onClick={() => {
+          request();
+          setIsOpen(true);
+        }}
+      >
+        Add to collection
+      </Button>
+      {isOpen && Collections && (
+        <Collections recipe={recipe} onClose={() => setIsOpen(false)} />
+      )}
+    </>
+  ) : null;
 };
 
 const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
@@ -87,17 +126,20 @@ const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
 
   if (recipe.inLibrary) {
     return (
-      <Button
-        variant="secondary"
-        size="lg"
-        className={styles.add}
-        startIcon={<CheckIcon size={18} />}
-        onClick={() => void router.push(`/recipes/${recipe.inLibrary}`)}
-      >
-        {recipe.inLibrary === recipe._id
-          ? "Open your recipe"
-          : "Open in your recipes"}
-      </Button>
+      <div className={styles.added}>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={styles.add}
+          startIcon={<CheckIcon size={18} />}
+          onClick={() => void router.push(`/recipes/${recipe.inLibrary}`)}
+        >
+          {recipe.inLibrary === recipe._id
+            ? "Open your recipe"
+            : "Open in your recipes"}
+        </Button>
+        <FileButton recipeId={recipe.inLibrary} />
+      </div>
     );
   }
   return (

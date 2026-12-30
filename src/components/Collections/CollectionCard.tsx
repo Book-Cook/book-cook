@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FolderIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 import Image from "next/image";
 import Link from "next/link";
@@ -43,6 +44,11 @@ export const CollectionCard = ({ name, count, covers }: Collection) => (
     className={clsx(card.card, card.interactive)}
   >
     <span className={clsx(card.media, styles.covers)} aria-hidden="true">
+      {covers.length === 0 && (
+        <span className={styles.cover}>
+          <FolderIcon size={32} className={styles.folder} />
+        </span>
+      )}
       {covers.map((cover, index) => (
         <CoverPhoto key={`${index} ${cover.imageURL ?? ""}`} {...cover} />
       ))}
@@ -52,7 +58,7 @@ export const CollectionCard = ({ name, count, covers }: Collection) => (
         {collectionTitle(name)}
       </BodyText>
       <MetaLabel as="span" className={card.meta}>
-        {count} {count === 1 ? "recipe" : "recipes"}
+        {count || "No"} {count === 1 ? "recipe" : "recipes"}
       </MetaLabel>
     </span>
   </Link>

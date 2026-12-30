@@ -1,12 +1,53 @@
-.form {
+.nameForm {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nameForm > :last-child {
+  align-self: flex-end;
+}
+
+/* As tall as the row it takes the place of. */
+.newForm {
+  display: flex;
   gap: var(--space-2);
+  min-height: 52px;
+}
+
+.newForm > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.groups {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin: 0 0 var(--space-1);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+}
+
+.iconThumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--ui-Surface);
+  color: var(--ui-TextLabel);
 }
 
 .list {
   display: flex;
-  flex: 1 0 auto;
   flex-direction: column;
 }
 
@@ -45,14 +86,9 @@
   bottom: calc(-1 * var(--space-5));
   display: flex;
   flex-shrink: 0;
-  justify-content: space-between;
-  gap: var(--space-2);
+  justify-content: flex-end;
   margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--ui-Divider);
   background: var(--ui-Canvas);
-}
-
-.actions > :last-child {
-  margin-left: auto;
 }

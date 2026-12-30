@@ -39,4 +39,7 @@ export type RecipeCardProps = {
    * @default false
    */
   shared?: boolean;
+
+  /** Adds a button for choosing the recipe's collections. */
+  onOrganize?: (recipe: Recipe) => void;
 };

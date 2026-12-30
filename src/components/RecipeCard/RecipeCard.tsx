@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { FolderPlusIcon } from "@phosphor-icons/react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -34,6 +35,7 @@ export const RecipeCard = ({
   isLoading = false,
   priority = false,
   shared = false,
+  onOrganize,
 }: RecipeCardProps) => {
   const router = useRouter();
   // Read from context directly so the card still renders without a provider
@@ -109,7 +111,7 @@ export const RecipeCard = ({
         )}
         {isNew && <span className={styles.newBadge}>NEW</span>}
       </div>
-      <div className={styles.body}>
+      <div className={clsx(styles.body, !shared && styles.hasAction)}>
         <BodyText
           as="h3"
           className={clsx(styles.title, !recipe.title && styles.untitled)}
@@ -125,7 +127,7 @@ export const RecipeCard = ({
     </>
   );
 
-  return (
+  const link = (
     <Link
       href={href}
       prefetch={false}
@@ -141,5 +143,22 @@ export const RecipeCard = ({
     >
       {content}
     </Link>
+  );
+  if (!onOrganize) {
+    return link;
+  }
+  return (
+    <div className={styles.withAction}>
+      {link}
+      <button
+        type="button"
+        className={styles.action}
+        aria-label={`Add ${recipe.title || "Untitled Recipe"} to a collection`}
+        title="Add to collection"
+        onClick={() => onOrganize(recipe)}
+      >
+        <FolderPlusIcon size={18} />
+      </button>
+    </div>
   );
 };

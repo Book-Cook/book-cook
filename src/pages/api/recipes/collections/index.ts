@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import {
   collectionEditsOf,
+  forgetCollection,
   recordCollectionEdit,
 } from "src/server/collectionEdits";
 import {
@@ -30,15 +31,24 @@ const changeSchema = z.object({
   from: z.string().min(1).max(200).optional(),
   add: recipeIds,
   remove: recipeIds,
+  isDeleted: z.boolean().optional(),
 });
 
 /** Applies the change to the cook's own recipes only, as `changedTags` does. */
 const changeCollection = async (
   owner: string,
-  { name, from, add, remove }: z.infer<typeof changeSchema>,
+  { name, from, add, remove, isDeleted }: z.infer<typeof changeSchema>,
 ): Promise<void> => {
   const db = await getDb();
   const recipes = db.collection<{ owner: string; tags: string[] }>("recipes");
+  if (isDeleted) {
+    await recipes.updateMany(
+      { owner, tags: { $eq: name } },
+      { $pull: { tags: name } },
+    );
+    await forgetCollection(db, owner, name);
+    return;
+  }
   if (from !== undefined && from !== name) {
     // Added before the old name goes, so stopping halfway loses nothing.
     await recipes.updateMany(
@@ -49,6 +59,7 @@ const changeCollection = async (
       { owner, tags: { $eq: from } },
       { $pull: { tags: from } },
     );
+    await forgetCollection(db, owner, from);
   }
   if (remove.length > 0) {
     await recipes.updateMany(
@@ -68,7 +79,7 @@ const changeCollection = async (
 /**
  * GET lists the collections across the recipes the user can see (their own
  * plus those shared with them), scoped the same way as GET /api/recipes.
- * POST creates, renames or fills one.
+ * POST creates, renames, fills or deletes one.
  */
 export default async function handler(
   req: NextApiRequest,
@@ -144,13 +155,17 @@ export default async function handler(
         )
         .sort({ createdAt: -1, _id: -1 })
         .toArray(),
-      collectionEditsOf(db, owners),
+      collectionEditsOf(db, session.user.id, owners),
     ]);
 
     return res
       .status(200)
       .json(
-        collectionsOf(recipes.map(withDishEmoji), (name) => edits.get(name)),
+        collectionsOf(
+          recipes.map(withDishEmoji),
+          (name) => edits.editedAt.get(name),
+          edits.kept,
+        ),
       );
   } catch (error) {
     console.error("Failed to fetch collections:", error);
