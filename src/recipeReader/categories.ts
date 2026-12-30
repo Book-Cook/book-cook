@@ -1,19 +1,8 @@
+import { CATEGORIES, type Category } from "src/utils/communityCategories";
 import { findDurations } from "./durations";
 import { foodsIn } from "./foods";
 import { readRecipeText } from "./readRecipeText";
 import { searchWords } from "./searchWords";
-
-/** What Community can be narrowed to, in the order shown. */
-export const CATEGORIES = [
-  "Dinner",
-  "Breakfast",
-  "Baking",
-  "Dessert",
-  "Quick",
-  "Vegetarian",
-] as const;
-
-export type Category = (typeof CATEGORIES)[number];
 
 /** Raise it when the rules change, so stored answers are worked out again. */
 export const SHELF_VERSION = 2;

@@ -1,0 +1,78 @@
+.shelf {
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.name {
+  margin: 0;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-lg);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-snug);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: -6px;
+}
+
+@media (hover: hover) {
+  .more:hover {
+    color: var(--ui-TextPrimary);
+  }
+}
+
+/* The last card is cut off, which says there are more. */
+.row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.card {
+  display: flex;
+  flex: 0 0 220px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 640px) {
+  /* Edge to edge. */
+  .row {
+    gap: 12px;
+    margin: 0 calc(-1 * var(--page-x-padding));
+    padding: 0 var(--page-x-padding);
+    scroll-padding: 0 var(--page-x-padding);
+  }
+
+  .card {
+    flex-basis: 42%;
+  }
+}

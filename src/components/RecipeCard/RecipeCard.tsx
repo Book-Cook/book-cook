@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { FolderPlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, FolderPlusIcon, PlusIcon } from "@phosphor-icons/react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -36,6 +36,7 @@ export const RecipeCard = ({
   priority = false,
   shared = false,
   onOrganize,
+  onAdd,
 }: RecipeCardProps) => {
   const router = useRouter();
   // Read from context directly so the card still renders without a provider
@@ -111,7 +112,9 @@ export const RecipeCard = ({
         )}
         {isNew && <span className={styles.newBadge}>NEW</span>}
       </div>
-      <div className={clsx(styles.body, !shared && styles.hasAction)}>
+      <div
+        className={clsx(styles.body, (!shared || onAdd) && styles.hasAction)}
+      >
         <BodyText
           as="h3"
           className={clsx(styles.title, !recipe.title && styles.untitled)}
@@ -144,6 +147,34 @@ export const RecipeCard = ({
       {content}
     </Link>
   );
+  const name = recipe.title || "Untitled Recipe";
+  if (onAdd) {
+    return (
+      <div className={styles.withAction}>
+        {link}
+        {recipe.inLibrary ? (
+          <span
+            className={clsx(styles.action, styles.done)}
+            role="img"
+            aria-label="In your recipes"
+            title="In your recipes"
+          >
+            <CheckIcon size={18} />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={clsx(styles.action, styles.alwaysShown)}
+            aria-label={`Add ${name} to your recipes`}
+            title="Add to your recipes"
+            onClick={() => onAdd(recipe)}
+          >
+            <PlusIcon size={18} />
+          </button>
+        )}
+      </div>
+    );
+  }
   if (!onOrganize) {
     return link;
   }
@@ -153,7 +184,7 @@ export const RecipeCard = ({
       <button
         type="button"
         className={styles.action}
-        aria-label={`Add ${recipe.title || "Untitled Recipe"} to a collection`}
+        aria-label={`Add ${name} to a collection`}
         title="Add to collection"
         onClick={() => onOrganize(recipe)}
       >
