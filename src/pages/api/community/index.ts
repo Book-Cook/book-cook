@@ -2,14 +2,19 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 
-import { CATEGORIES } from "src/recipeReader";
 import { listCommunity, readCursor } from "src/server/community";
+import { CATEGORIES } from "src/utils/communityCategories";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
 const querySchema = z.object({
   search: z.string().trim().max(100).default(""),
-  category: z.enum(CATEGORIES).optional(),
+  // Several, as "Dinner,Quick".
+  category: z
+    .string()
+    .default("")
+    .transform((names) => names.split(",").filter(Boolean))
+    .pipe(z.array(z.enum(CATEGORIES)).max(CATEGORIES.length)),
   sort: z.enum(["popular", "new"]).default("popular"),
   after: z
     .string()
@@ -37,11 +42,11 @@ export default async function handler(
     return res.status(400).json({ message: "Invalid query parameters." });
   }
   try {
-    const page = await listCommunity(
-      await getDb(),
-      session.user.id,
-      query.data,
-    );
+    const { category: categories, ...rest } = query.data;
+    const page = await listCommunity(await getDb(), session.user.id, {
+      ...rest,
+      categories,
+    });
     // A recipe must be gone the moment its cook stops sharing it.
     res.setHeader("Cache-Control", "private, no-cache");
     return res.status(200).json(page);

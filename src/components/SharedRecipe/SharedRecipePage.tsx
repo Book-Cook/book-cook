@@ -13,16 +13,13 @@ import { useRouter } from "next/router";
 import { signIn, useSession } from "next-auth/react";
 
 import {
-  addSharedRecipe,
   COMMUNITY_KEY,
   reportSharedRecipe,
   type SharedRecipe,
   sharedRecipeQueryOptions,
+  useAddShared,
 } from "src/clientToServer/fetch/community";
-import {
-  recipeTextsQueryOptions,
-  storeRecipeText,
-} from "src/clientToServer/fetch/recipeTexts";
+import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import { HttpError } from "src/utils/fetchJson";
 import { toast } from "src/utils/toast";
 import styles from "./SharedRecipePage.module.css";
@@ -94,34 +91,10 @@ const FileButton = ({ recipeId }: { recipeId: string }) => {
 
 const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { data: session } = useSession();
-  const viewer = session?.user?.id;
+  const { status } = useSession();
+  const add = useAddShared();
   const { mutate, isPending } = useMutation({
-    mutationFn: () => addSharedRecipe(recipe._id),
-    onSuccess: ({ recipeId }) => {
-      queryClient.setQueryData(
-        sharedRecipeQueryOptions(recipe._id).queryKey,
-        (old) => old && { ...old, inLibrary: recipeId },
-      );
-      if (viewer) {
-        const { title, emoji, imageURL, data, creatorName } = recipe;
-        storeRecipeText(queryClient, {
-          _id: recipeId,
-          title,
-          emoji,
-          imageURL,
-          data,
-          tags: [],
-          owner: viewer,
-          isPublic: false,
-          createdAt: new Date().toISOString(),
-          copiedFrom: { id: recipe._id, name: creatorName },
-        });
-      }
-      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-    },
-    onError: () => toast.error("Couldn't add that recipe. Try again."),
+    mutationFn: () => add(recipe._id),
   });
 
   if (recipe.inLibrary) {
@@ -149,7 +122,7 @@ const AddButton = ({ recipe }: { recipe: SharedRecipe }) => {
       startIcon={<PlusIcon size={18} />}
       disabled={isPending}
       onClick={() => {
-        if (viewer) {
+        if (status === "authenticated") {
           mutate();
         } else {
           void signIn("google", { callbackUrl: `/community/${recipe._id}` });

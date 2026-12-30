@@ -28,6 +28,8 @@ export interface VirtualizedRecipeListProps {
   viewer?: string;
   /** Offered on the viewer's own recipes, to choose their collections. */
   onOrganize?: (recipe: Recipe) => void;
+  /** Offered on shared recipes, to put them in the library. */
+  onAdd?: (recipe: Recipe) => void;
 }
 
 export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
@@ -46,6 +48,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
   shared,
   viewer,
   onOrganize,
+  onAdd,
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -100,6 +103,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
               recipe={recipe}
               priority={index < 4}
               shared={shared}
+              onAdd={onAdd}
               onOrganize={
                 viewer && recipe.owner === viewer ? onOrganize : undefined
               }

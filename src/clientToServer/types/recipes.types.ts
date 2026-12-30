@@ -73,6 +73,9 @@ export type Recipe = {
   /** The shared recipe this one was added from. */
   copiedFrom?: { id: string; name?: string };
 
+  /** Of a shared recipe: the viewer's own, or the copy they added. */
+  inLibrary?: string;
+
   /** False for a recipe the viewer can only read. */
   canEdit?: boolean;
 };

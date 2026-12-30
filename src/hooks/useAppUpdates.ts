@@ -9,8 +9,9 @@ const isRecipe = (path: string): boolean => path.startsWith("/recipes/");
 /**
  * Moves an open app onto a new version. The service worker keeps serving the
  * version it stored, so a tab left open would run old code indefinitely. Once
- * a newer one has downloaded, the next page opened is loaded afresh, and
- * src/worker switches over during that load.
+ * a newer one has downloaded, the page is loaded afresh: at once when it has
+ * only just been opened and nothing on it was touched, otherwise
+ * when the next page is opened. src/worker switches over during that load.
  */
 export const useAppUpdates = (): void => {
   const { events } = useRouter();
@@ -21,9 +22,17 @@ export const useAppUpdates = (): void => {
       return;
     }
     let ready = false;
+    let touched = false;
     let active = true;
     let registration: ServiceWorkerRegistration | undefined;
     let path = window.location.pathname;
+
+    // A recipe being left may still be sending its last edits.
+    const canReload = (from: string): boolean =>
+      !isRecipe(from) && queryClient.isMutating() === 0;
+    const onTouch = (): void => {
+      touched = true;
+    };
 
     const watch = (worker: ServiceWorker | null | undefined): void => {
       worker?.addEventListener("statechange", () => {
@@ -33,6 +42,9 @@ export const useAppUpdates = (): void => {
           navigator.serviceWorker.controller
         ) {
           ready = true;
+          if (!touched && canReload(path)) {
+            window.location.reload();
+          }
         }
       });
     };
@@ -46,13 +58,7 @@ export const useAppUpdates = (): void => {
     const onRouteChange = (url: string): void => {
       const from = path;
       path = pathOf(url);
-      // A recipe being left may still be sending its last edits.
-      if (
-        ready &&
-        path !== from &&
-        !isRecipe(from) &&
-        queryClient.isMutating() === 0
-      ) {
+      if (ready && path !== from && canReload(from)) {
         window.location.reload();
       }
     };
@@ -65,11 +71,18 @@ export const useAppUpdates = (): void => {
       }
     });
     document.addEventListener("visibilitychange", onVisible);
+    const touches = ["pointerdown", "keydown", "wheel"] as const;
+    touches.forEach((name) =>
+      window.addEventListener(name, onTouch, { passive: true, capture: true }),
+    );
     events.on("routeChangeComplete", onRouteChange);
     return () => {
       active = false;
       registration?.removeEventListener("updatefound", onUpdateFound);
       document.removeEventListener("visibilitychange", onVisible);
+      touches.forEach((name) =>
+        window.removeEventListener(name, onTouch, { capture: true }),
+      );
       events.off("routeChangeComplete", onRouteChange);
     };
   }, [events, queryClient]);

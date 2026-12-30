@@ -3,8 +3,8 @@
  * of it, and which steps use it. Import it from here, never from its files.
  */
 export { isByProduct } from "./byProducts";
-export { CATEGORIES, SHELF_VERSION, shelfFor } from "./categories";
-export type { Category, Shelf } from "./categories";
+export { SHELF_VERSION, shelfFor } from "./categories";
+export type { Shelf } from "./categories";
 export { foodsIn } from "./foods";
 export type { Food } from "./foods";
 export { purchasesIn, purchaseTyped, totalToBuy } from "./purchases";
