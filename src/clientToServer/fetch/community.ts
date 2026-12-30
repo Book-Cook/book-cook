@@ -48,15 +48,18 @@ export const communityQueryOptions = ({
     staleTime: 60 * 1000,
   });
 
+// The id comes from the address bar: unescaped, it could reach other routes.
+const sharedUrl = (id: string) => `/api/community/${encodeURIComponent(id)}`;
+
 export const sharedRecipeQueryOptions = (id: string) =>
   queryOptions({
     queryKey: [COMMUNITY_KEY, "recipe", id],
-    queryFn: () => fetchJson<SharedRecipe>(`/api/community/${id}`),
+    queryFn: () => fetchJson<SharedRecipe>(sharedUrl(id)),
     staleTime: 60 * 1000,
   });
 
 const post = <T>(id: string, action: "add" | "report"): Promise<T> =>
-  fetchJson<T>(`/api/community/${id}`, {
+  fetchJson<T>(sharedUrl(id), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action }),
