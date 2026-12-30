@@ -33,6 +33,10 @@ jest.mock("../../clientToServer/fetch/fetchRecipe", () => ({
   fetchRecipe: jest.fn(),
 }));
 
+jest.mock("../../clientToServer/fetch/collections", () => ({
+  useCollections: jest.fn(),
+}));
+
 let editorMounts = 0;
 
 // Stands in for the header and Lexical editor, driving the same callbacks.

@@ -55,7 +55,7 @@ export const ImportRecipeDialog = ({
     try {
       const { recipeId } = await importRecipe({ url: link });
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      void queryClient.invalidateQueries({ queryKey: ["allTags"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
       onOpenChange(false);
       await router.push(`/recipes/${recipeId}`);
     } catch (caught) {

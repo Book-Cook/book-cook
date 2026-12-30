@@ -50,9 +50,7 @@ const TestWrapper = ({ children }: { children: React.ReactNode }) => {
   });
 
   return (
-    <QueryClientProvider client={queryClient}>
-              {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 };
 
@@ -147,9 +145,7 @@ describe("VirtualizedRecipeList", () => {
     );
 
     expect(screen.getByText("No recipes found.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Try adjusting your search criteria or filters."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Try another search.")).toBeInTheDocument();
   });
 
   it("renders pagination when totalPages > 1", () => {

@@ -34,3 +34,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.marked {
+  position: relative;
+  display: inline-flex;
+}

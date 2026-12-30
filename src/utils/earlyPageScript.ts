@@ -1,8 +1,10 @@
+import { COLLECTIONS_URL } from "./collections";
 import { EARLY_FETCH_GLOBAL, SESSION_URL } from "./earlyFetch";
 import { earlySlotScript } from "./earlySlot";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { buildRecipesUrl } from "../clientToServer/fetch/fetchAllRecipes";
 import { buildRecipeUrl } from "../clientToServer/fetch/fetchRecipe";
+import { earlyShelfScript } from "../components/Collections/earlyShelf";
 import { planEarlyPaintScript } from "../components/Plan/planEarlyPaint";
 import { recipeEarlyPaintScript } from "../components/RecipePage/recipeEarlyPaint";
 import {
@@ -66,14 +68,15 @@ export const earlyPageScript = `
       ${planEarlyPaintScript}
       return;
     }
-    if (location.pathname !== '/recipes') return;
+    if (location.pathname !== '/recipes' || /[?&]collection=/.test(location.search)) return;
     var list = document.querySelector('[${RECIPE_LIST_ATTRIBUTE}]');
     if (!list) return;
     var width = list.getBoundingClientRect().width - ${RECIPE_GRID_PADDING_INLINE * 2};
     var columns = Math.max(1, Math.floor((width + ${RECIPE_GRID_GAP}) / (${RECIPE_CARD_MIN_WIDTH} + ${RECIPE_GRID_GAP})));
     var pageSize = store.recipesPageSize = Math.ceil(${TARGET_RECIPES_PER_PAGE} / columns) * columns;
     var recipesResponse = ask(${JSON.stringify(firstPageUrlPrefix)} + pageSize);
-    ask('/api/recipes/tags');
+    var collectionsResponse = ask('${COLLECTIONS_URL}');
+    ${earlyShelfScript}
     ${recipesEarlyPaintScript}
   } catch (e) {}
 })();

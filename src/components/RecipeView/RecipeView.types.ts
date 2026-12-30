@@ -31,6 +31,8 @@ export type RecipeViewProps = RecipeEditHandlers & {
   recipe: Recipe;
   /** Id of the saved recipe; null for a draft that has not been created yet. */
   recipeId: string | null;
+  /** The cook's collections, offered when adding the recipe to one. */
+  collections?: string[];
   editorRef: MutableRefObject<RecipeEditorHandle | null>;
   /** The editor replaced the read-only text and can now be read. */
   onEditorReady: () => void;

@@ -16,5 +16,4 @@ export * from "./ConfirmDialog";
 export * from "./Dialog";
 export * from "./Dropdown";
 export * from "./Menu";
-export * from "./MultiSelectMenu";
 export * from "./Sidebar";

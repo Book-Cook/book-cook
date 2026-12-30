@@ -264,7 +264,7 @@ test.describe("Sidebar behavior", () => {
       .locator('[data-sidebar="true"]')
       .getByRole("button")
       .filter({ hasText: /^Recipes$/ })
-      .or(page.locator('[data-sidebar="true"] button[aria-label="Recipes"]'));
+      .or(page.locator('[data-sidebar="true"] button[aria-label="Home"]'));
     await expect(recipesItem.first()).toBeVisible();
     // Search moved onto the recipes page, so the sidebar no longer offers it
     await expect(
@@ -417,8 +417,8 @@ test.describe("Sidebar behavior", () => {
     await expect(sidebar).toHaveAttribute("data-sidebar-collapsed", "true", {
       timeout: 3000,
     });
-    // Hover over the Recipes nav icon (aria-label="Recipes" when collapsed)
-    const recipesIcon = sidebar.locator('button[aria-label="Recipes"]');
+    // Hover over the Home nav icon (aria-label="Home" when collapsed)
+    const recipesIcon = sidebar.locator('button[aria-label="Home"]');
     await expect(recipesIcon.first()).toBeVisible({ timeout: 3000 });
     await recipesIcon.first().hover();
     // Tooltip content appears -- look for tooltip role or the label text in a tooltip element
@@ -441,9 +441,9 @@ test.describe("Recipes page (authenticated)", () => {
 
   test("shows recipe cards", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // Recipe cards are rendered in a list
     const list = page.getByRole("list");
     await expect(list.first()).toBeVisible({ timeout: 8000 });
@@ -452,9 +452,9 @@ test.describe("Recipes page (authenticated)", () => {
   // AC11: real cards rendered (no skeleton aria-label)
   test("AC11: real recipe cards shown, not skeletons", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // Wait until loading skeletons are gone
     await expect(
       page.locator('[aria-label="Loading recipe"]').first(),
@@ -467,9 +467,9 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // Radix Select renders a trigger with role="combobox"
     const trigger = page.getByRole("combobox").first();
     await expect(trigger).toBeVisible();
@@ -487,9 +487,9 @@ test.describe("Recipes page (authenticated)", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // Capture the initial URL before sort change
     const urlBefore = page.url();
     const trigger = page.getByRole("combobox").first();
@@ -523,9 +523,9 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // After 300ms debounce, FallbackScreen renders LoadingScreen which has role="status"
     await page.waitForTimeout(350);
     // LoadingScreen has role="status" aria-label="Loading"
@@ -548,9 +548,9 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     await expect(page.getByText("No data available")).toBeVisible({
       timeout: 8000,
     });
@@ -567,17 +567,17 @@ test.describe("Recipes page (authenticated)", () => {
       }
     });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     await expect(page.getByText("Error")).toBeVisible({ timeout: 8000 });
   });
 
   test("search box filters the gallery by the typed text", async ({ page }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     const searchBox = page.getByRole("searchbox", { name: "Search recipes" });
     await expect(searchBox).toBeVisible();
 
@@ -596,9 +596,9 @@ test.describe("Recipes page (authenticated)", () => {
   test("at 375px mobile, header has no search button", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Search recipes" }),
@@ -610,9 +610,9 @@ test.describe("Recipes page (authenticated)", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     const scrollWidth = await page.evaluate(
       () => document.documentElement.scrollWidth,
     );
@@ -1070,9 +1070,9 @@ test.describe("Component states: RecipeCard", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     // Wait for real cards to load
     await expect(page.getByText("Test Recipe")).toBeVisible({ timeout: 8000 });
     const hasHoverTransform = await page.evaluate(() => {
@@ -1163,9 +1163,9 @@ test.describe("Responsive layout", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     const scrollWidth = await page.evaluate(
       () => document.documentElement.scrollWidth,
     );
@@ -1194,10 +1194,10 @@ test.describe("Responsive layout", () => {
     page,
   }) => {
     await page.goto("/recipes");
-    // The heading "My Recipes" must appear (auth and recipes are mocked in beforeEach)
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    // The heading "Home" must appear (auth and recipes are mocked in beforeEach)
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     const bodyText = await page.locator("body").textContent();
     expect(bodyText?.trim().length).toBeGreaterThan(0);
   });
@@ -1259,9 +1259,9 @@ test.describe("Page load performance", () => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto("/recipes");
-    await expect(page.getByRole("heading", { name: "My recipes" })).toBeVisible(
-      { timeout: 8000 },
-    );
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible({
+      timeout: 8000,
+    });
     expect(errors).toHaveLength(0);
   });
 

@@ -19,6 +19,7 @@ export interface VirtualizedRecipeListProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   emptyStateMessage?: string;
+  emptyStateHint?: string;
   loadingMessage?: string;
 }
 
@@ -32,6 +33,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
   onPageChange,
   onPageSizeChange: _onPageSizeChange,
   emptyStateMessage = "No recipes found.",
+  emptyStateHint = "Try another search.",
   loadingMessage = "Loading recipes...",
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -64,7 +66,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
         <Text size={400} weight="semibold">
           {emptyStateMessage}
         </Text>
-        <Text size={300}>Try adjusting your search criteria or filters.</Text>
+        <Text size={300}>{emptyStateHint}</Text>
       </div>
     );
   }

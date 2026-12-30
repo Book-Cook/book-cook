@@ -2,24 +2,18 @@ import { useState } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { useSession } from "next-auth/react";
 
-import {
-  daysKept,
-  isByProduct,
-  placeFor,
-  type Place,
-  PLACES,
-  purchaseTyped,
-} from "src/recipeReader";
+import { daysKept, type Place, PLACES, purchaseTyped } from "src/recipeReader";
 import {
   MAX_ITEM_LENGTH,
   NO_GROCERIES,
   type PantryItem,
 } from "src/utils/groceryOps";
 import { toast } from "src/utils/toast";
+import { datePlus, pantryRows } from "./pantryRows";
 import { AddItem } from "../Groceries/AddItem";
 import styles from "../Groceries/Groceries.module.css";
 import { useGroceries } from "../Groceries/useGroceries";
-import { addDays, fromIsoDate, toIsoDate } from "../Plan/planDates";
+import { fromIsoDate, toIsoDate } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
 import { PageTitle } from "../Typography";
 
@@ -41,9 +35,6 @@ const daysBetween = (from: string, to: string): number =>
 
 const dayOf = (at: number): string => toIsoDate(new Date(at));
 
-const datePlus = (date: string, days?: number): string | undefined =>
-  days === undefined ? undefined : addDays(date, days);
-
 /** "5 days", "3 weeks", "2 months". */
 const span = (days: number): string => {
   if (days < 14) {
@@ -63,12 +54,6 @@ const leftText = (days: number): string => {
   }
   return days > 0 ? `${span(days)} left` : `${span(-days)} past`;
 };
-
-/** The date on the pack, or else about how long the food keeps. */
-const lastDayOf = (
-  { name, at, useBy }: PantryItem,
-  place: Place,
-): string | undefined => useBy ?? datePlus(dayOf(at), daysKept(name, place));
 
 const Freshness = ({
   now,
@@ -105,21 +90,7 @@ export const Pantry = () => {
 
   const isLoading =
     !hydrated || (isPending && !isError && fetchStatus !== "paused");
-  const chosen = new Map(places.map(({ food, place }) => [food, place]));
-  const items = isLoading
-    ? []
-    : pantry
-        // Pasta water, ticked off a list from before it was left out.
-        .filter(({ name, from }) => !from || !isByProduct(name))
-        .map((item) => {
-          const place = chosen.get(item.food) ?? placeFor(item.name);
-          return { item, place, useBy: lastDayOf(item, place) };
-        })
-        .sort(
-          (a, b) =>
-            (a.useBy ?? "9999").localeCompare(b.useBy ?? "9999") ||
-            a.item.name.localeCompare(b.item.name),
-        );
+  const items = isLoading ? [] : pantryRows({ pantry, places });
   const sections = PLACES.map((place) => ({
     place,
     rows: items.filter((row) => row.place === place),

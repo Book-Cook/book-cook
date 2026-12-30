@@ -58,6 +58,7 @@
   }
 
   .mobileMenuBtn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -69,6 +70,12 @@
     cursor: pointer;
     border-radius: var(--radius-md);
     flex-shrink: 0;
+  }
+
+  /* Beside the menu icon rather than at the edge of its tap area. */
+  .mobileMenuBtn > span {
+    top: 9px;
+    right: 9px;
   }
 
   .mobileHeaderSpacer {

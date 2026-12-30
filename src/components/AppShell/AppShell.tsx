@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 
 import styles from "./AppShell.module.css";
 import { BookCookMark } from "../BookCookMark";
+import { PantryDue } from "../Pantry/PantryDue";
 import { AppSidebar } from "../Sidebar";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
@@ -125,6 +126,7 @@ export const AppShell = ({ children }: AppShellProps) => {
           aria-label={drawerOpen ? "Close menu" : "Open menu"}
         >
           {drawerOpen ? <XIcon size={20} /> : <ListIcon size={20} />}
+          {isMobile && !drawerOpen && <PantryDue asDot />}
         </button>
         <Link href="/recipes" className={styles.mobileLogo}>
           <BookCookMark size={24} />

@@ -7,60 +7,80 @@
   gap: 20px;
 }
 
-/* Title, count caption, then a toolbar row: search left, sort/filter right.
-   The toolbar wrapper uses display: contents so the count and the controls
-   can sit in different rows of this grid. */
-.header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title title"
-    "count count"
-    "search controls";
+.back {
+  display: inline-flex;
   align-items: center;
-  column-gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ui-Divider);
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 32px;
+  margin: 0 0 -16px -4px;
+  border-radius: var(--radius-md);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  text-decoration: none;
 }
 
-.header > :first-child {
-  grid-area: title;
+.back:hover {
+  color: var(--ui-TextPrimary);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title.title {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .search {
-  grid-area: search;
-  width: 100%;
-  max-width: 340px;
-  margin-top: 20px;
+  flex: none;
+  width: 300px;
 }
 
 .toolbar {
-  display: contents;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* The cards belong to this heading, so they sit closer to it. */
+  margin-bottom: -8px;
 }
 
-.toolbar > :first-child {
-  grid-area: count;
-  margin-top: 4px;
-  font-size: var(--type-size-sm);
+.listTitle {
+  margin: 0;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: var(--space-2);
   color: var(--ui-TextLabel);
+  font-weight: var(--type-weight-regular);
+  font-variant-numeric: tabular-nums;
 }
 
 .controls {
-  grid-area: controls;
   display: flex;
-  gap: 8px;
   align-items: center;
-  margin-top: 20px;
-}
-
-/* Equal widths; the longest sort label truncates rather than widening both */
-.controls > * {
-  width: 196px;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 /* Keep the sort label on one line, truncating rather than wrapping */
 .controls > button {
+  min-width: 0;
   white-space: nowrap;
 }
 
@@ -72,27 +92,11 @@
 
 @media (max-width: 760px) {
   .header {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "title"
-      "count"
-      "search"
-      "controls";
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .search {
-    max-width: none;
-  }
-
-  .controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
     width: 100%;
-    margin-top: 8px;
-  }
-
-  .controls > * {
-    width: auto;
-    min-width: 0;
   }
 }

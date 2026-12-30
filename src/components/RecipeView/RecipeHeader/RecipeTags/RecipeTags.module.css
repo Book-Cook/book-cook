@@ -4,7 +4,7 @@
   gap: var(--space-1);
 }
 
-/* Tag's text is BodyText; size it to match the "Tags" label */
+/* Tag's text is BodyText; size it to match its label */
 .tag span {
   font-size: var(--type-size-xs);
 }
@@ -64,6 +64,11 @@
   padding: 0;
   min-width: 40px;
   line-height: 22px;
+}
+
+/* Chrome's arrow; the list opens as the cook types. */
+.tagInput::-webkit-calendar-picker-indicator {
+  display: none !important;
 }
 
 .tagInput::placeholder {
