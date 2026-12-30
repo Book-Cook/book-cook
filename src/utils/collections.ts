@@ -20,6 +20,8 @@ export type CollectionChange = {
   from?: string;
   add: string[];
   remove: string[];
+  /** Takes every recipe out and forgets the collection. */
+  isDeleted?: boolean;
 };
 
 export const MAX_COLLECTION_NAME = 40;
@@ -38,13 +40,14 @@ export const collectionTitle = (name: string): string =>
 
 /**
  * Most recently edited first, given recipes newest first. One never edited
- * counts from its newest recipe.
+ * counts from its newest recipe. Those in `kept` are there even when empty.
  */
 export const collectionsOf = (
   recipes: Tagged[],
   editedAt: (name: string) => string | Date | undefined = () => undefined,
+  kept: string[] = [],
 ): Collection[] => {
-  const byName = new Map<string, Tagged[]>();
+  const byName = new Map<string, Tagged[]>(kept.map((name) => [name, []]));
   for (const recipe of recipes) {
     for (const name of new Set(recipe.tags ?? [])) {
       const found = byName.get(name);
@@ -62,7 +65,7 @@ export const collectionsOf = (
       name,
       count: inside.length,
       editedAt: new Date(
-        Math.max(timeOf(editedAt(name)), timeOf(inside[0].createdAt)),
+        Math.max(timeOf(editedAt(name)), timeOf(inside.at(0)?.createdAt)),
       ).toISOString(),
       covers: [
         ...inside.filter(({ imageURL }) => imageURL),
@@ -81,8 +84,11 @@ export const collectionsOf = (
 export const changedTags = (
   id: string,
   tags: string[],
-  { name, from, add, remove }: CollectionChange,
+  { name, from, add, remove, isDeleted }: CollectionChange,
 ): string[] => {
+  if (isDeleted) {
+    return tags.filter((tag) => tag !== name);
+  }
   const renamed =
     from !== undefined && from !== name && tags.includes(from)
       ? [...tags.filter((tag) => tag !== from && tag !== name), name]

@@ -13,7 +13,7 @@ const classes = {
   mediaImage: card.mediaImage,
   emoji: card.emoji,
   newBadge: card.newBadge,
-  body: card.body,
+  body: clsx(card.body, card.hasAction),
   title: clsx(type.bodyText, card.title),
   untitled: clsx(type.bodyText, card.title, card.untitled),
   meta: clsx(type.metaLabel, card.meta),

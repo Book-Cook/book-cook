@@ -1,8 +1,12 @@
 import * as React from "react";
 import { PlusIcon } from "@phosphor-icons/react";
+import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
-import { useCollections } from "src/clientToServer/fetch/collections";
+import {
+  useChangeCollection,
+  useCollections,
+} from "src/clientToServer/fetch/collections";
 
 import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
@@ -14,17 +18,28 @@ import listStyles from "../../components/VirtualizedRecipeList/VirtualizedRecipe
 import { useIdleImport } from "../../hooks/useIdleImport";
 import styles from "../../styles/Collections.module.css";
 
-const loadCollectionSheet = () =>
-  import("../../components/Collections/CollectionSheet").then(
-    (module) => module.CollectionSheet,
+const loadNameSheet = () =>
+  import("../../components/Collections/CollectionNameSheet").then(
+    (module) => module.CollectionNameSheet,
   );
 
 /** The cook's collections, most recently edited first. */
 export default function Collections() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const change = useChangeCollection();
   const collections = useCollections();
-  const [CollectionSheet, loadSheet] = useIdleImport(loadCollectionSheet);
+  const [NameSheet, loadSheet] = useIdleImport(loadNameSheet);
   const [isAdding, setIsAdding] = React.useState(false);
+
+  // Straight into it, to add recipes.
+  const create = (name: string): void => {
+    setIsAdding(false);
+    if (session?.user?.id) {
+      void change(session.user.id, { name, add: [], remove: [] });
+      void router.push({ pathname: "/recipes", query: { collection: name } });
+    }
+  };
 
   if (status === "unauthenticated") {
     return <Unauthorized />;
@@ -64,11 +79,8 @@ export default function Collections() {
           ))}
         </div>
       )}
-      {isAdding && CollectionSheet && (
-        <CollectionSheet
-          onClose={() => setIsAdding(false)}
-          onSaved={() => setIsAdding(false)}
-        />
+      {isAdding && NameSheet && (
+        <NameSheet onClose={() => setIsAdding(false)} onSave={create} />
       )}
     </div>
   );

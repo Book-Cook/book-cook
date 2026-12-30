@@ -2,101 +2,73 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  min-width: 0;
 }
 
-/* Tag's text is BodyText; size it to match its label */
-.tag span {
+.tag,
+.add {
+  display: inline-block;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
   font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  line-height: 24px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.tagEditor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  cursor: text;
+.tag {
+  background: var(--ui-ControlHover);
+  color: var(--ui-TextSecondary);
 }
 
-.editableTag {
+.add {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 22px;
-  padding: 0 var(--space-1) 0 var(--space-2);
-  border-radius: var(--radius-xs);
-  font-size: var(--type-size-xs);
-  font-weight: var(--type-weight-medium);
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextSecondary);
-  white-space: nowrap;
-}
-
-.removeBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: none;
-  border: none;
-  padding: 0;
-  color: var(--ui-TextCaption);
-  cursor: pointer;
-  border-radius: var(--radius-xs);
-  width: 16px;
-  height: 16px;
-  transition:
-    background var(--motion-fast),
-    color var(--motion-fast);
+  color: var(--ui-TextLabel);
 }
 
-.removeBtn:hover {
-  background: var(--ui-ControlPressed);
-  color: var(--ui-TextPrimary);
+.add:first-child {
+  margin-left: calc(-1 * var(--space-2));
 }
 
-.tagInput {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: var(--type-size-sm);
-  font-family: var(--font-sans);
-  color: var(--ui-TextPrimary);
-  padding: 0;
-  min-width: 40px;
-  line-height: 22px;
+.tag:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--focus-Ring);
 }
 
-.tagInput::placeholder {
-  color: var(--ui-TextCaption);
-}
+@media (hover: hover) {
+  .tag:hover {
+    background: var(--ui-ControlPressed);
+    color: var(--ui-TextPrimary);
+  }
 
-.suggestions {
-  min-width: 200px;
-  max-width: min(320px, calc(100vw - 32px));
-  max-height: min(280px, var(--available-height));
-}
-
-.suggestion {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .add:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 @media (pointer: coarse) {
-  .editableTag {
-    height: 32px;
-    padding-right: 0;
-    gap: 0;
+  .tag,
+  .add {
+    height: 36px;
+    padding: 0 var(--space-3);
+    font-size: var(--type-size-sm);
+    line-height: 36px;
   }
 
-  .removeBtn {
-    width: 32px;
-    height: 32px;
-  }
-
-  /* Below 16px iOS Safari zooms the page when the input gains focus. */
-  .tagInput {
-    font-size: var(--type-size-md);
-    line-height: 32px;
+  .add:first-child {
+    margin-left: calc(-1 * var(--space-3));
   }
 }

@@ -21,9 +21,13 @@ export interface VirtualizedRecipeListProps {
   onPageSizeChange: (pageSize: number) => void;
   emptyStateMessage?: string;
   emptyStateHint?: string;
+  emptyStateAction?: React.ReactNode;
   loadingMessage?: string;
   /** Other cooks' recipes, which open in Community. */
   shared?: boolean;
+  viewer?: string;
+  /** Offered on the viewer's own recipes, to choose their collections. */
+  onOrganize?: (recipe: Recipe) => void;
 }
 
 export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
@@ -37,8 +41,11 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
   onPageSizeChange: _onPageSizeChange,
   emptyStateMessage = "No recipes found.",
   emptyStateHint = "Try another search.",
+  emptyStateAction,
   loadingMessage = "Loading recipes...",
   shared,
+  viewer,
+  onOrganize,
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -71,6 +78,9 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
           {emptyStateMessage}
         </Text>
         <Text size={300}>{emptyStateHint}</Text>
+        {emptyStateAction && (
+          <div className={styles.emptyAction}>{emptyStateAction}</div>
+        )}
       </div>
     );
   }
@@ -86,7 +96,14 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
               shared && styles.offscreenSkipped,
             )}
           >
-            <RecipeCard recipe={recipe} priority={index < 4} shared={shared} />
+            <RecipeCard
+              recipe={recipe}
+              priority={index < 4}
+              shared={shared}
+              onOrganize={
+                viewer && recipe.owner === viewer ? onOrganize : undefined
+              }
+            />
           </div>
         ))}
       </div>

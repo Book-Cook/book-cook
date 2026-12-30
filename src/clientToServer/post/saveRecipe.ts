@@ -46,7 +46,7 @@ export const createRecipe = async (
 
 export const updateRecipe = async (
   recipeId: string,
-  content: RecipeContent,
+  content: Partial<RecipeContent>,
   options: SendOptions = {},
 ): Promise<void> => {
   await send(`/api/recipes/${recipeId}`, "PUT", content, options);

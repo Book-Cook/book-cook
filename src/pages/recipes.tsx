@@ -1,7 +1,6 @@
 import * as React from "react";
-import { CaretLeftIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
@@ -10,13 +9,13 @@ import {
   recipesPageOnDevice,
   recipeTextsQueryOptions,
 } from "src/clientToServer/fetch/recipeTexts";
-import { collectionTitle } from "src/utils/collections";
+import type { Recipe } from "src/clientToServer/types";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
 import { Button } from "../components/Button";
+import { CollectionHeader } from "../components/Collections/CollectionHeader";
 import { LibraryHeading } from "../components/Collections/LibraryHeading";
 import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
-import { PageTitle } from "../components/Typography";
 import { recipeListMarker } from "../components/VirtualizedRecipeList/gridLayout";
 import { RecipesEarlySlot } from "../components/VirtualizedRecipeList/RecipesEarlySlot";
 import { saveRecipesSnapshot } from "../components/VirtualizedRecipeList/recipesSnapshot";
@@ -27,9 +26,13 @@ import { useRecipeGridPageSize } from "../hooks";
 import { useHydrated } from "../hooks/useHydrated";
 import { useIdleImport } from "../hooks/useIdleImport";
 
-const loadCollectionSheet = () =>
-  import("../components/Collections/CollectionSheet").then(
-    (module) => module.CollectionSheet,
+const loadAddRecipes = () =>
+  import("../components/Collections/AddRecipesSheet").then(
+    (module) => module.AddRecipesSheet,
+  );
+const loadRecipeCollections = () =>
+  import("../components/Collections/RecipeCollections").then(
+    (module) => module.RecipeCollections,
   );
 
 /** The cook's library: every recipe, or one collection. */
@@ -40,13 +43,16 @@ export default function Recipes() {
 }
 
 const Library = ({ collection }: { collection?: string }) => {
-  const router = useRouter();
   const { data: session, status } = useSession();
 
   const { sortOption, onSortOptionChange } = useRecipeSort();
   const selectedTags = collection ? [collection] : [];
-  const [CollectionSheet, requestSheet] = useIdleImport(loadCollectionSheet);
-  const [isEditing, setIsEditing] = React.useState(false);
+  const [AddRecipes, requestAddRecipes] = useIdleImport(loadAddRecipes);
+  const [isAdding, setIsAdding] = React.useState(false);
+  const [RecipeCollections, requestCollections] = useIdleImport(
+    loadRecipeCollections,
+  );
+  const [organizing, setOrganizing] = React.useState<Recipe>();
   const [currentPage, setCurrentPage] = React.useState(1);
 
   // Rounded to whole rows for the current column count so a full page never
@@ -143,42 +149,30 @@ const Library = ({ collection }: { collection?: string }) => {
 
   const isEmpty = data !== undefined && totalCount === 0;
 
+  const addRecipes = (): void => {
+    requestAddRecipes();
+    setIsAdding(true);
+  };
+
   return (
     <div className={styles.pageContainer}>
       <div className={styles.header}>
         {collection ? (
-          <div className={styles.heading}>
-            <Link
-              href="/collections"
-              className={styles.back}
-              aria-label="Collections"
-            >
-              <CaretLeftIcon size={18} weight="bold" />
-            </Link>
-            <PageTitle as="h1" className={styles.title}>
-              {collectionTitle(collection)}
-            </PageTitle>
-          </div>
-        ) : (
-          <LibraryHeading current="/recipes" />
-        )}
-        <div className={styles.controls}>
-          {collection && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                requestSheet();
-                setIsEditing(true);
-              }}
-            >
-              Edit
-            </Button>
-          )}
-          <RecipeSortDropdown
-            value={sortOption}
-            onValueChange={onSortOptionChange}
+          <CollectionHeader
+            name={collection}
+            onAdd={isEmpty ? undefined : addRecipes}
           />
-        </div>
+        ) : (
+          <>
+            <LibraryHeading current="/recipes" />
+            <div className={styles.controls}>
+              <RecipeSortDropdown
+                value={sortOption}
+                onValueChange={onSortOptionChange}
+              />
+            </div>
+          </>
+        )}
       </div>
       <div ref={listRef} {...recipeListMarker}>
         {openedHere && isListLoading && <RecipesEarlySlot />}
@@ -191,30 +185,36 @@ const Library = ({ collection }: { collection?: string }) => {
           error={data ? null : error}
           onPageChange={setCurrentPage}
           onPageSizeChange={() => undefined}
+          viewer={session?.user?.id}
+          onOrganize={(recipe) => {
+            requestCollections();
+            setOrganizing(recipe);
+          }}
           {...(isEmpty && {
             emptyStateMessage: collection
-              ? "Nothing in this collection"
+              ? "Nothing here yet"
               : "No recipes yet",
             emptyStateHint: collection
-              ? "Edit it to add recipes."
+              ? "Pick from your recipes."
               : "Write one or import it with New recipe.",
+            emptyStateAction: collection && (
+              <Button
+                startIcon={<PlusIcon size={14} weight="bold" />}
+                onClick={addRecipes}
+              >
+                Add recipes
+              </Button>
+            ),
           })}
         />
       </div>
-      {CollectionSheet && isEditing && (
-        <CollectionSheet
-          name={collection}
-          onClose={() => setIsEditing(false)}
-          onSaved={(name) => {
-            setIsEditing(false);
-            if (name !== collection) {
-              void router.replace(
-                name
-                  ? { pathname: "/recipes", query: { collection: name } }
-                  : "/collections",
-              );
-            }
-          }}
+      {collection && isAdding && AddRecipes && (
+        <AddRecipes name={collection} onClose={() => setIsAdding(false)} />
+      )}
+      {organizing && RecipeCollections && (
+        <RecipeCollections
+          recipe={organizing}
+          onClose={() => setOrganizing(undefined)}
         />
       )}
     </div>

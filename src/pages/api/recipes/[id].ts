@@ -5,7 +5,10 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
-import { recordCollectionEdits } from "src/server/collectionEdits";
+import {
+  recordCollectionEdit,
+  recordCollectionEdits,
+} from "src/server/collectionEdits";
 import { SHAREABLE, shelve } from "src/server/community";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -274,6 +277,10 @@ export default async function handler(
       if (result.deletedCount === 0) {
         res.status(404).json({ message: "Recipe not found." });
         return;
+      }
+      // Its collections stay, even if it was the last one in them.
+      if (recipe.owner) {
+        await recordCollectionEdit(db, recipe.owner, recipe.tags ?? []);
       }
 
       res
