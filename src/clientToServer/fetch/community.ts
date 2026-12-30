@@ -25,7 +25,6 @@ export type Shelf = {
 };
 
 export type CommunityFront = {
-  /** Only one when there are few recipes, holding them all. */
   shelves: Shelf[];
   /** Those with something in them. */
   categories: Category[];
