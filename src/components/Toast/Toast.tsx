@@ -22,6 +22,7 @@ const toastOptions = {
     icon: styles.icon,
     content: styles.content,
     closeButton: styles.closeButton,
+    actionButton: styles.action,
     success: styles.success,
     error: styles.error,
   },

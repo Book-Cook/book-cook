@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { PLACES } from "src/recipeReader";
 import { type GroceryOp, MAX_ITEM_LENGTH, MAX_OPS } from "src/utils/groceryOps";
 
 const id = z.string().min(1).max(60);
@@ -24,8 +25,18 @@ const opSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("remove"), id }),
   z.object({
     type: z.literal("stock"),
-    items: z.array(z.object({ food, name: food, from: id.optional() })).max(50),
+    items: z
+      .array(
+        z.object({
+          food,
+          name: food,
+          from: id.optional(),
+          at: z.number().int().positive().optional(),
+        }),
+      )
+      .max(50),
   }),
+  z.object({ type: z.literal("place"), food, place: z.enum(PLACES) }),
   z.object({ type: z.literal("use"), foods: z.array(food).max(50) }),
 ]);
 

@@ -8,6 +8,8 @@ export { purchasesIn, purchaseTyped, totalToBuy } from "./purchases";
 export type { Purchase } from "./purchases";
 export { ingredientAt } from "./quantity";
 export { partAt, readRecipeText } from "./readRecipeText";
+export { isHousehold, placeFor, PLACES } from "./storage";
+export type { Place } from "./storage";
 export { tidyRecipeText } from "./tidyRecipeText";
 export type { TidyRecipe } from "./tidyRecipeText";
 export type {

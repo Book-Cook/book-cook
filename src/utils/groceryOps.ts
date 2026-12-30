@@ -1,3 +1,5 @@
+import type { Place } from "src/recipeReader";
+
 /**
  * The list itself is worked out from the plan. What is stored is only what the
  * plan doesn't know: what was bought, what someone typed in, and what is at
@@ -30,16 +32,28 @@ export type GroceryState = {
   ticks: GroceryTick[];
   extras: GroceryExtra[];
   pantry: PantryItem[];
+  /** Where the cook keeps a food, if not where most people do. */
+  places: { food: string; place: Place }[];
 };
 
-export const NO_GROCERIES: GroceryState = { ticks: [], extras: [], pantry: [] };
+export const NO_GROCERIES: GroceryState = {
+  ticks: [],
+  extras: [],
+  pantry: [],
+  places: [],
+};
 
 export type GroceryOp =
   | { type: "tick"; items: { entry: string; food: string; scale: number }[] }
   | { type: "untick"; items: { entry: string; food: string }[] }
   | { type: "add"; id: string; text: string }
   | { type: "remove"; id: string }
-  | { type: "stock"; items: { food: string; name: string; from?: string }[] }
+  | {
+      type: "stock";
+      /** `at` is for a food that wasn't bought just now. */
+      items: { food: string; name: string; from?: string; at?: number }[];
+    }
+  | { type: "place"; food: string; place: Place }
   | { type: "use"; foods: string[] };
 
 /** Stands in for the food of a typed item, which is only one thing. */
@@ -90,10 +104,18 @@ export const applyGroceryOp = (
       const foods = new Map(pantry.map((item) => [item.food, item]));
       for (const item of op.items) {
         const from = (foods.get(item.food) ?? item).from;
-        foods.set(item.food, { ...item, from, at: now });
+        foods.set(item.food, { ...item, from, at: item.at ?? now });
       }
       return { ...state, pantry: [...foods.values()] };
     }
+    case "place":
+      return {
+        ...state,
+        places: [
+          ...state.places.filter(({ food }) => food !== op.food),
+          { food: op.food, place: op.place },
+        ],
+      };
     case "use":
       return {
         ...state,

@@ -70,7 +70,25 @@
     color var(--motion-fast);
 }
 
+.action {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--line);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* A comfortable tap target without a bigger button. */
+.action::before,
 .closeButton::before {
   position: absolute;
   inset: -10px;
@@ -83,6 +101,7 @@
 }
 
 .toaster .toast:focus-visible,
+.action:focus-visible,
 .closeButton:focus-visible {
   outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;

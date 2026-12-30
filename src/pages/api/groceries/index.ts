@@ -2,6 +2,7 @@ import type { AnyBulkWriteOperation } from "mongodb";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 
+import type { Place } from "src/recipeReader";
 import { groceryOpsOf } from "src/server/groceries";
 import { getDb } from "src/utils/db";
 import {
@@ -19,7 +20,7 @@ const KEEP_TYPED_MS = 2 * DAY_MS;
 
 const MAX_DOCS = 5000;
 
-/** One per tick, typed item and pantry item, so two devices never overwrite each other. */
+/** One per tick, typed item, pantry item and chosen place, so two devices never overwrite each other. */
 type GroceryDoc = {
   /** Starts with the cook's id, which also makes it the index to read by. */
   _id: string;
@@ -29,6 +30,7 @@ type GroceryDoc = {
   entry?: string;
   food?: string;
   scale?: number;
+  place?: Place;
   at: number;
 };
 
@@ -42,6 +44,9 @@ const typedId = (userId: string, id: string): string => `${userId}/typed/${id}`;
 
 const pantryId = (userId: string, food: string): string =>
   `${userId}/pantry/${food}`;
+
+const placeId = (userId: string, food: string): string =>
+  `${userId}/place/${food}`;
 
 const docsOf = async (userId: string): Promise<GroceryDoc[]> =>
   (await groceries())
@@ -66,6 +71,9 @@ const stateOf = (docs: GroceryDoc[]): GroceryState => ({
     food !== undefined && text !== undefined
       ? [{ food, name: text, ...(entry && { from: entry }), at }]
       : [],
+  ),
+  places: docs.flatMap(({ food, place }) =>
+    food !== undefined && place !== undefined ? [{ food, place }] : [],
   ),
 });
 
@@ -108,11 +116,11 @@ const writesFor = (
         remove(tickId(userId, op.id, TYPED_FOOD)),
       ];
     case "stock":
-      return op.items.map(({ food, name, from }) => {
+      return op.items.map(({ food, name, from, at = now }) => {
         const { updateOne } = upsert(pantryId(userId, food), {
           food,
           text: name,
-          at: now,
+          at,
         });
         return {
           updateOne: {
@@ -124,6 +132,14 @@ const writesFor = (
           },
         };
       });
+    case "place":
+      return [
+        upsert(placeId(userId, op.food), {
+          food: op.food,
+          place: op.place,
+          at: now,
+        }),
+      ];
     case "use":
       return op.foods.map((food) => remove(pantryId(userId, food)));
   }

@@ -1,4 +1,4 @@
-import { purchasesIn, purchaseTyped, totalToBuy } from "./index";
+import { placeFor, purchasesIn, purchaseTyped, totalToBuy } from "./index";
 
 const buy = (...lines: string[]): string[] => {
   const found = lines.flatMap(purchasesIn);
@@ -39,3 +39,12 @@ it("keeps what someone typed, in the aisle it belongs to", () => {
   });
   expect(purchaseTyped("3 apricots").key).toBe("Apricots");
 });
+
+it.each([
+  ["Udon noodles", "Freezer"],
+  ["Oyster sauce", "Fridge"],
+  ["Frozen peas", "Freezer"],
+  ["Canned corn", "Cupboard"],
+  ["Milk", "Fridge"],
+  ["Onions", "Cupboard"],
+])("keeps %s in the %s", (name, place) => expect(placeFor(name)).toBe(place));
