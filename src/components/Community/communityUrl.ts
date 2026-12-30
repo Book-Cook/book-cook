@@ -8,13 +8,15 @@ export const communityUrl = ({
   tags = [],
   sort,
   from,
-}: Omit<CommunityQuery, "cook">): string =>
-  `/community?${new URLSearchParams({
+}: Omit<CommunityQuery, "cook">): string => {
+  const query = new URLSearchParams({
     ...(search && { search }),
     ...(tags.length > 0 && { tags: tags.join(",") }),
     ...(sort && { sort }),
     ...(from && { from }),
-  }).toString()}`.replace(/\?$/, "");
+  }).toString();
+  return query ? `/community?${query}` : "/community";
+};
 
 const TITLES = {
   following: "From cooks you follow",
