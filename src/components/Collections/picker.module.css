@@ -34,18 +34,6 @@
   font-weight: var(--type-weight-medium);
 }
 
-.iconThumb {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  background: var(--ui-Surface);
-  color: var(--ui-TextLabel);
-}
-
 .list {
   display: flex;
   flex-direction: column;

@@ -7,7 +7,9 @@ const HOURLY_LIMITS = {
   upload: 20,
   import: 60,
   alert: 200,
-  copy: 100,
+  add: 100,
+  rate: 100,
+  follow: 100,
   report: 20,
 } as const;
 

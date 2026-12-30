@@ -1,5 +1,5 @@
-import { useContext, useState } from "react";
-import { CheckIcon, FolderPlusIcon, PlusIcon } from "@phosphor-icons/react";
+import { useContext, useRef, useState } from "react";
+import { CheckIcon, PlusIcon, TagIcon } from "@phosphor-icons/react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -7,15 +7,18 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { CARD_PHOTO_SIZES, NEW_RECIPE_THRESHOLD_MS } from "./cardLimits";
+import { RecipeByline } from "./RecipeByline";
 import styles from "./RecipeCard.module.css";
 import type { RecipeCardProps } from "./RecipeCard.types";
-import { BodyText, MetaLabel } from "../Typography";
+import { BodyText } from "../Typography";
 
 import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
-import { formatDate } from "../../utils/formatDate";
 import { isOwnImage } from "../../utils/isOwnImage";
 import { endRecipeDrag, startRecipeDrag } from "../../utils/recipeDrag";
+
+/** Scrolling moves cards past the pointer; only one it rests on is meant. */
+const REST_MS = 80;
 
 const SkeletonContent = () => (
   <>
@@ -44,6 +47,7 @@ export const RecipeCard = ({
   const queryClient = useContext(QueryClientContext);
   // Keyed by URL so a new photo gets a fresh attempt.
   const [brokenImage, setBrokenImage] = useState<string>();
+  const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   if (isLoading) {
     return (
@@ -61,7 +65,6 @@ export const RecipeCard = ({
     return null;
   }
 
-  const creatorName = recipe.creatorName;
   const hasImage = Boolean(recipe.imageURL) && brokenImage !== recipe.imageURL;
   const isNew =
     !shared &&
@@ -121,11 +124,7 @@ export const RecipeCard = ({
         >
           {recipe.title || "Untitled Recipe"}
         </BodyText>
-        {showMeta && (
-          <MetaLabel as="span" className={styles.meta}>
-            {creatorName ? `By ${creatorName}` : formatDate(recipe.createdAt)}
-          </MetaLabel>
-        )}
+        {showMeta && <RecipeByline recipe={recipe} />}
       </div>
     </>
   );
@@ -135,7 +134,10 @@ export const RecipeCard = ({
       href={href}
       prefetch={false}
       onClick={() => onClick?.(recipe)}
-      onPointerEnter={handlePrefetch}
+      onPointerEnter={() => {
+        restTimer.current = setTimeout(handlePrefetch, REST_MS);
+      }}
+      onPointerLeave={() => clearTimeout(restTimer.current)}
       onFocus={handlePrefetch}
       onDragStart={
         shared ? undefined : (event) => startRecipeDrag(event, recipe)
@@ -184,11 +186,11 @@ export const RecipeCard = ({
       <button
         type="button"
         className={styles.action}
-        aria-label={`Add ${name} to a collection`}
-        title="Add to collection"
+        aria-label={`Tag ${name}`}
+        title="Tags"
         onClick={() => onOrganize(recipe)}
       >
-        <FolderPlusIcon size={18} />
+        <TagIcon size={18} />
       </button>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FolderIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 
 import { useCollections } from "src/clientToServer/fetch/collections";
 import {
@@ -11,17 +11,16 @@ import styles from "./picker.module.css";
 import { PickerRow } from "./PickerRow";
 import { Button } from "../Button";
 import { Input } from "../Input";
-import { PlanThumb } from "../Plan/PlanThumb";
 import { Sheet } from "../Sheet/Sheet";
 
-/** Ticks the collections one recipe is in. */
+/** Ticks the tags on one recipe. */
 export const CollectionPicker = ({
   tags,
   onClose,
 }: {
-  /** Those it is in now. */
+  /** Those it has now. */
   tags: string[];
-  /** With those it should be in, when that changed. */
+  /** With those it should have, when that changed. */
   onClose: (tags?: string[]) => void;
 }) => {
   const collections = useCollections();
@@ -66,7 +65,7 @@ export const CollectionPicker = ({
     <Sheet
       open
       onOpenChange={(open) => !open && close(picked)}
-      title="Add to collection"
+      title="Tags"
       initialFocus={isNaming ? nameRef : undefined}
     >
       <div className={styles.list}>
@@ -83,8 +82,8 @@ export const CollectionPicker = ({
               size="lg"
               fullWidth
               autoFocus={text !== undefined}
-              aria-label="New collection"
-              placeholder="Name your collection"
+              aria-label="New tag"
+              placeholder="Weeknights, baking, Mum's…"
               autoComplete="off"
               enterKeyHint="done"
               maxLength={MAX_COLLECTION_NAME}
@@ -106,39 +105,24 @@ export const CollectionPicker = ({
             className={styles.option}
             onClick={() => setText("")}
           >
-            <span className={styles.iconThumb}>
-              <PlusIcon size={18} />
-            </span>
-            <span className={styles.title}>New collection</span>
+            <span className={styles.title}>New tag</span>
+            <PlusIcon size={18} />
           </button>
         )}
-        {names.map((name) => {
-          const cover = collections?.find((one) => one.name === name)
-            ?.covers[0];
-          return (
-            <PickerRow
-              key={name}
-              label={collectionTitle(name)}
-              thumb={
-                cover ? (
-                  <PlanThumb recipe={{ title: "", ...cover }} />
-                ) : (
-                  <span className={styles.iconThumb}>
-                    <FolderIcon size={18} />
-                  </span>
-                )
-              }
-              isPicked={picked.includes(name)}
-              onToggle={() =>
-                setPicked(
-                  picked.includes(name)
-                    ? picked.filter((one) => one !== name)
-                    : [...picked, name],
-                )
-              }
-            />
-          );
-        })}
+        {names.map((name) => (
+          <PickerRow
+            key={name}
+            label={collectionTitle(name)}
+            isPicked={picked.includes(name)}
+            onToggle={() =>
+              setPicked(
+                picked.includes(name)
+                  ? picked.filter((one) => one !== name)
+                  : [...picked, name],
+              )
+            }
+          />
+        ))}
       </div>
       <div className={styles.actions}>
         <Button onClick={() => close(withTyped())}>Done</Button>

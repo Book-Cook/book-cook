@@ -1,9 +1,5 @@
 import * as React from "react";
-import {
-  CaretLeftIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CaretLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -16,70 +12,71 @@ import { useSession } from "next-auth/react";
 import {
   communityFrontQueryOptions,
   communityQueryOptions,
+  type CommunityQuery,
   type CommunitySort,
-  type Shelf,
+  type CommunitySource,
   useAddShared,
+  type AddedRecipe,
 } from "src/clientToServer/fetch/community";
 import type { Recipe } from "src/clientToServer/types";
-import {
-  CATEGORIES,
-  type Category,
-  isNarrowing,
-} from "src/utils/communityCategories";
+import { collectionTitle } from "src/utils/collections";
+import { isCommunityTag, TAG_GROUPS } from "src/utils/communityTags";
 import { toast } from "src/utils/toast";
 
 import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
+import {
+  communityUrl,
+  shelfTitle,
+  shelfUrl,
+} from "../../components/Community/communityUrl";
+import { CookShelf } from "../../components/Community/CookShelf";
+import { HeroRecipe } from "../../components/Community/HeroRecipe";
 import {
   RecipeShelf,
   ShelfSkeleton,
 } from "../../components/Community/RecipeShelf";
 import { RecipeSortDropdown } from "../../components/RecipeSortDropdown";
 import { SearchBox } from "../../components/SearchBox";
+import { TagRow } from "../../components/TagRow/TagRow";
 import { PageTitle } from "../../components/Typography";
 import { VirtualizedRecipeList } from "../../components/VirtualizedRecipeList/VirtualizedRecipeList";
 import { useIdleImport } from "../../hooks/useIdleImport";
 import styles from "../../styles/Community.module.css";
 
 const SORTS = [
-  { value: "popular", label: "Popular" },
+  { value: "trending", label: "Trending" },
+  { value: "top", label: "Top rated" },
   { value: "new", label: "Newest" },
 ];
 
-const SORT_TITLES = { popular: "Popular", new: "New" };
+const isSort = (value: string): value is CommunitySort =>
+  SORTS.some((sort) => sort.value === value);
+
+const isSource = (value: string): value is CommunitySource =>
+  value === "following" || value === "picks";
 
 const SEARCH_PAUSE_MS = 250;
 
-type Shown = {
-  search?: string;
-  categories?: Category[];
-  sort?: CommunitySort;
-};
+const SUGGESTED_TAGS = 12;
 
-const urlOf = ({ search, categories = [], sort }: Shown) => ({
-  pathname: "/community",
-  query: {
-    ...(search && { search }),
-    ...(categories.length > 0 && { category: categories.join(",") }),
-    ...(sort && { sort }),
-  },
-});
+/** Rows of recipes before the one of cooks. */
+const COOKS_AFTER = 2;
 
-const hrefOfShelf = (name: Shelf["name"]) => {
-  if (name === "Popular" || name === "New") {
-    return urlOf({ sort: name === "New" ? "new" : "popular" });
+type Shown = Omit<CommunityQuery, "cook">;
+
+/** Those that narrow the list most evenly: common in it, but not on all of it. */
+const suggestedFor = (recipes: Recipe[]): string[] => {
+  const counts = new Map<string, number>();
+  for (const tag of recipes.flatMap(({ tags }) => tags ?? [])) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
   }
-  return urlOf({ categories: [name] });
+  return [...counts]
+    .filter(([, count]) => count < recipes.length)
+    .sort(([, a], [, b]) => b - a)
+    .map(([tag]) => tag)
+    .slice(0, SUGGESTED_TAGS);
 };
-
-/** One kind of dish at a time; Quick and Vegetarian go with any of them. */
-const toggled = (chosen: Category[], one: Category): Category[] =>
-  chosen.includes(one)
-    ? chosen.filter((other) => other !== one)
-    : [
-        ...chosen.filter((other) => isNarrowing(one) || isNarrowing(other)),
-        one,
-      ];
 
 const read = (value: string | string[] | undefined): string =>
   typeof value === "string" ? value : "";
@@ -91,44 +88,41 @@ const loadCollections = () =>
 
 /**
  * Recipes cooks have shared. Opens on a few short rows; searching or choosing
- * a kind lists everything that fits.
+ * tags lists everything that fits.
  */
 export default function Community() {
   const router = useRouter();
   const { status } = useSession();
   const search = read(router.query.search);
-  const chosen = read(router.query.category).split(",");
-  const categories = CATEGORIES.filter((one) => chosen.includes(one));
-  const asked = router.query.sort;
-  const sort = asked === "new" ? "new" : "popular";
-  const isFront = !search && categories.length === 0 && !asked;
+  const tags = read(router.query.tags).split(",").filter(isCommunityTag);
+  const askedSort = read(router.query.sort);
+  const sort = isSort(askedSort) ? askedSort : undefined;
+  const askedSource = read(router.query.from);
+  const from = isSource(askedSource) ? askedSource : undefined;
+  const shown: Shown = { search, tags, sort, from };
+  const isFront = !search && tags.length === 0 && !sort && !from;
   const isReady = status === "authenticated" && router.isReady;
 
   const front = useQuery({ ...communityFrontQueryOptions, enabled: isReady });
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery({
-      ...communityQueryOptions({
-        search,
-        category: categories.join(","),
-        sort,
-      }),
+      ...communityQueryOptions(shown),
       enabled: isReady && !isFront,
       placeholderData: keepPreviousData,
     });
-  const shelves = front.data?.shelves;
   const recipes = isFront
     ? []
     : (data?.pages.flatMap((page) => page.recipes) ?? []);
 
   const addShared = useAddShared();
   const [Collections, requestCollections] = useIdleImport(loadCollections);
-  const [filing, setFiling] = React.useState<string>();
+  const [filing, setFiling] = React.useState<AddedRecipe>();
   const add = async ({ _id }: Recipe): Promise<void> => {
-    const id = await addShared(_id);
-    if (id) {
-      toast.action("Added to your recipes", "Add to collection", () => {
+    const added = await addShared(_id);
+    if (added) {
+      toast.action("Added to your recipes", "Tags", () => {
         requestCollections();
-        setFiling(id);
+        setFiling(added);
       });
     }
   };
@@ -138,12 +132,7 @@ export default function Community() {
   const sent = React.useRef(search);
   const show = (next: Shown): void => {
     sent.current = next.search ?? "";
-    void router.replace(urlOf(next), undefined, { shallow: true });
-  };
-  const shown: Shown = {
-    search,
-    categories,
-    sort: asked ? sort : undefined,
+    void router.replace(communityUrl(next), undefined, { shallow: true });
   };
   const showTyped = (): void => {
     const typed = text?.trim();
@@ -168,9 +157,24 @@ export default function Community() {
     return <Unauthorized />;
   }
 
-  const chips = CATEGORIES.filter(
-    (one) =>
-      front.data?.categories.includes(one) === true || categories.includes(one),
+  const inUse = front.data?.tags;
+  const groups = TAG_GROUPS.map(({ name, tags: all }) => ({
+    name,
+    tags: all.filter((tag) => inUse?.includes(tag)),
+  }));
+  const title = (): string => {
+    if (search) {
+      return "Results";
+    }
+    if (from) {
+      return shelfTitle(from);
+    }
+    return tags.length > 0
+      ? tags.map(collectionTitle).join(", ")
+      : shelfTitle(sort ?? "trending");
+  };
+  const cooks = front.data && front.data.cooks.length > 0 && (
+    <CookShelf cooks={front.data.cooks} />
   );
   const list = (
     <>
@@ -188,15 +192,15 @@ export default function Community() {
         emptyStateMessage={
           search
             ? "Nothing found"
-            : categories.length > 0
+            : tags.length > 0 || from
               ? "Nothing here yet"
               : "No recipes yet"
         }
         emptyStateHint={
           search
             ? "Try fewer or other words."
-            : categories.length > 1
-              ? "Try taking a filter off."
+            : tags.length > 1
+              ? "Try fewer tags."
               : "To add yours, open one of your recipes and choose Share."
         }
       />
@@ -231,7 +235,7 @@ export default function Community() {
               <CaretLeftIcon size={20} />
             </Link>
             <PageTitle as="h1" className={styles.title}>
-              {search ? "Results" : (categories[0] ?? SORT_TITLES[sort])}
+              {title()}
             </PageTitle>
           </div>
         )}
@@ -252,57 +256,58 @@ export default function Community() {
             autoComplete="off"
           />
         </div>
-        {!isFront && (
+        {!isFront && !search && !from && (
           <RecipeSortDropdown
             options={SORTS}
-            value={sort}
+            value={sort ?? "trending"}
             onValueChange={(next) =>
-              show({ ...shown, sort: next as CommunitySort })
+              show({ ...shown, sort: isSort(next) ? next : undefined })
             }
           />
         )}
       </div>
-      {(chips.length > 1 || (isFront && !front.data && !front.error)) && (
-        <nav className={styles.categories} aria-label="Categories">
-          {chips.map((one) => {
-            const isChosen = categories.includes(one);
-            return (
-              <Link
-                key={one}
-                href={urlOf({ ...shown, categories: toggled(categories, one) })}
-                shallow
-                scroll={false}
-                className={styles.category}
-                aria-current={isChosen || undefined}
-              >
-                {one}
-                {isChosen && <XIcon size={12} weight="bold" aria-hidden />}
-              </Link>
-            );
-          })}
-        </nav>
+      {!from && (
+        <TagRow
+          chosen={tags}
+          suggested={
+            isFront
+              ? (front.data?.trendingTags ?? [])
+              : suggestedFor(data?.pages[0].recipes ?? [])
+          }
+          groups={inUse && groups}
+          hrefOf={(next) =>
+            communityUrl({ ...shown, tags: next.filter(isCommunityTag) })
+          }
+        />
       )}
-      {isFront && !front.error && shelves?.length !== 0 ? (
+      {isFront && !front.error && front.data?.shelves.length !== 0 ? (
         <div className={styles.shelves}>
-          {shelves
-            ? shelves.map((shelf) => (
-                <RecipeShelf
-                  key={shelf.name}
-                  {...shelf}
-                  moreHref={hrefOfShelf(shelf.name)}
-                  onAdd={(recipe) => void add(recipe)}
-                />
+          {front.data?.hero && (
+            <HeroRecipe
+              recipe={front.data.hero}
+              onAdd={(recipe) => void add(recipe)}
+            />
+          )}
+          {front.data
+            ? front.data.shelves.map((shelf, index) => (
+                <React.Fragment key={shelf.name}>
+                  {index === COOKS_AFTER && cooks}
+                  <RecipeShelf
+                    name={shelfTitle(shelf.name)}
+                    recipes={shelf.recipes}
+                    moreHref={shelfUrl(shelf.name)}
+                    onAdd={(recipe) => void add(recipe)}
+                  />
+                </React.Fragment>
               ))
             : [0, 1, 2].map((index) => <ShelfSkeleton key={index} />)}
+          {front.data && front.data.shelves.length <= COOKS_AFTER && cooks}
         </div>
       ) : (
         list
       )}
       {filing && Collections && (
-        <Collections
-          recipe={{ _id: filing, tags: [] }}
-          onClose={() => setFiling(undefined)}
-        />
+        <Collections recipe={filing} onClose={() => setFiling(undefined)} />
       )}
     </div>
   );

@@ -16,7 +16,6 @@ import {
 } from "src/utils/collections";
 import type { Tagged } from "src/utils/collections";
 import { getDb } from "src/utils/db";
-import { withDishEmoji } from "src/utils/recipeEmoji";
 
 import { authOptions } from "../../auth/[...nextauth]";
 
@@ -146,9 +145,6 @@ export default async function handler(
           {
             projection: {
               tags: 1,
-              title: 1,
-              emoji: 1,
-              imageURL: 1,
               createdAt: 1,
             },
           },
@@ -161,11 +157,7 @@ export default async function handler(
     return res
       .status(200)
       .json(
-        collectionsOf(
-          recipes.map(withDishEmoji),
-          (name) => edits.editedAt.get(name),
-          edits.kept,
-        ),
+        collectionsOf(recipes, (name) => edits.editedAt.get(name), edits.kept),
       );
   } catch (error) {
     console.error("Failed to fetch collections:", error);

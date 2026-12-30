@@ -5,7 +5,7 @@ import {
   ChartBarIcon,
   CookingPotIcon,
   LinkIcon,
-  FolderIcon,
+  TagIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -173,10 +173,7 @@ export const RecipeHeader = ({
           }}
         />
         <div className={styles.properties}>
-          <RecipePropertyRow
-            icon={<FolderIcon size={14} />}
-            label="Collections"
-          >
+          <RecipePropertyRow icon={<TagIcon size={14} />} label="Tags">
             <RecipeTags
               tags={tags}
               onTagsChange={

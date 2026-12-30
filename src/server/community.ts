@@ -1,158 +1,53 @@
 import { CopyObjectCommand } from "@aws-sdk/client-s3";
-import type { Collection, Db, Filter, FindOptions } from "mongodb";
+import type { Db, Filter, FindOptions } from "mongodb";
 import { MongoServerError, ObjectId } from "mongodb";
 
-import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
-import { searchedWords, SHELF_VERSION, shelfFor } from "../recipeReader";
 import {
-  CATEGORIES,
-  type Category,
-  isNarrowing,
-} from "../utils/communityCategories";
+  ANY,
+  inTitle,
+  type RecipeDocument,
+  recipesIn,
+  shelveOlder,
+  type TagRecord,
+  tagsIn,
+  wordsIn,
+} from "./shelves";
+import { raiseTrend, starsBy } from "./signals";
+import { WORTH } from "./trend";
+import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
+import { searchedWords } from "../recipeReader";
+import {
+  type CommunityTag,
+  groupOf,
+  isCommunityTag,
+  mainTags,
+} from "../utils/communityTags";
 import { withDishEmoji } from "../utils/recipeEmoji";
 
 import { randomUUID } from "node:crypto";
 
-export type RecipeDocument = {
-  _id: ObjectId;
-  owner: string;
-  isPublic: boolean;
-  title: string;
-  data: string | null;
-  tags: string[];
-  createdAt: Date;
-  emoji: string;
-  imageURL: string;
-  sourceUrl?: string;
-  publishedAt?: Date;
-  copiedFrom?: { id: string; name?: string };
-  /** Reported by enough people that nobody else is shown it. */
-  hidden?: boolean;
-  /** How many cooks have added it. */
-  adds?: number;
-  shelf?: StoredShelf;
-};
-
-/**
- * Where a shared recipe is found, written when it is shared or changed so that
- * listing reads an index. Recipes nobody may be shown have only a version.
- */
-type StoredShelf = {
-  v: number;
-  /** When it was shared. */
-  at?: Date;
-  /** ANY, its categories, and its words. */
-  terms?: string[];
-};
+/** Someone who shares recipes, as strangers see them. */
+export type Cook = { id: string; name: string };
 
 export type SharedRecipe = Pick<
   RecipeDocument,
   "title" | "emoji" | "imageURL" | "createdAt"
 > & {
   _id: string;
+  tags: CommunityTag[];
   creatorName?: string;
-  data?: string;
+  cook?: Cook;
+  stars?: { average: number; count: number };
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
 };
 
 const REPORTS_TO_HIDE = 3;
-/** Older recipes shelved per request; the rest follow on the next. */
-const SHELVES_PER_REQUEST = 200;
-/** The term every listed recipe has. */
-const ANY = "*";
 const MAX_SEARCHED_WORDS = 5;
 /** Stored words that one typed word may stand for: "tom" is also "tomato". */
 const MEANINGS_PER_WORD = 6;
 /** Better no answer than one search holding up everyone's. */
 const MAX_LIST_MS = 5000;
-
-/**
- * Only a cook's own work can be shared: not another site's recipe, nor
- * someone else's from here.
- */
-export const SHAREABLE = {
-  sourceUrl: { $exists: false },
-  copiedFrom: { $exists: false },
-  hidden: { $ne: true },
-};
-
-const UNTITLED = ["", "Untitled", "Untitled Recipe"];
-
-export const recipesIn = (db: Db): Collection<RecipeDocument> =>
-  db.collection<RecipeDocument>("recipes");
-
-type Word = { _id: string; recipes: number };
-
-const wordsIn = (db: Db): Collection<Word> => db.collection("community_words");
-
-const isListed = (recipe: RecipeDocument): boolean =>
-  !recipe.sourceUrl &&
-  !recipe.copiedFrom &&
-  !recipe.hidden &&
-  !UNTITLED.includes((recipe.title ?? "").trim());
-
-/** Files a public recipe where Community finds it. */
-export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
-  const recipe = await recipesIn(db).findOne({ _id, isPublic: true });
-  if (!recipe) {
-    return;
-  }
-  const { categories, words } = shelfFor(recipe);
-  const shelf: StoredShelf = isListed(recipe)
-    ? {
-        v: SHELF_VERSION,
-        at: recipe.publishedAt ?? recipe.createdAt,
-        terms: [ANY, ...categories, ...words],
-      }
-    : { v: SHELF_VERSION };
-  const before = await recipesIn(db).findOneAndUpdate(
-    // Edited meanwhile: that save files it.
-    {
-      _id,
-      isPublic: true,
-      title: { $eq: recipe.title },
-      data: { $eq: recipe.data },
-    },
-    { $set: { shelf }, $max: { adds: 0 } },
-    { projection: { "shelf.terms": 1 } },
-  );
-  if (!before || !shelf.terms) {
-    return;
-  }
-  const known = new Set(before.shelf?.terms);
-  const added = words.filter((word) => !known.has(word));
-  if (added.length > 0) {
-    await wordsIn(db).bulkWrite(
-      added.map((word) => ({
-        updateOne: {
-          filter: { _id: word },
-          update: { $inc: { recipes: 1 } },
-          upsert: true,
-        },
-      })),
-      { ordered: false },
-    );
-  }
-};
-
-let isEveryRecipeShelved = false;
-
-/** Files recipes shared before this version of the shelves. */
-const shelveOlder = async (db: Db): Promise<void> => {
-  if (isEveryRecipeShelved) {
-    return;
-  }
-  const older = await recipesIn(db)
-    .find(
-      { isPublic: true, "shelf.v": { $ne: SHELF_VERSION } },
-      { projection: { _id: 1 } },
-    )
-    .limit(SHELVES_PER_REQUEST)
-    .toArray();
-  await Promise.all(older.map(({ _id }) => shelve(db, _id)));
-  isEveryRecipeShelved = older.length < SHELVES_PER_REQUEST;
-};
 
 /** What cooks are called, by user id. */
 const namesOf = async (
@@ -172,21 +67,27 @@ const namesOf = async (
   );
 };
 
-/** Only what a stranger may see: no owner, and none of their collections. */
+/** Only what a stranger may see: none of the cook's own tags. */
 const asShared = (
   recipe: RecipeDocument,
   names: Map<string, string>,
 ): SharedRecipe => {
-  const { _id, title, emoji, imageURL, createdAt, publishedAt } =
+  const { _id, title, emoji, imageURL, createdAt, publishedAt, stars } =
     withDishEmoji(recipe);
+  // Recipes made public before names were shown were not shared with one.
+  const name = publishedAt && names.get(recipe.owner);
   return {
     _id: _id.toString(),
     title,
     emoji,
     imageURL,
     createdAt: publishedAt ?? createdAt,
-    // Recipes made public before names were shown were not shared with one.
-    creatorName: publishedAt && names.get(recipe.owner),
+    tags: (recipe.shelf?.tags ?? []).filter(isCommunityTag),
+    ...(name && { creatorName: name, cook: { id: recipe.owner, name } }),
+    ...(stars &&
+      stars.count > 0 && {
+        stars: { average: stars.sum / stars.count, count: stars.count },
+      }),
   };
 };
 
@@ -222,33 +123,52 @@ const meaningsOf = async (db: Db, search: string): Promise<string[][]> => {
     .map(({ terms }) => terms);
 };
 
-/** A row on the front page. */
-export type ShelfName = "Popular" | "New" | Category;
-
-const SORT_FIELDS = { popular: "adds", new: "shelf.at" } as const;
+const SORT_FIELDS = {
+  trending: "trend",
+  top: "rating",
+  new: "shelf.at",
+} as const;
 export type CommunitySort = keyof typeof SORT_FIELDS;
 
-type Cursor = { value: number; id: ObjectId };
+type SortField = (typeof SORT_FIELDS)[CommunitySort] | "adds" | "featuredAt";
+const DATES: SortField[] = ["shelf.at", "featuredAt"];
 
-const cursorOf = (recipe: RecipeDocument, sort: CommunitySort): string =>
-  `${sort === "new" ? Number(recipe.shelf?.at) : (recipe.adds ?? 0)}_${recipe._id.toString()}`;
+/** Where a page starts. `isLater`: among those a search puts second. */
+type Cursor = { value: number; id: ObjectId; isLater: boolean };
+
+const cursorOf = (
+  recipe: RecipeDocument,
+  field: SortField,
+  isLater: boolean,
+): string => {
+  const value = {
+    trend: recipe.trend,
+    rating: recipe.rating,
+    adds: recipe.adds,
+    "shelf.at": Number(recipe.shelf?.at),
+    featuredAt: Number(recipe.featuredAt),
+  }[field];
+  return `${isLater ? "l" : ""}${value ?? 0}_${recipe._id.toString()}`;
+};
 
 export const readCursor = (cursor: string): Cursor | undefined => {
-  const [, value, id] = /^(\d{1,15})_([a-f\d]{24})$/.exec(cursor) ?? [];
-  return id ? { value: Number(value), id: new ObjectId(id) } : undefined;
+  const [, later, value, id] =
+    /^(l?)(\d{1,15})_([a-f\d]{24})$/.exec(cursor) ?? [];
+  return id
+    ? { value: Number(value), id: new ObjectId(id), isLater: later !== "" }
+    : undefined;
 };
 
 /** Picks up right after the cursor, however far in, by reading the index. */
 const pageAfter = async (
   db: Db,
   query: Filter<RecipeDocument>,
-  sort: CommunitySort,
+  field: SortField,
   after: Cursor | undefined,
   limit: number,
 ): Promise<RecipeDocument[]> => {
-  const field = SORT_FIELDS[sort];
   const options: FindOptions = {
-    projection: { data: 0, tags: 0, "shelf.terms": 0 },
+    projection: { data: 0, tags: 0, "shelf.words": 0 },
     sort: { [field]: -1, _id: -1 },
     maxTimeMS: MAX_LIST_MS,
   };
@@ -259,7 +179,7 @@ const pageAfter = async (
   if (!after) {
     return read({}, limit);
   }
-  const value = sort === "new" ? new Date(after.value) : after.value;
+  const value = DATES.includes(field) ? new Date(after.value) : after.value;
   const level = await read({ [field]: value, _id: { $lt: after.id } }, limit);
   const rest = limit - level.length;
   return rest > 0
@@ -268,7 +188,7 @@ const pageAfter = async (
 };
 
 /** What this viewer may be shown. */
-const visibleTo = async (
+export const visibleTo = async (
   db: Db,
   viewer: string,
 ): Promise<Filter<RecipeDocument>> => {
@@ -280,10 +200,6 @@ const visibleTo = async (
     ...(reported.length > 0 && { _id: { $nin: reported } }),
   };
 };
-
-const having = (terms: string[]): Filter<RecipeDocument> => ({
-  "shelf.terms": terms.length === 1 ? terms[0] : { $in: terms },
-});
 
 /** As the viewer sees them, with those already in their library marked. */
 const shownTo = async (
@@ -318,114 +234,336 @@ const shownTo = async (
   });
 };
 
+/** Has at least one of these. Unlisted recipes have no such list at all. */
+const oneOf = (field: string, terms: string[]) => ({
+  $gt: [
+    {
+      $size: {
+        $setIntersection: [{ $ifNull: [`$${field}`, []] }, terms],
+      },
+    },
+    0,
+  ],
+});
+
+/**
+ * Reads by the first, the rarest, and checks the others on what that finds.
+ * Written plainly, each would be tried as the way in, which takes seconds once
+ * there are many.
+ */
+const havingAll = (
+  field: "shelf.words" | "shelf.tags",
+  [first, ...others]: string[][],
+  checks: object[] = [],
+): Filter<RecipeDocument> => {
+  const checked = [...others.map((terms) => oneOf(field, terms)), ...checks];
+  return {
+    [field]: first.length === 1 ? first[0] : { $in: first },
+    ...(checked.length > 0 && { $expr: { $and: checked } }),
+  };
+};
+
+type Page = { found: RecipeDocument[]; field: SortField; isLater: boolean };
+
+/** What is named so first, then what only has it among its ingredients. */
+const searchPage = async (
+  db: Db,
+  visible: Filter<RecipeDocument>,
+  search: string,
+  tags: CommunityTag[],
+  after: Cursor | undefined,
+  limit: number,
+): Promise<Page & { firstCount: number }> => {
+  const meanings = await meaningsOf(db, search);
+  // Only words like "the" were typed.
+  if (meanings.length === 0) {
+    return { found: [], field: "adds", isLater: false, firstCount: 0 };
+  }
+  const named = meanings.map((terms) => terms.map(inTitle));
+  const tagged = tags.map((tag) => oneOf("shelf.tags", [tag]));
+  const first = after?.isLater
+    ? []
+    : await pageAfter(
+        db,
+        { ...visible, ...havingAll("shelf.words", named, tagged) },
+        "adds",
+        after,
+        limit,
+      );
+  const rest = limit - first.length;
+  const later =
+    rest > 0
+      ? await pageAfter(
+          db,
+          {
+            ...visible,
+            ...havingAll("shelf.words", meanings, [
+              ...tagged,
+              {
+                $not: [
+                  { $and: named.map((terms) => oneOf("shelf.words", terms)) },
+                ],
+              },
+            ]),
+          },
+          "adds",
+          after?.isLater ? after : undefined,
+          rest,
+        )
+      : [];
+  return {
+    found: [...first, ...later],
+    field: "adds",
+    isLater: later.length > 0,
+    firstCount: first.length,
+  };
+};
+
+/** Whose, or which, recipes a list is of; all of them unless given. */
+export type CommunitySource = "following" | "picks";
+
+/** The latest ones followed; reading more at once would be slow. */
+const FOLLOWS_READ = 200;
+
+export const followedBy = async (db: Db, userId: string): Promise<string[]> =>
+  db
+    .collection<{ userId: string; cook: string }>("follows")
+    .find({ userId }, { projection: { cook: 1 } })
+    .sort({ _id: -1 })
+    .limit(FOLLOWS_READ)
+    .map(({ cook }) => cook)
+    .toArray();
+
+/** Shared under the cook's name. */
+const by = (cooks: string[]): Filter<RecipeDocument> => ({
+  owner: { $in: cooks },
+  publishedAt: { $exists: true },
+});
+
+const PICKED: Filter<RecipeDocument> = { featuredAt: { $exists: true } };
+
+const rated = (sort: CommunitySort): Filter<RecipeDocument> =>
+  sort === "top" ? { rating: { $gt: 0 } } : {};
+
 export const listCommunity = async (
   db: Db,
   viewer: string,
   {
     search,
-    categories,
+    tags,
     sort,
+    from,
+    cook,
     after,
     limit,
   }: {
     search: string;
-    /** Recipes must be in all of them. */
-    categories: Category[];
+    /** Recipes must have all of them. */
+    tags: CommunityTag[];
     sort: CommunitySort;
+    from?: CommunitySource;
+    cook?: string;
     after?: Cursor;
     limit: number;
   },
 ) => {
   await shelveOlder(db);
-  const [visible, meanings] = await Promise.all([
-    visibleTo(db, viewer),
-    meaningsOf(db, search),
-  ]);
-  const [first = [ANY], ...others] = [
-    ...meanings,
-    ...categories.map((category) => [category]),
-  ];
-  // Only words like "the" were typed.
-  const isUnsearchable = search !== "" && meanings.length === 0;
-  const found = isUnsearchable
-    ? []
-    : await pageAfter(
-        db,
-        {
-          ...visible,
-          ...having(first),
-          // Checked on what the first finds. Written plainly, each would be
-          // tried as the way in, which takes seconds once there are many.
-          ...(others.length > 0 && {
-            $expr: {
-              $and: others.map((terms) => ({
-                $gt: [
-                  { $size: { $setIntersection: ["$shelf.terms", terms] } },
-                  0,
-                ],
-              })),
-            },
-          }),
-        },
-        sort,
-        after,
-        limit + 1,
-      );
+  const visible = await visibleTo(db, viewer);
+  const read = async (
+    count: number,
+  ): Promise<Page & { firstCount: number }> => {
+    if (search) {
+      return searchPage(db, visible, search, tags, after, count);
+    }
+    const page = async (query: Filter<RecipeDocument>, field: SortField) => ({
+      found: await pageAfter(db, { ...visible, ...query }, field, after, count),
+      field,
+      isLater: false,
+      firstCount: count,
+    });
+    if (cook ?? from === "following") {
+      const cooks = cook ? [cook] : await followedBy(db, viewer);
+      return page(by(cooks), "shelf.at");
+    }
+    if (from === "picks") {
+      return page(PICKED, "featuredAt");
+    }
+    const sizes = new Map(
+      tags.length > 1
+        ? (await tagsInUse(db)).map(({ _id, recipes }) => [_id, recipes])
+        : [],
+    );
+    const rarestFirst = tags.toSorted(
+      (a, b) => (sizes.get(a) ?? 0) - (sizes.get(b) ?? 0),
+    );
+    return page(
+      {
+        ...rated(sort),
+        ...havingAll(
+          "shelf.tags",
+          tags.length > 0 ? rarestFirst.map((tag) => [tag]) : [[ANY]],
+        ),
+      },
+      SORT_FIELDS[sort],
+    );
+  };
+  const { found, field, firstCount } = await read(limit + 1);
   const shown = found.slice(0, limit);
   return {
     recipes: await shownTo(db, viewer, shown),
-    next: found.length > limit ? cursorOf(shown[limit - 1], sort) : undefined,
+    next:
+      found.length > limit
+        ? cursorOf(
+            shown[limit - 1],
+            field,
+            (after?.isLater ?? false) || limit > firstCount,
+          )
+        : undefined,
   };
 };
 
-const SHELF_LENGTH = 12;
-/** Enough to fill a shelf after leaving out what is on those above. */
-const SHELF_CANDIDATES = 36;
+const TAGS_FRESH_MS = 60 * 1000;
+let tagsRead: { at: number; tags: Promise<TagRecord[]> } | undefined;
 
-/** The front page: a short row of each kind, no recipe in two of them. */
+/** Tags with something in them, the most looked at first; a minute old at most. */
+const tagsInUse = (db: Db): Promise<TagRecord[]> => {
+  if (!tagsRead || Date.now() - tagsRead.at > TAGS_FRESH_MS) {
+    const read = async (): Promise<TagRecord[]> => {
+      const tags = await tagsIn(db).find().sort({ trend: -1 }).toArray();
+      const inUse = await Promise.all(
+        tags.map(({ _id }) =>
+          recipesIn(db).findOne(
+            { "shelf.at": { $exists: true }, "shelf.tags": _id },
+            { projection: { _id: 1 } },
+          ),
+        ),
+      );
+      return tags.filter(
+        ({ _id }, index) => inUse[index] && isCommunityTag(_id),
+      );
+    };
+    const tags = read();
+    tagsRead = { at: Date.now(), tags };
+    tags.catch(() => (tagsRead = undefined));
+  }
+  return tagsRead.tags;
+};
+
+const TRENDING_TAGS = 12;
+/** So that they are not all cuisines. */
+const TRENDING_PER_GROUP = 3;
+
+const trendingOf = (tags: CommunityTag[]): CommunityTag[] => {
+  const counts = new Map<string, number>();
+  return tags
+    .filter((tag) => {
+      const count = (counts.get(groupOf(tag)) ?? 0) + 1;
+      counts.set(groupOf(tag), count);
+      return count <= TRENDING_PER_GROUP;
+    })
+    .slice(0, TRENDING_TAGS);
+};
+
+/** The kinds worth a row of their own: "quick" says little about a dish. */
+const TAG_SHELVES = 3;
+const SHELF_GROUPS = ["Cuisines", "Dishes", "Ingredients"];
+
+const SHELF_LENGTH = 15;
+/** Enough to fill a shelf after leaving out what is on those above. */
+const SHELF_CANDIDATES = 45;
+const COOKS_SHOWN = 12;
+/** How many of the best take turns as the recipe of the day. */
+const DAILY_CHOICES = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A row on the front page. */
+export type ShelfName =
+  "following" | "trending" | "picks" | "top" | "new" | CommunityTag;
+
+/** The front page: one recipe large, then short rows, none of it repeated. */
 export const readFrontPage = async (db: Db, viewer: string) => {
   await shelveOlder(db);
-  const visible = await visibleTo(db, viewer);
-  const read = (term: string, sort: CommunitySort, limit: number) =>
-    pageAfter(db, { ...visible, ...having([term]) }, sort, undefined, limit);
-  const [popular, newest, ...byCategory] = await Promise.all([
-    read(ANY, "popular", SHELF_CANDIDATES),
-    read(ANY, "new", SHELF_CANDIDATES),
-    ...CATEGORIES.map((category) =>
-      read(category, "popular", isNarrowing(category) ? 1 : SHELF_CANDIDATES),
-    ),
+  const [visible, inUse, followed] = await Promise.all([
+    visibleTo(db, viewer),
+    tagsInUse(db),
+    followedBy(db, viewer),
   ]);
-  const categories = CATEGORIES.filter((_, index) => byCategory[index].length);
-  const placed = new Set<string>();
-  const shelves = [
-    { name: "Popular" as ShelfName, found: popular },
-    { name: "New" as ShelfName, found: newest },
-    ...CATEGORIES.map((name, index) => ({
-      name,
-      found: byCategory[index],
-    })),
-  ].flatMap(({ name, found }) => {
+  const tags = inUse.map(({ _id }) => _id);
+  const trendingTags = trendingOf(tags);
+  // One of each kind of row, such as a cuisine, a dish and an ingredient.
+  const shelfTags = SHELF_GROUPS.flatMap(
+    (group) => tags.find((tag) => groupOf(tag) === group) ?? [],
+  ).slice(0, TAG_SHELVES);
+  const read = (query: Filter<RecipeDocument>, field: SortField) =>
+    pageAfter(db, { ...visible, ...query }, field, undefined, SHELF_CANDIDATES);
+  const [following, trending, picks, top, newest, ...byTag] = await Promise.all(
+    [
+      followed.length > 0 ? read(by(followed), "shelf.at") : [],
+      read({ "shelf.tags": ANY }, "trend"),
+      read(PICKED, "featuredAt"),
+      read({ "shelf.tags": ANY, ...rated("top") }, "rating"),
+      read({ "shelf.tags": ANY }, "shelf.at"),
+      ...shelfTags.map((tag) => read({ "shelf.tags": tag }, "trend")),
+    ],
+  );
+
+  const best = [...top, ...trending]
+    .filter(({ imageURL }) => imageURL)
+    .slice(0, DAILY_CHOICES);
+  const hero = picks.length
+    ? picks[0]
+    : best.at(Math.floor(Date.now() / DAY_MS) % Math.max(1, best.length));
+
+  const placed = new Set<string>(hero && [hero._id.toString()]);
+  const rows: { name: ShelfName; found: RecipeDocument[] }[] = [
+    { name: "following", found: following },
+    { name: "trending", found: trending },
+    { name: "picks", found: picks },
+    { name: "top", found: top },
+    { name: "new", found: newest },
+    ...shelfTags.map((name, index) => ({ name, found: byTag[index] })),
+  ];
+  const shelves = rows.flatMap(({ name, found }) => {
+    // Those with a photo lead the row.
     const recipes = found
       .filter(({ _id }) => !placed.has(_id.toString()))
+      .sort((a, b) => Number(!a.imageURL) - Number(!b.imageURL))
       .slice(0, SHELF_LENGTH);
-    if (recipes.length === 0) {
-      return [];
-    }
     recipes.forEach(({ _id }) => placed.add(_id.toString()));
-    return [{ name, recipes }];
+    return recipes.length > 0 ? [{ name, recipes }] : [];
   });
-  const shown = await shownTo(
-    db,
-    viewer,
-    shelves.flatMap(({ recipes }) => recipes),
-  );
-  let start = 0;
+
+  // Whoever made what is doing well.
+  const cooks = [
+    ...new Set(
+      [...top, ...trending]
+        .filter(({ publishedAt }) => publishedAt)
+        .map(({ owner }) => owner),
+    ),
+  ]
+    .filter((owner) => owner !== viewer && !followed.includes(owner))
+    .slice(0, COOKS_SHOWN);
+
+  const [shown, names] = await Promise.all([
+    shownTo(db, viewer, [
+      ...(hero ? [hero] : []),
+      ...shelves.flatMap(({ recipes }) => recipes),
+    ]),
+    namesOf(db, cooks),
+  ]);
+  let start = hero ? 1 : 0;
   return {
+    hero: hero && { ...shown[0], isPicked: picks.length > 0 },
     shelves: shelves.map(({ name, recipes }) => ({
       name,
       recipes: shown.slice(start, (start += recipes.length)),
     })),
-    categories,
+    trendingTags,
+    tags,
+    cooks: cooks.flatMap((id): Cook[] => {
+      const name = names.get(id);
+      return name ? [{ id, name }] : [];
+    }),
   };
 };
 
@@ -439,7 +577,7 @@ const findShared = (db: Db, id: string): Promise<RecipeDocument | null> =>
 const copyOf = (db: Db, owner: string, id: string) =>
   recipesIn(db).findOne(
     { owner, "copiedFrom.id": { $eq: id } },
-    { projection: { _id: 1 } },
+    { projection: { tags: 1 } },
   );
 
 export const readShared = async (db: Db, id: string, viewer?: string) => {
@@ -447,16 +585,26 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   if (!recipe) {
     return null;
   }
-  const [names, copy] = await Promise.all([
+  const [names, copy, myStars, follow] = await Promise.all([
     namesOf(db, [recipe.owner]),
     viewer ? copyOf(db, viewer, id) : null,
+    viewer ? starsBy(db, recipe._id, viewer) : undefined,
+    viewer
+      ? db.collection("follows").findOne({ userId: viewer, cook: recipe.owner })
+      : null,
   ]);
-  const own = viewer && recipe.owner === viewer ? id : undefined;
+  const isOwn = viewer !== undefined && recipe.owner === viewer;
   return {
     ...asShared(recipe, names),
     data: recipe.data ?? "",
     /** The viewer's own recipe, or the copy they added. */
-    inLibrary: own ?? copy?._id.toString(),
+    inLibrary: isOwn ? id : copy?._id.toString(),
+    isOwn,
+    views: recipe.views ?? 0,
+    adds: recipe.adds ?? 0,
+    myStars,
+    isFollowing: follow !== null,
+    isFeatured: recipe.featuredAt !== undefined,
   };
 };
 
@@ -488,25 +636,31 @@ const copyPhoto = async (url: string, owner: string): Promise<string> => {
   }
 };
 
+/** The copy's id, and its tags. */
+type Added = { recipeId: string; tags: string[] };
+
 /** Puts a copy in the cook's library, once; it is theirs to change. */
 export const addShared = async (
   db: Db,
   id: string,
   owner: string,
-): Promise<string | null> => {
+): Promise<Added | null> => {
   const recipe = await findShared(db, id);
   if (!recipe) {
     return null;
   }
   if (recipe.owner === owner) {
-    return id;
+    return { recipeId: id, tags: recipe.tags };
   }
   const existing = await copyOf(db, owner, id);
   if (existing) {
-    return existing._id.toString();
+    return { recipeId: existing._id.toString(), tags: existing.tags };
   }
   const names = await namesOf(db, [recipe.owner]);
-  const { creatorName } = asShared(recipe, names);
+  const shared = asShared(recipe, names);
+  const { creatorName } = shared;
+  // So it can be found in the library without being filed by hand.
+  const tags = mainTags(shared.tags);
   try {
     const { insertedId } = await recipesIn(db).insertOne({
       _id: new ObjectId(),
@@ -514,19 +668,21 @@ export const addShared = async (
       isPublic: false,
       title: recipe.title,
       data: recipe.data,
-      tags: [],
+      tags,
+      autoTagged: true,
       createdAt: new Date(),
       emoji: recipe.emoji,
       imageURL: recipe.imageURL ? await copyPhoto(recipe.imageURL, owner) : "",
       ...(recipe.sourceUrl && { sourceUrl: recipe.sourceUrl }),
       copiedFrom: { id, ...(creatorName && { name: creatorName }) },
     });
-    await recipesIn(db).updateOne({ _id: recipe._id }, { $inc: { adds: 1 } });
-    return insertedId.toString();
+    await raiseTrend(db, recipe, WORTH.add, { adds: 1 });
+    return { recipeId: insertedId.toString(), tags };
   } catch (error) {
     // Two taps at once: the other one made it.
     if (error instanceof MongoServerError && error.code === 11000) {
-      return (await copyOf(db, owner, id))?._id.toString() ?? null;
+      const made = await copyOf(db, owner, id);
+      return made && { recipeId: made._id.toString(), tags: made.tags };
     }
     throw error;
   }

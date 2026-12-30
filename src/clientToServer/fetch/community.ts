@@ -8,10 +8,10 @@ import {
 import { useSession } from "next-auth/react";
 
 import { fetchJson } from "src/utils";
-import type { Category } from "src/utils/communityCategories";
+import type { CommunityTag } from "src/utils/communityTags";
 import { toast } from "src/utils/toast";
 import { storeRecipeText } from "./recipeTexts";
-import type { Recipe } from "../types";
+import type { Cook, Recipe } from "../types/recipes.types";
 
 export type CommunityPage = {
   recipes: Recipe[];
@@ -20,29 +20,53 @@ export type CommunityPage = {
 };
 
 export type Shelf = {
-  name: "Popular" | "New" | Category;
+  name: "following" | "trending" | "picks" | "top" | "new" | CommunityTag;
   recipes: Recipe[];
 };
 
 export type CommunityFront = {
+  hero?: Recipe & { isPicked: boolean };
   shelves: Shelf[];
+  trendingTags: CommunityTag[];
   /** Those with something in them. */
-  categories: Category[];
+  tags: CommunityTag[];
+  /** Some the viewer does not follow yet. */
+  cooks: Cook[];
 };
 
 export type SharedRecipe = Pick<
   Recipe,
-  "_id" | "title" | "emoji" | "imageURL" | "createdAt" | "creatorName"
+  | "_id"
+  | "title"
+  | "emoji"
+  | "imageURL"
+  | "createdAt"
+  | "creatorName"
+  | "cook"
+  | "stars"
 > & {
+  tags: CommunityTag[];
   data: string;
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
+  isOwn: boolean;
+  views: number;
+  adds: number;
+  /** What the viewer rated it. */
+  myStars?: number;
+  /** The viewer follows its cook. */
+  isFollowing: boolean;
+  isFeatured: boolean;
+  /** The viewer may pick it for the front page. */
+  canFeature: boolean;
 };
 
 /** Every list and recipe of Community, for refreshing them together. */
 export const COMMUNITY_KEY = "community";
 
-export type CommunitySort = "popular" | "new";
+export type CommunitySort = "trending" | "top" | "new";
+
+export type CommunitySource = "following" | "picks";
 
 /** Fills every row at 2 to 6 across. */
 const PAGE_SIZE = 60;
@@ -62,23 +86,25 @@ export const communityFrontQueryOptions = queryOptions({
   staleTime: 60 * 1000,
 });
 
+export type CommunityQuery = {
+  search?: string;
+  tags?: CommunityTag[];
+  sort?: CommunitySort;
+  from?: CommunitySource;
+  /** Only this cook's. */
+  cook?: string;
+};
+
 export const communityQueryOptions = ({
-  search,
-  category,
-  sort,
-}: {
-  search: string;
-  /** Several, as "Dinner,Quick". */
-  category: string;
-  sort: CommunitySort;
-}) =>
+  tags = [],
+  ...query
+}: CommunityQuery) =>
   infiniteQueryOptions({
-    queryKey: [COMMUNITY_KEY, "list", "pages", search, category, sort],
+    queryKey: [COMMUNITY_KEY, "list", "pages", { ...query, tags }],
     queryFn: ({ pageParam }) =>
       fetchPage({
-        search,
-        category,
-        sort,
+        ...query,
+        tags: tags.join(","),
         after: pageParam,
         limit: String(PAGE_SIZE),
       }),
@@ -95,6 +121,16 @@ export const communitySearchQueryOptions = (search: string, limit: number) =>
     staleTime: 60 * 1000,
   });
 
+const MORE_LENGTH = 16;
+
+/** Others with this tag, for under a recipe. */
+export const communityMoreQueryOptions = (tag: CommunityTag) =>
+  queryOptions({
+    queryKey: [COMMUNITY_KEY, "list", "more", tag],
+    queryFn: () => fetchPage({ tags: tag, limit: String(MORE_LENGTH) }),
+    staleTime: 5 * 60 * 1000,
+  });
+
 // The id comes from the address bar: unescaped, it could reach other routes.
 const sharedUrl = (id: string) => `/api/community/${encodeURIComponent(id)}`;
 
@@ -105,16 +141,96 @@ export const sharedRecipeQueryOptions = (id: string) =>
     staleTime: 60 * 1000,
   });
 
-const post = <T>(id: string, action: "add" | "report"): Promise<T> =>
-  fetchJson<T>(sharedUrl(id), {
+type Action =
+  | { action: "add" | "report" | "view" }
+  | { action: "rate"; stars: number }
+  | { action: "feature"; isFeatured: boolean };
+
+const send = <T>(url: string, body: object): Promise<T> =>
+  fetchJson<T>(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action }),
+    body: JSON.stringify(body),
   });
 
-const addSharedRecipe = (id: string) => post<{ recipeId: string }>(id, "add");
+export const postShared = <T = unknown>(id: string, body: Action): Promise<T> =>
+  send<T>(sharedUrl(id), body);
 
-export const reportSharedRecipe = (id: string) => post<unknown>(id, "report");
+/** Shown at once, and taken back if it can't be saved. */
+export const useRateShared = () => {
+  const queryClient = useQueryClient();
+  return async (id: string, stars: number): Promise<void> => {
+    const { queryKey } = sharedRecipeQueryOptions(id);
+    await queryClient.cancelQueries({ queryKey });
+    const before = queryClient.getQueryData(queryKey);
+    if (!before) {
+      return;
+    }
+    const { average = 0, count = 0 } = before.stars ?? {};
+    const now = count + (stars ? 1 : 0) - (before.myStars ? 1 : 0);
+    const sum = average * count + stars - (before.myStars ?? 0);
+    queryClient.setQueryData(queryKey, {
+      ...before,
+      myStars: stars || undefined,
+      stars: now > 0 ? { average: sum / now, count: now } : undefined,
+    });
+    try {
+      await postShared(id, { action: "rate", stars });
+      void queryClient.invalidateQueries({
+        queryKey: [COMMUNITY_KEY, "list"],
+        refetchType: "none",
+      });
+    } catch {
+      queryClient.setQueryData(queryKey, before);
+      toast.error("Couldn't save your rating. Try again.");
+    }
+  };
+};
+
+export type CookPage = Cook & {
+  recipes: number;
+  followers: number;
+  isFollowing: boolean;
+  isYou: boolean;
+};
+
+const cookUrl = (id: string) => `/api/cooks/${encodeURIComponent(id)}`;
+
+export const cookQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: [COMMUNITY_KEY, "cook", id],
+    queryFn: () => fetchJson<CookPage>(cookUrl(id)),
+    staleTime: 60 * 1000,
+  });
+
+export const useFollow = () => {
+  const queryClient = useQueryClient();
+  return async (id: string, isFollowing: boolean): Promise<void> => {
+    const show = (is: boolean): void => {
+      queryClient.setQueryData(
+        cookQueryOptions(id).queryKey,
+        (old) =>
+          old && {
+            ...old,
+            isFollowing: is,
+            followers: old.followers + Number(is) - Number(old.isFollowing),
+          },
+      );
+      queryClient.setQueriesData<SharedRecipe>(
+        { queryKey: [COMMUNITY_KEY, "recipe"] },
+        (old) => (old?.cook?.id === id ? { ...old, isFollowing: is } : old),
+      );
+    };
+    show(isFollowing);
+    try {
+      await send(cookUrl(id), { isFollowing });
+      void queryClient.invalidateQueries({ queryKey: [COMMUNITY_KEY, "list"] });
+    } catch {
+      show(!isFollowing);
+      toast.error("Couldn't save that. Try again.");
+    }
+  };
+};
 
 /** Marks it in every list, or takes the mark away. */
 const markInLists = (
@@ -130,7 +246,12 @@ const markInLists = (
   });
   queryClient.setQueryData(
     communityFrontQueryOptions.queryKey,
-    (old) => old && { ...old, shelves: old.shelves.map(mark) },
+    (old) =>
+      old && {
+        ...old,
+        hero: old.hero?._id === id ? { ...old.hero, inLibrary } : old.hero,
+        shelves: old.shelves.map(mark),
+      },
   );
   queryClient.setQueriesData<InfiniteData<CommunityPage>>(
     { queryKey: [COMMUNITY_KEY, "list", "pages"] },
@@ -138,22 +259,27 @@ const markInLists = (
   );
 };
 
-/** Copies a shared recipe into the library; resolves to its id there. */
+/** The copy in the library, and how it is filed there. */
+export type AddedRecipe = { _id: string; tags: string[] };
+
+/** Copies a shared recipe into the library. */
 export const useAddShared = () => {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const viewer = session?.user?.id;
-  return async (id: string): Promise<string | undefined> => {
+  return async (id: string): Promise<AddedRecipe | undefined> => {
     markInLists(queryClient, id, id);
     try {
-      const [{ recipeId }, recipe] = await Promise.all([
-        addSharedRecipe(id),
+      const [{ recipeId, tags }, recipe] = await Promise.all([
+        postShared<{ recipeId: string; tags: string[] }>(id, {
+          action: "add",
+        }),
         queryClient.ensureQueryData(sharedRecipeQueryOptions(id)),
       ]);
       markInLists(queryClient, id, recipeId);
       queryClient.setQueryData(
         sharedRecipeQueryOptions(id).queryKey,
-        (old) => old && { ...old, inLibrary: recipeId },
+        (old) => old && { ...old, inLibrary: recipeId, adds: old.adds + 1 },
       );
       if (viewer) {
         const { title, emoji, imageURL, data, creatorName } = recipe;
@@ -163,7 +289,7 @@ export const useAddShared = () => {
           emoji,
           imageURL,
           data,
-          tags: [],
+          tags,
           owner: viewer,
           isPublic: false,
           createdAt: new Date().toISOString(),
@@ -171,7 +297,8 @@ export const useAddShared = () => {
         });
       }
       void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      return recipeId;
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
+      return { _id: recipeId, tags };
     } catch {
       markInLists(queryClient, id, undefined);
       toast.error("Couldn't add that recipe. Try again.");

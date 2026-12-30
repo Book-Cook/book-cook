@@ -139,14 +139,42 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
     db.collection("recipes").createIndex({ owner: 1 }),
     // What keeps Community quick at any size: it lists straight from these.
     db.collection("recipes").createIndex({ isPublic: 1, "shelf.v": 1 }),
-    ...["adds", "shelf.at"].map((order) =>
+    ...[
+      ["shelf.tags", "trend"],
+      ["shelf.tags", "rating"],
+      ["shelf.tags", "shelf.at"],
+      ["shelf.words", "adds"],
+      ["owner", "shelf.at"],
+    ].map(([by, order]) =>
       db
         .collection("recipes")
         .createIndex(
-          { "shelf.terms": 1, [order]: -1, _id: -1 },
+          { [by]: 1, [order]: -1, _id: -1 },
           { partialFilterExpression: { "shelf.at": { $exists: true } } },
         ),
     ),
+    db
+      .collection("recipes")
+      .createIndex(
+        { featuredAt: -1, _id: -1 },
+        { partialFilterExpression: { featuredAt: { $exists: true } } },
+      ),
+    db
+      .collection("follows")
+      .createIndex({ userId: 1, cook: 1 }, { unique: true }),
+    db.collection("follows").createIndex({ cook: 1 }),
+    db
+      .collection("recipe_ratings")
+      .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
+    db.collection("recipe_ratings").createIndex({ userId: 1 }),
+    db
+      .collection("recipe_views")
+      .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
+    db.collection("recipe_views").createIndex({ userId: 1 }),
+    // Opening a recipe again counts again after a month.
+    db
+      .collection("recipe_views")
+      .createIndex({ at: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 }),
     db.collection("recipe_reports").createIndex({ userId: 1 }),
     // Adding a shared recipe twice at once must not make two copies.
     db.collection("recipes").createIndex(

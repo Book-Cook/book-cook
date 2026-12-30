@@ -89,12 +89,19 @@ export default async function handler(
           "collections",
           "savedRecipes",
           "recipe_reports",
+          "recipe_views",
+          "recipe_ratings",
+          "follows",
           "collection_edits",
         ]) {
           await db
             .collection(name)
             .deleteMany({ userId: session.user.id }, { session: mongoSession });
         }
+
+        await db
+          .collection("follows")
+          .deleteMany({ cook: session.user.id }, { session: mongoSession });
 
         // Remove user from any sharedWithUsers arrays
         await db.collection("users").updateMany(

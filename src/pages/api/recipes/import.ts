@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authOptions } from "../auth/[...nextauth]";
 
+import { tagsFor } from "../../../server/autoTags";
 import { isRateLimited } from "../../../server/rateLimit";
 import {
   normaliseSourceUrl,
@@ -99,12 +100,15 @@ export default async function handler(
       ? ((await rehostImage(recipe.imageURL, { owner, pageUrl: sourceUrl })) ??
         recipe.imageURL)
       : "";
+    const title = recipe.title.slice(0, 500);
+    const data = toRecipeMarkdown(recipe);
     const inserted = await recipes.insertOne({
       owner,
       isPublic: false,
-      title: recipe.title.slice(0, 500),
-      data: toRecipeMarkdown(recipe),
-      tags: recipe.tags,
+      title,
+      data,
+      tags: tagsFor({ title, data, tags: recipe.tags }),
+      autoTagged: true,
       createdAt: new Date(),
       emoji: "🍲",
       imageURL,

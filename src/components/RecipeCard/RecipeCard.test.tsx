@@ -106,7 +106,7 @@ describe("RecipeCard", () => {
       </RecipeWrapper>,
     );
 
-    expect(screen.getByText("By John Doe")).toBeInTheDocument();
+    expect(screen.getByText("John Doe")).toBeInTheDocument();
     expect(screen.queryByText("Jan 1, 2024")).not.toBeInTheDocument();
   });
 

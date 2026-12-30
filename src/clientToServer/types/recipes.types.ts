@@ -1,3 +1,6 @@
+/** Someone who shares recipes. */
+export type Cook = { id: string; name: string };
+
 export type Recipe = {
   /**
    * The id of the recipe
@@ -69,6 +72,12 @@ export type Recipe = {
    * The display name of the recipe creator (for public recipes).
    */
   creatorName?: string;
+
+  /** That creator's page. Of a shared recipe. */
+  cook?: Cook;
+
+  /** What cooks who rated a shared recipe gave it, out of five. */
+  stars?: { average: number; count: number };
 
   /** The shared recipe this one was added from. */
   copiedFrom?: { id: string; name?: string };

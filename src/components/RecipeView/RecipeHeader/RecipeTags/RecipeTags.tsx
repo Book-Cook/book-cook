@@ -13,7 +13,7 @@ const loadPicker = () =>
     (m) => m.CollectionPicker,
   );
 
-/** The collections a recipe is in, each a way there. */
+/** A recipe's tags, each a way to others with it. */
 export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
   const [Picker, requestPicker] = useIdleImport(loadPicker);
   const [isPicking, setIsPicking] = useState(false);
@@ -23,7 +23,7 @@ export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
       {tags.map((tag) => (
         <Link
           key={tag}
-          href={{ pathname: "/recipes", query: { collection: tag } }}
+          href={{ pathname: "/recipes", query: { tag } }}
           className={styles.tag}
         >
           {collectionTitle(tag)}
@@ -33,14 +33,14 @@ export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
         <button
           type="button"
           className={styles.add}
-          aria-label="Add to collection"
+          aria-label="Edit tags"
           onClick={() => {
             requestPicker();
             setIsPicking(true);
           }}
         >
           <PlusIcon size={12} weight="bold" />
-          {tags.length === 0 ? "Add to collection" : "Add"}
+          {tags.length === 0 ? "Add tags" : "Edit"}
         </button>
       )}
       {isPicking && Picker && (

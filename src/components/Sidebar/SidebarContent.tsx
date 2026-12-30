@@ -33,11 +33,6 @@ const NAV_ITEMS: NavItem[] = [
     startsGroup: true,
   },
   {
-    href: "/collections",
-    label: "Collections",
-    icon: <SidebarIcon name="collections" />,
-  },
-  {
     href: "/community",
     label: "Community",
     icon: <SidebarIcon name="community" />,
@@ -73,7 +68,9 @@ export const SidebarContent = ({
   const router = useRouter();
 
   const { collapsed } = useSidebarContext();
-  const page = router.query?.collection ? "/collections" : currentPath;
+  const page = /^\/(?:cooks|community)\//.test(currentPath)
+    ? "/community"
+    : currentPath;
 
   return (
     <nav aria-label="Main navigation">

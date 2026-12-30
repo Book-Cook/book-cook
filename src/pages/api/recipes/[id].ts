@@ -9,7 +9,7 @@ import {
   recordCollectionEdit,
   recordCollectionEdits,
 } from "src/server/collectionEdits";
-import { SHAREABLE, shelve } from "src/server/community";
+import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
 
 const putBodySchema = z.object({
@@ -217,6 +217,13 @@ export default async function handler(
           isRefiled &&
             (isPublic ?? before.isPublic) &&
             shelve(db, new ObjectId(id)),
+          // Its cook wants no tags on it, so it is not given any again.
+          tags?.length === 0 &&
+            before.tags?.length > 0 &&
+            recipesCollection.updateOne(
+              { _id: new ObjectId(id) },
+              { $set: { autoTagged: true } },
+            ),
         ]).catch((error) =>
           console.error("Failed to file an edited recipe:", error),
         );

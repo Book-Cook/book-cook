@@ -13,7 +13,7 @@ import { PlanThumb } from "../Plan/PlanThumb";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
 
-/** Ticks the recipes a collection holds. */
+/** Ticks the recipes with a tag. */
 export const AddRecipesSheet = ({
   name,
   onClose,
@@ -40,14 +40,14 @@ export const AddRecipesSheet = ({
   // Grouped by where they were on opening, so nothing moves while ticking.
   const groups = [
     {
-      label: "Not in a collection",
+      label: "No tags yet",
       recipes: shown.filter(({ tags }) => !tags?.length),
     },
     {
-      label: "In other collections",
+      label: "Other recipes",
       recipes: shown.filter((recipe) => recipe.tags?.length && !isIn(recipe)),
     },
-    { label: "Already here", recipes: shown.filter(isIn) },
+    { label: "Already tagged", recipes: shown.filter(isIn) },
   ].filter(({ recipes }) => recipes.length > 0);
 
   const toggle = (id: string): void =>

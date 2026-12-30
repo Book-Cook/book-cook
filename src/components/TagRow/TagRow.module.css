@@ -1,0 +1,80 @@
+/* One row, whatever is in it. It keeps its height before the tags are known,
+   so nothing under it moves. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  height: 36px;
+  margin: 0 -2px;
+  padding: 2px;
+  overflow: hidden;
+}
+
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--ui-Surface);
+  color: var(--ui-TextSecondary);
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tag[aria-current] {
+  background: var(--ui-TextPrimary);
+  color: var(--ui-PageBackground);
+}
+
+.tag:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 0;
+}
+
+.groupName {
+  margin: 0 0 var(--space-2);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (hover: hover) {
+  .tag:not([aria-current]):hover {
+    background: var(--ui-ControlHover);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Scrolls sideways instead, edge to edge. */
+  .row {
+    flex-wrap: nowrap;
+    height: 40px;
+    margin: 0 calc(-1 * var(--page-x-padding));
+    padding: 2px var(--page-x-padding);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tag {
+    height: 36px;
+  }
+}

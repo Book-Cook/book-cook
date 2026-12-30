@@ -223,7 +223,7 @@ describe("/api/recipes", () => {
     await handler(req, res);
 
     expect(res.status).toHaveBeenCalledWith(200);
-    const [query] = find.mock.calls[0];
+    const query = find.mock.calls.at(-1)?.[0];
     expect(query.$and[1]).toEqual({
       title: { $regex: "pasta \\(veg\\)", $options: "i" },
     });

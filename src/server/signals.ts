@@ -1,0 +1,170 @@
+import type { Collection, Db, ObjectId } from "mongodb";
+
+import { type RecipeDocument, recipesIn, SHAREABLE, tagsIn } from "./shelves";
+import { raisedTrend, WORTH } from "./trend";
+import { isCommunityTag } from "../utils/communityTags";
+
+type By = { recipeId: ObjectId; userId: string };
+
+const viewsIn = (db: Db): Collection<By & { at: Date }> =>
+  db.collection("recipe_views");
+const ratingsIn = (db: Db): Collection<By & { stars: number }> =>
+  db.collection("recipe_ratings");
+
+/** Counts attention to a recipe, for it and for each of its tags. */
+export const raiseTrend = async (
+  db: Db,
+  { _id, shelf }: Pick<RecipeDocument, "_id" | "shelf">,
+  worth: number,
+  counts: { adds?: number; views?: number } = {},
+): Promise<void> => {
+  const trend = raisedTrend(worth);
+  await Promise.all([
+    recipesIn(db).updateOne({ _id }, [
+      {
+        $set: {
+          trend,
+          ...Object.fromEntries(
+            Object.entries(counts).map(([name, count]) => [
+              name,
+              { $add: [{ $ifNull: [`$${name}`, 0] }, count] },
+            ]),
+          ),
+        },
+      },
+    ]),
+    tagsIn(db).updateMany(
+      { _id: { $in: (shelf?.tags ?? []).filter(isCommunityTag) } },
+      [{ $set: { trend } }],
+    ),
+  ]);
+};
+
+const listed = (db: Db, _id: ObjectId, notBy: string) =>
+  recipesIn(db).findOne(
+    { _id, isPublic: true, ...SHAREABLE, owner: { $ne: notBy } },
+    { projection: { shelf: 1 } },
+  );
+
+/** Once a month for each cook, and never their own. */
+export const viewShared = async (
+  db: Db,
+  recipeId: ObjectId,
+  userId: string,
+): Promise<void> => {
+  const recipe = await listed(db, recipeId, userId);
+  if (!recipe) {
+    return;
+  }
+  // Records are deleted after a month: see `ensureIndexes`.
+  const { upsertedCount } = await viewsIn(db).updateOne(
+    { recipeId, userId },
+    { $setOnInsert: { at: new Date() } },
+    { upsert: true },
+  );
+  if (upsertedCount > 0) {
+    await raiseTrend(db, recipe, WORTH.view, { views: 1 });
+  }
+};
+
+/**
+ * Ranks as if it also had a few middling ratings, so one five-star rating does
+ * not beat fifty that average 4.8.
+ */
+const ASSUMED = { count: 5, stars: 3.5 };
+const LOVED = 4;
+
+/** Leaves, changes, or with 0 takes back, this cook's rating. */
+export const rateShared = async (
+  db: Db,
+  recipeId: ObjectId,
+  userId: string,
+  stars: number,
+): Promise<boolean> => {
+  const recipe = await listed(db, recipeId, userId);
+  if (!recipe) {
+    return false;
+  }
+  const mine = { recipeId, userId };
+  const before = stars
+    ? await ratingsIn(db).findOneAndUpdate(
+        mine,
+        { $set: { stars } },
+        { upsert: true },
+      )
+    : await ratingsIn(db).findOneAndDelete(mine);
+  if (!before && !stars) {
+    return true;
+  }
+  const plus = (field: string, change: number) => ({
+    $add: [{ $ifNull: [`$stars.${field}`, 0] }, change],
+  });
+  await recipesIn(db).updateOne({ _id: recipeId }, [
+    {
+      $set: {
+        stars: {
+          sum: plus("sum", stars - (before?.stars ?? 0)),
+          count: plus("count", (stars ? 1 : 0) - (before ? 1 : 0)),
+        },
+      },
+    },
+    {
+      $set: {
+        rating: {
+          $cond: [
+            { $gt: ["$stars.count", 0] },
+            {
+              $round: {
+                $divide: [
+                  {
+                    $multiply: [
+                      1000,
+                      {
+                        $add: ["$stars.sum", ASSUMED.count * ASSUMED.stars],
+                      },
+                    ],
+                  },
+                  { $add: ["$stars.count", ASSUMED.count] },
+                ],
+              },
+            },
+            "$$REMOVE",
+          ],
+        },
+      },
+    },
+  ]);
+  if (!before && stars >= LOVED) {
+    await raiseTrend(db, recipe, WORTH.loved);
+  }
+  return true;
+};
+
+export const starsBy = async (
+  db: Db,
+  recipeId: ObjectId,
+  userId: string,
+): Promise<number | undefined> =>
+  (await ratingsIn(db).findOne({ recipeId, userId }))?.stars;
+
+/** People trusted to pick recipes, by email, separated by commas. */
+export const isCurator = (email: string | null | undefined): boolean =>
+  Boolean(email) &&
+  (process.env.CURATOR_EMAILS ?? "")
+    .split(",")
+    .map((one) => one.trim().toLowerCase())
+    .includes((email ?? "").toLowerCase());
+
+export const featureShared = async (
+  db: Db,
+  _id: ObjectId,
+  isFeatured: boolean,
+): Promise<boolean> => {
+  const { matchedCount } = await recipesIn(db).updateOne(
+    { _id, isPublic: true, ...SHAREABLE },
+    isFeatured
+      ? { $set: { featuredAt: new Date() } }
+      : { $unset: { featuredAt: "" } },
+  );
+  return matchedCount > 0;
+};

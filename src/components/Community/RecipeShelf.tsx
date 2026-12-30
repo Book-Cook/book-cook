@@ -2,6 +2,7 @@ import Link, { type LinkProps } from "next/link";
 
 import type { Recipe } from "src/clientToServer/types";
 import styles from "./RecipeShelf.module.css";
+import { ShelfRow } from "./ShelfRow";
 import { RecipeCard } from "../RecipeCard";
 
 /** One row of recipes, with a way to the rest of its kind. */
@@ -16,9 +17,9 @@ export const RecipeShelf = ({
   moreHref: LinkProps["href"];
   onAdd: (recipe: Recipe) => void;
 }) => (
-  <section className={styles.shelf} aria-label={name}>
-    <div className={styles.header}>
-      <h2 className={styles.name}>{name}</h2>
+  <ShelfRow
+    name={name}
+    more={
       <Link
         href={moreHref}
         shallow
@@ -27,15 +28,14 @@ export const RecipeShelf = ({
       >
         See all
       </Link>
-    </div>
-    <div className={styles.row}>
-      {recipes.map((recipe) => (
-        <div key={recipe._id} className={styles.card}>
-          <RecipeCard recipe={recipe} shared onAdd={onAdd} />
-        </div>
-      ))}
-    </div>
-  </section>
+    }
+  >
+    {recipes.map((recipe) => (
+      <div key={recipe._id} className={styles.card}>
+        <RecipeCard recipe={recipe} shared onAdd={onAdd} />
+      </div>
+    ))}
+  </ShelfRow>
 );
 
 export const ShelfSkeleton = () => (

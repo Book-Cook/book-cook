@@ -11,13 +11,13 @@ import { Button } from "../Button";
 import { Input } from "../Input";
 import { Sheet } from "../Sheet/Sheet";
 
-/** Names a new collection, or renames one. */
+/** Names a new tag, or renames one. */
 export const CollectionNameSheet = ({
   name: current,
   onClose,
   onSave,
 }: {
-  /** The collection to rename; absent for a new one. */
+  /** The tag to rename; absent for a new one. */
   name?: string;
   onClose: () => void;
   onSave: (name: string) => void;
@@ -33,7 +33,7 @@ export const CollectionNameSheet = ({
     <Sheet
       open
       onOpenChange={(open) => !open && onClose()}
-      title={current ? "Rename collection" : "New collection"}
+      title={current ? "Rename tag" : "New tag"}
       initialFocus={nameRef}
     >
       <form
@@ -62,7 +62,7 @@ export const CollectionNameSheet = ({
           maxLength={MAX_COLLECTION_NAME}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          error={isTaken ? "You already have that collection." : undefined}
+          error={isTaken ? "You already have that tag." : undefined}
         />
         <Button type="submit" disabled={!name || isTaken}>
           {current ? "Save" : "Create"}

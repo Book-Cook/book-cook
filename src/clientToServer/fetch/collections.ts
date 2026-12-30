@@ -129,7 +129,7 @@ const editedNow = (
   name: string,
   from = name,
 ): Collection => ({
-  ...(listed.find((one) => one.name === from) ?? { count: 0, covers: [] }),
+  ...(listed.find((one) => one.name === from) ?? { count: 0 }),
   name,
   editedAt: new Date().toISOString(),
 });
@@ -154,7 +154,7 @@ export const useChangeCollection = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(change),
         }),
-      failed: "Couldn't save that collection. Try again.",
+      failed: "Couldn't save that tag. Try again.",
     });
   };
 };
@@ -179,7 +179,7 @@ export const useFileRecipe = () => {
         ...listed.filter(({ name }) => !changed.includes(name)),
       ],
       send: () => updateRecipe(recipe._id, { tags }),
-      failed: "Couldn't change its collections. Try again.",
+      failed: "Couldn't change its tags. Try again.",
     });
   };
 };
