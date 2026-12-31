@@ -1,92 +1,23 @@
-import { ObjectId } from "mongodb";
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Session } from "next-auth";
 import { getServerSession } from "next-auth";
-import { z } from "zod";
 
-import {
-  collectionEditsOf,
-  forgetCollection,
-  recordCollectionEdit,
-} from "src/server/collectionEdits";
 import { recentUseOf } from "src/server/taste";
-import {
-  collectionName,
-  collectionsOf,
-  MAX_COLLECTION_NAME,
-} from "src/utils/collections";
-import type { Tagged } from "src/utils/collections";
+import { collectionsOf, type Tagged } from "src/utils/collections";
 import { getDb } from "src/utils/db";
 
 import { authOptions } from "../../auth/[...nextauth]";
 
-const recipeIds = z
-  .array(z.string().refine((id) => ObjectId.isValid(id)))
-  .max(1000)
-  .transform((ids) => ids.map((id) => new ObjectId(id)));
-
-const changeSchema = z.object({
-  name: z.string().transform(collectionName).pipe(z.string().min(1).max(200)),
-  // Kept as stored, which may be from before names were tidied.
-  from: z.string().min(1).max(200).optional(),
-  add: recipeIds,
-  remove: recipeIds,
-  isDeleted: z.boolean().optional(),
-});
-
-/** Applies the change to the cook's own recipes only, as `changedTags` does. */
-const changeCollection = async (
-  owner: string,
-  { name, from, add, remove, isDeleted }: z.infer<typeof changeSchema>,
-): Promise<void> => {
-  const db = await getDb();
-  const recipes = db.collection<{ owner: string; tags: string[] }>("recipes");
-  if (isDeleted) {
-    await recipes.updateMany(
-      { owner, tags: { $eq: name } },
-      { $pull: { tags: name } },
-    );
-    await forgetCollection(db, owner, name);
-    return;
-  }
-  if (from !== undefined && from !== name) {
-    // Added before the old name goes, so stopping halfway loses nothing.
-    await recipes.updateMany(
-      { owner, tags: { $eq: from } },
-      { $addToSet: { tags: name } },
-    );
-    await recipes.updateMany(
-      { owner, tags: { $eq: from } },
-      { $pull: { tags: from } },
-    );
-    await forgetCollection(db, owner, from);
-  }
-  if (remove.length > 0) {
-    await recipes.updateMany(
-      { owner, _id: { $in: remove }, tags: { $eq: name } },
-      { $pull: { tags: name } },
-    );
-  }
-  if (add.length > 0) {
-    await recipes.updateMany(
-      { owner, _id: { $in: add } },
-      { $addToSet: { tags: name } },
-    );
-  }
-  await recordCollectionEdit(db, owner, [name]);
-};
-
 /**
- * GET lists the collections across the recipes the user can see (their own
+ * Lists the tags across the recipes the user can see (their own
  * plus those shared with them), scoped the same way as GET /api/recipes.
- * POST creates, renames, fills or deletes one.
  */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ): Promise<void> {
-  if (req.method !== "GET" && req.method !== "POST") {
-    res.setHeader("Allow", ["GET", "POST"]);
+  if (req.method !== "GET") {
+    res.setHeader("Allow", ["GET"]);
     return res
       .status(405)
       .json({ message: `Method ${req.method} not allowed` });
@@ -95,24 +26,6 @@ export default async function handler(
   const session: Session | null = await getServerSession(req, res, authOptions);
   if (!session?.user?.id || !session.user.email) {
     return res.status(401).json({ message: "Unauthorized" });
-  }
-
-  if (req.method === "POST") {
-    const change = changeSchema.safeParse(req.body);
-    if (
-      !change.success ||
-      (change.data.name.length > MAX_COLLECTION_NAME &&
-        change.data.name !== change.data.from)
-    ) {
-      return res.status(400).json({ message: "Invalid request body." });
-    }
-    try {
-      await changeCollection(session.user.id, change.data);
-      return res.status(200).json({ message: "Collection saved" });
-    } catch (error) {
-      console.error("Failed to change collection:", error);
-      return res.status(500).json({ message: "Internal Server Error" });
-    }
   }
 
   try {
@@ -138,32 +51,22 @@ export default async function handler(
       // Own collections are still returned; shared ones are skipped on error.
     }
 
-    const [recipes, edits, used] = await Promise.all([
+    const [recipes, used] = await Promise.all([
       db
         .collection<Tagged & { owner: string }>("recipes")
         .find(
           { owner: { $in: owners }, "tags.0": { $exists: true } },
           {
-            projection: {
-              tags: 1,
-              createdAt: 1,
-            },
+            projection: { tags: 1 },
           },
         )
-        .sort({ createdAt: -1, _id: -1 })
         .toArray(),
-      collectionEditsOf(db, session.user.id, owners),
       recentUseOf(db, session.user.id),
     ]);
 
-    return res.status(200).json(
-      collectionsOf(
-        recipes,
-        (name) => edits.editedAt.get(name),
-        edits.kept,
-        (name) => used.get(name),
-      ),
-    );
+    return res
+      .status(200)
+      .json(collectionsOf(recipes, (name) => used.get(name)));
   } catch (error) {
     console.error("Failed to fetch collections:", error);
     return res.status(500).json({ message: "Internal Server Error" });

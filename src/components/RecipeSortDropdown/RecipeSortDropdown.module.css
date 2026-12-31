@@ -1,0 +1,10 @@
+/* On a phone the list is what matters, not its order: words, no box. */
+@media (max-width: 640px) {
+  .sort.sort {
+    height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--ui-TextSecondary);
+  }
+}

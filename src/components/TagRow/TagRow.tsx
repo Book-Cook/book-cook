@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SlidersHorizontalIcon, XIcon } from "@phosphor-icons/react";
+import { clsx } from "clsx";
 import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
@@ -80,20 +81,24 @@ export const TagRow = ({
       {(groups ?? find) && (
         <button
           type="button"
-          className={styles.tag}
+          className={clsx(styles.tag, styles.all)}
           aria-haspopup="dialog"
           onClick={() => {
             requestSheet();
             setIsOpen(true);
           }}
         >
-          <SlidersHorizontalIcon size={14} aria-hidden />
-          {find ? "More tags" : "All tags"}
+          <SlidersHorizontalIcon className={styles.allIcon} aria-hidden />
+          <span className={styles.allName}>
+            {find ? "More tags" : "All tags"}
+          </span>
         </button>
       )}
       {chosen.map(link)}
       {isNarrowing && others.length > 0 && (
-        <span className={styles.label}>Narrow by</span>
+        <span className={styles.label}>
+          <span className={styles.labelText}>Narrow by</span>
+        </span>
       )}
       {others.map(link)}
       {isOpen && Sheet && (

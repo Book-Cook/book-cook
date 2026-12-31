@@ -1,5 +1,6 @@
+import { MAX_TAGS } from "src/utils/collections";
 import { COMMUNITY_TAGS, type CommunityTag } from "src/utils/communityTags";
-import { type DishName, dishNames } from "./dishNames";
+import { type DishName, dishNames, writtenNames } from "./dishNames";
 import { findDurations } from "./durations";
 import { type Food, foodsIn } from "./foods";
 import { readRecipeText } from "./readRecipeText";
@@ -11,7 +12,7 @@ export const SHELF_VERSION = 6;
 export type Shelf = {
   v: number;
   tags: CommunityTag[];
-  /** What its title calls it, for tags that come from cooks themselves. */
+  /** What its title and tags call it, for tags that come from cooks. */
   dishes: DishName[];
   /** Those of the title and the tags: what it is, not what is in it. */
   mainWords: string[];
@@ -175,12 +176,13 @@ type RecipeText = {
 
 /** Where a recipe belongs, and what finds it in a search. */
 export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
+  const written = (tags ?? []).slice(0, MAX_TAGS);
   const text = typeof data === "string" ? data : "";
   const { ingredients, steps } = readRecipeText(text);
   const lines = ingredients.map((ingredient) => ingredient.text);
   const foodsByLine = lines.map(foodsIn);
   const foods = foodsByLine.flat();
-  const about = [title ?? "", ...(tags ?? [])]
+  const about = [title ?? "", ...written]
     .join(" | ")
     .toLowerCase()
     .normalize("NFD")
@@ -238,7 +240,14 @@ export const shelfFor = ({ title, tags, data }: RecipeText): Shelf => {
   return {
     v: SHELF_VERSION,
     tags: kinds,
-    dishes: dishNames(title ?? ""),
+    dishes: [
+      ...new Map(
+        [...writtenNames(written), ...dishNames(title ?? "")].map((dish) => [
+          dish.key,
+          dish,
+        ]),
+      ).values(),
+    ],
     mainWords: searchWords(named),
     words: searchWords([...named, ...foods.map(({ name }) => name)]),
   };

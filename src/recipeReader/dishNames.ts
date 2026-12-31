@@ -1,4 +1,4 @@
-import { COMMUNITY_TAGS } from "src/utils/communityTags";
+import { COMMUNITY_TAGS, isTagName } from "src/utils/communityTags";
 import { singular } from "./words";
 
 export type DishName = {
@@ -37,6 +37,15 @@ const named = (words: string[], before?: string): DishName[] => {
     ? [{ name, key, ...(before && { before }) }]
     : [];
 };
+
+/** Tags a cook wrote, as names. Praise is no use for finding anything. */
+export const writtenNames = (tags: string[]): DishName[] =>
+  tags
+    .map((tag) =>
+      tag.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim(),
+    )
+    .filter((tag) => isTagName(tag) && !PRAISE.has(tag))
+    .flatMap((tag) => named(tag.split(/\s+/)));
 
 /**
  * What a title calls its dish, the general name first: "Easy Beef Stroganoff

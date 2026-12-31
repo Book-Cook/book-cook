@@ -1,16 +1,9 @@
 import { useState } from "react";
-import {
-  BookmarkSimpleIcon,
-  BookOpenIcon,
-  TagIcon,
-} from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { BookmarkSimpleIcon, BookOpenIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
 import { useRemoveSaved } from "src/clientToServer/fetch/community";
-import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import { SavedTrigger } from "./SavedTrigger";
-import { RecipeCollections } from "../Collections/RecipeCollections";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu";
 
@@ -30,13 +23,7 @@ export const SavedMenu = ({
 }) => {
   const router = useRouter();
   const remove = useRemoveSaved();
-  // Only the recipes on the device say how it is tagged.
-  const { data: recipes } = useQuery({
-    ...recipeTextsQueryOptions,
-    enabled: false,
-  });
-  const copy = recipes?.find(({ _id }) => _id === copyId);
-  const [open, setOpen] = useState<"tags" | "remove">();
+  const [isRemoving, setIsRemoving] = useState(false);
   return (
     <>
       <Menu modal={false} defaultOpen={defaultOpen}>
@@ -54,33 +41,22 @@ export const SavedMenu = ({
           >
             Open your copy
           </MenuItem>
-          {copy && (
-            <MenuItem
-              startIcon={<TagIcon size={16} />}
-              onSelect={() => setOpen("tags")}
-            >
-              Tags
-            </MenuItem>
-          )}
           <MenuItem
             startIcon={<BookmarkSimpleIcon size={16} />}
-            onSelect={() => setOpen("remove")}
+            onSelect={() => setIsRemoving(true)}
           >
             Remove
           </MenuItem>
         </MenuContent>
       </Menu>
-      {open === "tags" && copy && (
-        <RecipeCollections recipe={copy} onClose={() => setOpen(undefined)} />
-      )}
       <ConfirmDialog
-        open={open === "remove"}
-        onOpenChange={(isOpen) => !isOpen && setOpen(undefined)}
+        open={isRemoving}
+        onOpenChange={setIsRemoving}
         title="Remove from your recipes?"
         description="Any changes you made to your copy are lost."
         confirmLabel="Remove"
         onConfirm={() => {
-          setOpen(undefined);
+          setIsRemoving(false);
           void remove(copyId);
         }}
       />

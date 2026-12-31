@@ -116,28 +116,11 @@
 
 @media (hover: hover) and (pointer: fine) {
   .action {
-    opacity: 0;
-    transition:
-      opacity var(--motion-fast),
-      transform var(--motion-fast);
-  }
-
-  .action.alwaysShown,
-  .withAction:hover .action,
-  .withAction:focus-within .action {
-    opacity: 1;
+    transition: transform var(--motion-fast);
   }
 
   .action:hover {
     background: var(--ui-ControlHover);
-  }
-}
-
-/* No hover to show it on, and one on every photo is noise: a recipe's own page
-   has its tags. */
-@media (hover: none) {
-  .action:not(.alwaysShown) {
-    display: none;
   }
 }
 

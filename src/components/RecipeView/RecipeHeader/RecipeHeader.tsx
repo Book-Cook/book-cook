@@ -38,7 +38,7 @@ export const RecipeHeader = ({
   onTitleSubmit,
   onEmojiChange,
   onTagsChange,
-  canFile = true,
+  canTag = true,
   onCook,
   onPlan,
   onRecipePaste,
@@ -192,7 +192,7 @@ export const RecipeHeader = ({
           <RecipeTags
             tags={tags}
             onTagsChange={
-              canFile
+              canTag
                 ? (next) => {
                     setTags(next);
                     onTagsChange(next);

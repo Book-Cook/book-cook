@@ -5,7 +5,6 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { tagUntagged } from "src/server/autoTags";
-import { recordCollectionEdit } from "src/server/collectionEdits";
 import { getDb } from "src/utils/db";
 import { isBlankRecipe } from "src/utils/isBlankRecipe";
 import { MAX_EMOJI_LENGTH, withDishEmoji } from "src/utils/recipeEmoji";
@@ -210,7 +209,6 @@ const handlePostRequest = async (
     };
 
     const result = await db.collection("recipes").insertOne(newRecipe);
-    await recordCollectionEdit(db, session.user.id, newRecipe.tags);
 
     res.status(201).json({
       message: "Recipe uploaded successfully.",

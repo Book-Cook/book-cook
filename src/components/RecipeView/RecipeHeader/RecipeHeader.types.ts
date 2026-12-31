@@ -13,7 +13,7 @@ export type RecipeHeaderProps = RecipeEditHandlers & {
   /** Covers upload against a saved recipe, so a draft has none yet. */
   recipeId: string | null;
   /** Whether it can be tagged; only its owner's call. */
-  canFile?: boolean;
+  canTag?: boolean;
   /** Enter in the title moves on to the recipe body, as in Notion. */
   onTitleSubmit: () => void;
   /** Offers text pasted into the title to the body; true if it took it. */

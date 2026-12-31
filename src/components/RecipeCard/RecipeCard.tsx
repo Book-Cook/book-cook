@@ -1,5 +1,4 @@
 import { useContext, useRef, useState } from "react";
-import { TagIcon } from "@phosphor-icons/react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -16,7 +15,6 @@ import { BodyText } from "../Typography";
 import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
 import { isOwnImage } from "../../utils/isOwnImage";
-import { endRecipeDrag, startRecipeDrag } from "../../utils/recipeDrag";
 
 /** Scrolling moves cards past the pointer; only one it rests on is meant. */
 const REST_MS = 80;
@@ -39,7 +37,6 @@ export const RecipeCard = ({
   isLoading = false,
   priority = false,
   shared = false,
-  onOrganize,
   onAdd,
 }: RecipeCardProps) => {
   const router = useRouter();
@@ -100,8 +97,6 @@ export const RecipeCard = ({
             src={recipe.imageURL}
             alt={recipe.title}
             fill
-            // Dragging it drags the recipe, not the picture.
-            draggable={false}
             sizes={CARD_PHOTO_SIZES}
             className={styles.mediaImage}
             priority={priority}
@@ -138,45 +133,24 @@ export const RecipeCard = ({
       }}
       onPointerLeave={() => clearTimeout(restTimer.current)}
       onFocus={handlePrefetch}
-      onDragStart={
-        shared ? undefined : (event) => startRecipeDrag(event, recipe)
-      }
-      onDragEnd={shared ? undefined : endRecipeDrag}
       aria-label={recipe.title || "Untitled Recipe"}
       className={clsx(styles.card, styles.interactive, className)}
     >
       {content}
     </Link>
   );
-  const name = recipe.title || "Untitled Recipe";
-  if (onAdd) {
-    return (
-      <div className={styles.withAction}>
-        {link}
-        <SaveButton
-          isIcon
-          recipe={recipe}
-          className={clsx(styles.action, styles.alwaysShown)}
-          onSave={() => onAdd(recipe)}
-        />
-      </div>
-    );
-  }
-  if (!onOrganize) {
+  if (!onAdd) {
     return link;
   }
   return (
     <div className={styles.withAction}>
       {link}
-      <button
-        type="button"
+      <SaveButton
+        isIcon
+        recipe={recipe}
         className={styles.action}
-        aria-label={`Tag ${name}`}
-        title="Tags"
-        onClick={() => onOrganize(recipe)}
-      >
-        <TagIcon size={18} />
-      </button>
+        onSave={() => onAdd(recipe)}
+      />
     </div>
   );
 };

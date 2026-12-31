@@ -1,6 +1,7 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
+import styles from "./RecipeSortDropdown.module.css";
 import { RECIPE_SORT_OPTIONS } from "./sortOptions";
 import type { RecipeSortDropdownProps } from "./sortOptions";
 import dropdownStyles from "../Dropdown/Dropdown.module.css";
@@ -28,7 +29,7 @@ export const RecipeSortDropdown = ({
         value={value}
         onValueChange={onValueChange}
         options={options}
-        className={className}
+        className={clsx(styles.sort, className)}
         {...menuProps}
       />
     );
@@ -44,7 +45,12 @@ export const RecipeSortDropdown = ({
       aria-label="Sort by"
       aria-expanded={false}
       aria-autocomplete="none"
-      className={clsx(dropdownStyles.trigger, dropdownStyles.sizeMd, className)}
+      className={clsx(
+        dropdownStyles.trigger,
+        dropdownStyles.sizeMd,
+        styles.sort,
+        className,
+      )}
       {...triggerProps}
     >
       <span className={dropdownStyles.value} style={{ pointerEvents: "none" }}>

@@ -40,9 +40,6 @@ export type RecipeCardProps = {
    */
   shared?: boolean;
 
-  /** Adds a button for choosing the recipe's tags. */
-  onOrganize?: (recipe: Recipe) => void;
-
   /** Adds a button for putting a shared recipe in the library. */
   onAdd?: (recipe: Recipe) => void;
 };
