@@ -9,6 +9,8 @@ export type RecipeDocument = {
   _id: ObjectId;
   owner: string;
   isPublic: boolean;
+  /** Anyone with its link can see it, though it isn't in Community. */
+  hasLink?: boolean;
   title: string;
   data: string | null;
   tags: string[];

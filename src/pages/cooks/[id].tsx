@@ -22,7 +22,7 @@ import { PageTitle } from "../../components/Typography";
 import { VirtualizedRecipeList } from "../../components/VirtualizedRecipeList/VirtualizedRecipeList";
 import styles from "../../styles/Community.module.css";
 
-/** A cook, and everything they have shared, newest first. */
+/** A cook, and everything they have published, newest first. */
 export default function CookPage() {
   const router = useRouter();
   const { status } = useSession();
@@ -46,7 +46,7 @@ export default function CookPage() {
     return cookError instanceof HttpError && cookError.status < 500 ? (
       <ErrorScreen
         title="This cook isn't here"
-        message="They may have stopped sharing recipes."
+        message="They may have unpublished their recipes."
       />
     ) : (
       <ErrorScreen />
@@ -99,9 +99,9 @@ export default function CookPage() {
         error={data ? null : error}
         onPageChange={() => undefined}
         onPageSizeChange={() => undefined}
-        emptyStateMessage="Nothing shared yet"
+        emptyStateMessage="Nothing published yet"
         emptyStateHint={
-          cook?.isYou ? "Share a recipe and it'll be here." : undefined
+          cook?.isYou ? "Publish a recipe and it'll be here." : undefined
         }
       />
       {hasNextPage && (

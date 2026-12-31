@@ -37,6 +37,11 @@
     cursor: pointer;
   }
 
+  /* Room for the title. Failures still show. */
+  .pageTitle[data-visible="true"] + .actions .status {
+    display: none;
+  }
+
   .back:focus-visible {
     outline: 2px solid var(--focus-Ring);
     outline-offset: -4px;
@@ -121,6 +126,9 @@
   .iconButton {
     width: 44px;
     height: 44px;
+  }
+
+  .iconButton:last-child {
     margin-right: calc(-1 * var(--space-2));
   }
 }

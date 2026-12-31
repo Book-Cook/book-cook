@@ -72,7 +72,8 @@ const asShared = (
   const { _id, title, emoji, imageURL, createdAt, publishedAt, stars, views } =
     withDishEmoji(recipe);
   // Recipes made public before names were shown were not shared with one.
-  const name = publishedAt && names.get(recipe.owner);
+  const { isPublic } = recipe;
+  const name = (publishedAt ?? !isPublic) && names.get(recipe.owner);
   return {
     _id: _id.toString(),
     title,
@@ -82,7 +83,10 @@ const asShared = (
     tags: (recipe.shelf?.tags ?? []).filter((tag) => openTags.has(tag)),
     views: views ?? 0,
     ...(recipe.copiedFrom && { isFork: true }),
-    ...(name && { creatorName: name, cook: { id: recipe.owner, name } }),
+    ...(name && {
+      creatorName: name,
+      ...(isPublic && { cook: { id: recipe.owner, name } }),
+    }),
     ...(stars &&
       stars.count > 0 && {
         stars: { average: stars.sum / stars.count, count: stars.count },
@@ -912,7 +916,7 @@ export const readFrontPage = async (
 const findShared = (db: Db, id: string): Promise<RecipeDocument | null> =>
   recipesIn(db).findOne({
     _id: new ObjectId(id),
-    isPublic: true,
+    $or: [{ isPublic: true }, { hasLink: true }],
     hidden: { $ne: true },
   });
 
@@ -949,6 +953,7 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
     /** The viewer's own recipe, or the copy they added. */
     inLibrary: isOwn ? id : copy?._id.toString(),
     isOwn,
+    ...(!recipe.isPublic && { isUnlisted: true }),
     adds: recipe.adds ?? 0,
     myStars: mine?.stars,
     myReview: mine?.text,

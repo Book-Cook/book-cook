@@ -25,7 +25,7 @@ export const RecipeByline = ({
         <GitForkIcon className={styles.fork} aria-label="Adapted by" />
       )}
       {creatorName ?? formatDate(createdAt)}
-      {!shared && !creatorName && !sourceUrl && isPublic && " · Shared"}
+      {!shared && !creatorName && !sourceUrl && isPublic && " · Published"}
     </span>
     {shared && (
       <span className={styles.facts}>

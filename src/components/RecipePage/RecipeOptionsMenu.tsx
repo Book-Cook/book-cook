@@ -1,17 +1,26 @@
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, LinkBreakIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
-import { Menu, MenuContent, MenuDeleteItem, MenuTrigger } from "../Menu";
+import {
+  Menu,
+  MenuContent,
+  MenuDeleteItem,
+  MenuItem,
+  MenuTrigger,
+} from "../Menu";
 
 import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 
 type RecipeOptionsMenuProps = DeferredMenuProps & {
   isCopy: boolean;
+  /** Omitted while no link opens it, or once it is published. */
+  onStopLink?: () => void;
   onDelete: () => void;
 };
 
 export const RecipeOptionsMenu = ({
   isCopy,
+  onStopLink,
   onDelete,
   defaultOpen,
   autoFocus,
@@ -28,6 +37,11 @@ export const RecipeOptionsMenu = ({
       </button>
     </MenuTrigger>
     <MenuContent align="end">
+      {onStopLink && (
+        <MenuItem startIcon={<LinkBreakIcon size={16} />} onSelect={onStopLink}>
+          Turn off link
+        </MenuItem>
+      )}
       <MenuDeleteItem onSelect={onDelete}>
         {isCopy ? "Remove from your recipes" : "Delete"}
       </MenuDeleteItem>

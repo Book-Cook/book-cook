@@ -8,6 +8,7 @@ import {
 import { useRouter } from "next/router";
 
 import styles from "./RecipeTopBar.module.css";
+import { ShareButton } from "./ShareButton";
 import type { AutosaveStatus } from "./useRecipeAutosave";
 import { Button } from "../Button";
 
@@ -26,7 +27,10 @@ type RecipeTopBarProps = {
   onCook?: () => void;
   /** Omitted for a recipe that is not saved, or not the cook's own. */
   onShare?: () => void;
-  /** Anyone can see it. */
+  /** Omitted for those, and for another site's recipe. */
+  onPublish?: () => void;
+  onStopLink?: () => void;
+  /** It is in Community. */
   isPublic: boolean;
   /** Saved from Community: it is taken out of the library, not deleted. */
   isCopy: boolean;
@@ -60,6 +64,7 @@ const SaveStatus = ({
 
 const RecipeOptions = (props: {
   isCopy: boolean;
+  onStopLink?: () => void;
   onDelete: () => void;
 }): React.ReactElement => {
   const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
@@ -112,6 +117,8 @@ export const RecipeTopBar = ({
   onRetry,
   onCook,
   onShare,
+  onPublish,
+  onStopLink,
   isPublic,
   isCopy,
   onDelete,
@@ -157,17 +164,24 @@ export const RecipeTopBar = ({
             Cook
           </Button>
         )}
-        {onShare && (
+        {onShare && <ShareButton onShare={onShare} />}
+        {onPublish && (
           <Button
             variant="ghost"
             size="sm"
             startIcon={isPublic ? <GlobeIcon size={16} /> : undefined}
-            onClick={onShare}
+            onClick={onPublish}
           >
-            {isPublic ? "Shared" : "Share"}
+            {isPublic ? "Published" : "Publish"}
           </Button>
         )}
-        {onDelete && <RecipeOptions isCopy={isCopy} onDelete={onDelete} />}
+        {onDelete && (
+          <RecipeOptions
+            isCopy={isCopy}
+            onStopLink={onStopLink}
+            onDelete={onDelete}
+          />
+        )}
       </div>
     </div>
   );
