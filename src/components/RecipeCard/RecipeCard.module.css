@@ -160,6 +160,11 @@
   text-overflow: ellipsis;
 }
 
+.fork {
+  margin-right: 0.3em;
+  vertical-align: -0.1em;
+}
+
 /* "★ 4.8 · 12K views" */
 .facts {
   display: flex;

@@ -117,9 +117,7 @@ function RecipeDocument({
   }, [initial.data]);
 
   const viewer = useSession().data?.user?.id;
-  const canTag =
-    !initial.copiedFrom &&
-    (!viewer || !initial.owner || initial.owner === viewer);
+  const canTag = !viewer || !initial.owner || initial.owner === viewer;
 
   const save = async (
     content: RecipeFields,
@@ -274,6 +272,7 @@ function RecipeDocument({
   );
 
   const isCopy = Boolean(initial.copiedFrom);
+  const isPublic = Boolean((recipe ?? initial).isPublic) && !initial.sourceUrl;
   const askToDelete = (): void => {
     preloadConfirmDialog();
     setIsDeleteDialogOpen(true);
@@ -313,9 +312,7 @@ function RecipeDocument({
               }
             : undefined
         }
-        isPublic={
-          Boolean((recipe ?? initial).isPublic) && !isCopy && !initial.sourceUrl
-        }
+        isPublic={isPublic}
         isCopy={isCopy}
         onDelete={isOwn ? askToDelete : undefined}
         deleteFailed={deleteFailed}
@@ -333,7 +330,9 @@ function RecipeDocument({
         onTagsChange={onTagsChange}
         canTag={canTag}
       />
-      {initial.copiedFrom && <CopyReviews id={initial.copiedFrom.id} />}
+      {initial.copiedFrom && !isPublic && (
+        <CopyReviews id={initial.copiedFrom.id} />
+      )}
       {cooking && savedId && CookMode && (
         <CookMode
           recipeId={savedId}
@@ -354,6 +353,7 @@ function RecipeDocument({
       {sharing && savedId && ShareSheet && (
         <ShareSheet
           recipe={{ ...(recipe ?? initial), _id: savedId, title }}
+          onSave={autosave.flush}
           onClose={() => setSharing(false)}
         />
       )}
@@ -364,7 +364,7 @@ function RecipeDocument({
           title={isCopy ? "Remove from your recipes?" : "Delete this recipe?"}
           description={
             isCopy
-              ? "Your changes to it go too. The original stays in Community."
+              ? `Your changes to it go too${isPublic ? ", and your version leaves Community" : ""}. The original stays in Community.`
               : "This permanently deletes the recipe. It cannot be undone."
           }
           confirmLabel={isCopy ? "Remove" : "Delete"}

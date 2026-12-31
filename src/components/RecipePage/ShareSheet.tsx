@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckIcon, LinkIcon, ShareNetworkIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 import { COMMUNITY_KEY } from "src/clientToServer/fetch/community";
@@ -54,9 +54,12 @@ const LinkButton = ({ url, title }: { url: string; title: string }) => {
 
 export const ShareSheet = ({
   recipe,
+  onSave,
   onClose,
 }: {
   recipe: Recipe;
+  /** Saves what was just typed. */
+  onSave: () => Promise<void>;
   onClose: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -91,17 +94,29 @@ export const ShareSheet = ({
     setIsSaving(false);
   };
 
-  const url = copiedFrom
-    ? publicRecipeUrl(copiedFrom.id)
-    : (sourceUrl ?? publicRecipeUrl(_id));
-  const isTheirs = Boolean(copiedFrom ?? sourceUrl);
+  // A copy is only the cook's to share once it says something new.
+  const { data: isChanged = true, isLoading: isChecking } = useQuery({
+    queryKey: ["recipe", _id, "isChanged"],
+    queryFn: async () => {
+      await onSave();
+      const saved = await fetchJson<Recipe>(`/api/recipes/${_id}`);
+      return saved.isChanged ?? true;
+    },
+    enabled: Boolean(copiedFrom) && !sourceUrl && !isShared,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const from = copiedFrom && (copiedFrom.name ?? "Community");
 
-  if (isTheirs) {
+  if (sourceUrl || !isChanged) {
+    const url = copiedFrom
+      ? publicRecipeUrl(copiedFrom.id)
+      : (sourceUrl ?? publicRecipeUrl(_id));
     return (
       <Sheet open onOpenChange={(open) => !open && onClose()} title="Share">
         <p className={styles.note}>
-          {copiedFrom
-            ? `This came from ${copiedFrom.name ?? "Community"}, so the link opens their recipe.`
+          {from
+            ? `This link opens the original from ${from}. Change the ingredients or steps to share your own version.`
             : `This came from ${new URL(url).hostname.replace(/^www\./, "")}, so the link opens it there.`}
         </p>
         <LinkButton url={url} title={title} />
@@ -118,12 +133,15 @@ export const ShareSheet = ({
       <p className={styles.note} role="status">
         {isShared
           ? "It's in Community. Anyone can see it and save a copy."
-          : "Share it to get a link and add it to Community, where anyone can see it and save a copy."}
-        {name && ` ${isShared ? "Shown" : "It will show"} as ${name}.`}
+          : from
+            ? "Share your version to get a link and add it to Community."
+            : "Share it to get a link and add it to Community, where anyone can see it and save a copy."}
+        {name &&
+          ` ${isShared ? "Shown" : "It will show"} as ${name}${from ? `, adapted from ${from}` : ""}.`}
       </p>
       {isShared ? (
         <>
-          <LinkButton url={url} title={title} />
+          <LinkButton url={publicRecipeUrl(_id)} title={title} />
           <Button
             size="lg"
             variant="ghost"
@@ -139,10 +157,10 @@ export const ShareSheet = ({
           variant="primary"
           size="lg"
           className={styles.link}
-          isLoading={isSaving}
+          isLoading={isSaving || isChecking}
           onClick={() => void share(true)}
         >
-          Share recipe
+          {from ? "Share your version" : "Share recipe"}
         </Button>
       )}
     </Sheet>

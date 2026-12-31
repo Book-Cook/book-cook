@@ -85,12 +85,18 @@ export type Recipe = {
   /** The shared recipe this one was added from. */
   copiedFrom?: { id: string; name?: string };
 
+  /** Of a shared recipe: it is someone's version of another one. */
+  isFork?: boolean;
+
   /** Of a shared recipe: the viewer's own, or the copy they added. */
   inLibrary?: string;
 
   /** False for a recipe the viewer can only read. */
   canEdit?: boolean;
 };
+
+/** Whose recipe another was made from; `id` while it is still shared. */
+export type Credit = { id?: string; name: string };
 
 /** The parts of a recipe edited on the recipe page. */
 export type RecipeContent = {

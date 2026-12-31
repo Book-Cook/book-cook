@@ -2,6 +2,7 @@ import { CopyObjectCommand } from "@aws-sdk/client-s3";
 import type { Db, Filter, FindOptions } from "mongodb";
 import { MongoServerError, ObjectId } from "mongodb";
 
+import { creditsOf, wordingOf } from "./forks";
 import { namesOf } from "./names";
 import {
   ANY,
@@ -37,6 +38,8 @@ export type SharedRecipe = Pick<
   cook?: Cook;
   stars?: { average: number; count: number };
   views: number;
+  /** Someone's version of another recipe. */
+  isFork?: boolean;
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
 };
@@ -78,6 +81,7 @@ const asShared = (
     createdAt: publishedAt ?? createdAt,
     tags: (recipe.shelf?.tags ?? []).filter((tag) => openTags.has(tag)),
     views: views ?? 0,
+    ...(recipe.copiedFrom && { isFork: true }),
     ...(name && { creatorName: name, cook: { id: recipe.owner, name } }),
     ...(stars &&
       stars.count > 0 && {
@@ -926,9 +930,10 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   if (!recipe) {
     return null;
   }
-  const [names, openTags, copy, mine, follow] = await Promise.all([
+  const [names, openTags, credits, copy, mine, follow] = await Promise.all([
     namesOf(db, [recipe.owner]),
     openTagsOf(db, [recipe]),
+    creditsOf(db, recipe),
     viewer ? copyOf(db, viewer, id) : null,
     viewer ? ratingBy(db, recipe._id, viewer) : undefined,
     viewer
@@ -938,6 +943,7 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   const isOwn = viewer !== undefined && recipe.owner === viewer;
   return {
     ...asShared(recipe, names, openTags),
+    ...credits,
     data: recipe.data ?? "",
     /** The viewer's own recipe, or the copy they added. */
     inLibrary: isOwn ? id : copy?._id.toString(),
@@ -1019,7 +1025,14 @@ export const addShared = async (
       emoji: recipe.emoji,
       imageURL: recipe.imageURL ? await copyPhoto(recipe.imageURL, owner) : "",
       ...(recipe.sourceUrl && { sourceUrl: recipe.sourceUrl }),
-      copiedFrom: { id, ...(creatorName && { name: creatorName }) },
+      copiedFrom: {
+        id,
+        ...(creatorName && { name: creatorName }),
+        ...(recipe.copiedFrom && {
+          root: recipe.copiedFrom.root ?? recipe.copiedFrom.id,
+        }),
+        wording: wordingOf(recipe.data),
+      },
     });
     await raiseTrend(db, recipe, owner, WORTH.add, { adds: 1 });
     return { recipeId: insertedId.toString(), tags };
