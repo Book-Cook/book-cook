@@ -20,8 +20,10 @@
   text-decoration: none;
 }
 
-.back:hover {
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .back:hover {
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .back:focus-visible {
@@ -145,8 +147,10 @@
   white-space: nowrap;
 }
 
-a.cook:hover .name {
-  text-decoration: underline;
+@media (hover: hover) {
+  a.cook:hover .name {
+    text-decoration: underline;
+  }
 }
 
 .actions {

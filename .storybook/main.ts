@@ -11,7 +11,7 @@ const config: StorybookConfig = {
     name: "@storybook/nextjs",
     options: {},
   },
-  staticDirs: ["../public"],
+  staticDirs: ["../public", "./public"],
   // Add environment-specific configuration
   env: (config) => ({
     ...config,

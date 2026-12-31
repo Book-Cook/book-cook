@@ -17,10 +17,37 @@
   background: var(--ui-PageBackground);
 }
 
+.back {
+  display: none;
+}
+
+/* Phones only, where this bar takes the place of the app's header. */
+@media (max-width: 640px) {
+  .back {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 calc(-1 * var(--space-2));
+    border: none;
+    background: none;
+    color: var(--ui-TextPrimary);
+    cursor: pointer;
+  }
+
+  .back:focus-visible {
+    outline: 2px solid var(--focus-Ring);
+    outline-offset: -4px;
+  }
+}
+
 .pageTitle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex: 1;
   min-width: 0;
   padding: 0 var(--space-1);
   font-family: var(--font-sans);
@@ -78,10 +105,16 @@
   transition: background-color var(--motion-fast);
 }
 
-.iconButton:hover,
 .iconButton[data-popup-open] {
   background: var(--ui-ControlHover);
   color: var(--ui-TextPrimary);
+}
+
+@media (hover: hover) {
+  .iconButton:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 @media (pointer: coarse) {

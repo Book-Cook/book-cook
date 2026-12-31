@@ -24,6 +24,7 @@ import type { CookTimer } from "./useCookSession";
 import { UsedUp } from "./UsedUp";
 import { useWakeLock } from "./useWakeLock";
 import { formatScale, ScaleControl } from "../ScaleControl/ScaleControl";
+import { SheetHandle } from "../Sheet/SheetHandle";
 
 import { partAt, readRecipeText } from "../../recipeReader";
 import type { ParsedRecipe, ParsedStep, StepPart } from "../../recipeReader";
@@ -580,6 +581,7 @@ export const CookMode = ({
             <Dialog.Portal>
               <Dialog.Backdrop forceRender className={styles.sheetOverlay} />
               <Dialog.Popup className={styles.sheet}>
+                <SheetHandle onClose={() => setSheetOpen(false)} />
                 <div className={styles.sheetHeader}>
                   <Dialog.Title className={styles.sheetTitle}>
                     Ingredients

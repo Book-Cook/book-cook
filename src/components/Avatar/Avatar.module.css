@@ -43,11 +43,12 @@
     transform var(--motion-fast);
 }
 
-.interactive:hover {
-  box-shadow:
-    inset 0 0 0 1px
-      color-mix(in srgb, var(--ui-TextPrimary) 6%, transparent),
-    0 0 0 2px var(--ui-ControlHover);
+@media (hover: hover) {
+  .interactive:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--ui-TextPrimary) 6%, transparent),
+      0 0 0 2px var(--ui-ControlHover);
+  }
 }
 
 .interactive:focus-visible {

@@ -128,6 +128,27 @@ body {
   color: var(--ui-TextPrimary);
 }
 
+/* Presses show on the control itself instead of as a grey flash over it. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, label, input, [role="button"]) {
+  touch-action: manipulation;
+}
+
+:where(button, [role="button"], nav a) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (hover: none) {
+  :where(a, button, [role="button"]):active:not(:disabled) {
+    opacity: 0.65;
+  }
+}
+
 ::selection {
   background: var(--brand-Subtle);
 }

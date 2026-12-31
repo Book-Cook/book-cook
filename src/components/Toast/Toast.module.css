@@ -95,9 +95,11 @@
   content: "";
 }
 
-.closeButton:hover {
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .closeButton:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .toaster .toast:focus-visible,

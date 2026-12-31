@@ -26,9 +26,11 @@
     box-shadow var(--motion-fast);
 }
 
-.navButton:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .navButton:hover:not(:disabled) {
+    background-color: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .navButton:active:not(:disabled) {
@@ -68,9 +70,11 @@
     box-shadow var(--motion-fast);
 }
 
-.pageButton:hover {
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .pageButton:hover {
+    background-color: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .navButton:focus-visible,
@@ -86,9 +90,11 @@
   background-color: var(--brand-Subtle);
 }
 
-.pageButtonActive:hover {
-  color: var(--brand-Text);
-  background-color: var(--brand-SubtleHover);
+@media (hover: hover) {
+  .pageButtonActive:hover {
+    color: var(--brand-Text);
+    background-color: var(--brand-SubtleHover);
+  }
 }
 
 .ellipsis {
@@ -106,5 +112,22 @@
 
   .navButton {
     width: 44px;
+  }
+}
+
+/* Seven 44px buttons only just miss the narrowest phones. */
+@media (max-width: 350px) {
+  .container {
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .navButton,
+  .pageButton {
+    min-width: 38px;
+  }
+
+  .navButton {
+    width: 38px;
   }
 }

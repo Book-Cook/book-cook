@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { CookingPotIcon, DotsThreeIcon } from "@phosphor-icons/react";
+import {
+  CaretLeftIcon,
+  CookingPotIcon,
+  DotsThreeIcon,
+} from "@phosphor-icons/react";
+import { useRouter } from "next/router";
 
 import styles from "./RecipeTopBar.module.css";
 import type { AutosaveStatus } from "./useRecipeAutosave";
 import { Button } from "../Button";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
+import { goBack } from "../../utils/appHistory";
 
 const loadMenu = () =>
   import("./RecipeOptionsMenu").then((m) => m.RecipeOptionsMenu);
@@ -106,9 +112,18 @@ export const RecipeTopBar = ({
   deleteFailed,
 }: RecipeTopBarProps) => {
   const { barRef, scrolledAway } = useTitleScrolledAway();
+  const router = useRouter();
 
   return (
     <div ref={barRef} className={styles.bar}>
+      <button
+        type="button"
+        className={styles.back}
+        aria-label="Back"
+        onClick={() => goBack(router, "/recipes")}
+      >
+        <CaretLeftIcon size={20} />
+      </button>
       <div
         className={styles.pageTitle}
         data-visible={scrolledAway}

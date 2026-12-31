@@ -44,9 +44,21 @@
   --ui-ControlPressed: rgba(255, 255, 255, 0.22);
 }
 
-.root.hasCover:hover .overlay,
 .root.hasCover:focus-within .overlay {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .root.hasCover:hover .overlay {
+    opacity: 1;
+  }
+}
+
+/* Nothing hovers on a touch screen, so it always shows. */
+@media (hover: none) {
+  .overlay {
+    opacity: 1;
+  }
 }
 
 /* Progress bar */

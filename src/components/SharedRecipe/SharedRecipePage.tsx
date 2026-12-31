@@ -39,6 +39,7 @@ import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
+import { goBack } from "../../utils/appHistory";
 
 const loadMenu = () =>
   import("./SharedRecipeMenu").then((m) => m.SharedRecipeMenu);
@@ -307,7 +308,17 @@ export const SharedRecipePage = () => {
   return (
     <div data-immersive className={isSignedOut ? styles.standalone : undefined}>
       <div className={`${bar.bar} ${styles.bar}`}>
-        <Link href={isSignedOut ? "/" : "/community"} className={styles.back}>
+        <Link
+          href={isSignedOut ? "/" : "/community"}
+          className={styles.back}
+          onClick={(event) => {
+            // Back to where they were in the list, not to the top of it.
+            if (!isSignedOut && !event.metaKey && !event.ctrlKey) {
+              event.preventDefault();
+              goBack(router, "/community");
+            }
+          }}
+        >
           {isSignedOut ? (
             <BookCookMark size={22} />
           ) : (
