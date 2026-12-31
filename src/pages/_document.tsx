@@ -41,6 +41,10 @@ export default function Document() {
       <InlineCssHead>
         {/* eslint-disable-next-line react/no-danger */}
         <script dangerouslySetInnerHTML={{ __html: signedInRedirectScript }} />
+        <meta
+          name="google-site-verification"
+          content="UMRTEOBJ4OhEUrCHeC8Wg4y3wcrs24NnHR4T420NHA8"
+        />
         <meta name="application-name" content="Book Cook" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
