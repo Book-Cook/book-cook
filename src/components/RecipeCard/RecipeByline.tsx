@@ -10,7 +10,7 @@ import { formatDate } from "../../utils/formatDate";
 
 /** Whose it is, or when it was made; of a shared one, what others made of it. */
 export const RecipeByline = ({
-  recipe: { creatorName, createdAt, stars, views },
+  recipe: { creatorName, createdAt, isPublic, sourceUrl, stars, views },
   shared,
   className,
 }: {
@@ -19,7 +19,10 @@ export const RecipeByline = ({
   className?: string;
 }) => (
   <MetaLabel as="span" className={clsx(styles.meta, className)}>
-    <span className={styles.by}>{creatorName ?? formatDate(createdAt)}</span>
+    <span className={styles.by}>
+      {creatorName ?? formatDate(createdAt)}
+      {!shared && !creatorName && !sourceUrl && isPublic && " · Shared"}
+    </span>
     {shared && (
       <span className={styles.facts}>
         {stars && <Score stars={stars} />}

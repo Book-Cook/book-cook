@@ -15,8 +15,51 @@
   gap: var(--space-3);
 }
 
-.header > :first-child {
+.titles {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.title.title {
   margin: 0;
+}
+
+/* Elsewhere the sidebar has both pages. */
+.otherTitle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .titles {
+    flex: 1 0 100%;
+  }
+
+  .title.title,
+  .otherTitle {
+    font-size: var(--type-size-2xl);
+    line-height: 44px;
+  }
+
+  .otherTitle {
+    position: relative;
+    display: block;
+    color: var(--ui-TextCaption);
+    font-weight: var(--type-weight-semibold);
+    letter-spacing: var(--type-tracking-display);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The dot sits by the capital, not the top of the line. */
+  .otherTitle > span {
+    top: 8px;
+    right: -8px;
+  }
+
+  .otherTitle:focus-visible {
+    outline: 2px solid var(--focus-Ring);
+  }
 }
 
 /* Lines up with the rows: the plus sits above the check circles. */

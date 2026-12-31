@@ -216,7 +216,7 @@ function RecipeDocument({
   const [ShareSheet, preloadShareSheet] = useIdleImport(loadShareSheet);
   const [sharing, setSharing] = useState(false);
   // A recipe created here a moment ago has no owner on it yet.
-  const canShare =
+  const isOwn =
     savedId !== null && (!initial.owner || initial.owner === viewer);
 
   useEffect(() => {
@@ -273,6 +273,7 @@ function RecipeDocument({
     [schedule],
   );
 
+  const isCopy = Boolean(initial.copiedFrom);
   const askToDelete = (): void => {
     preloadConfirmDialog();
     setIsDeleteDialogOpen(true);
@@ -305,14 +306,18 @@ function RecipeDocument({
         onRetry={() => void autosave.flush()}
         onCook={savedId ? startCooking : undefined}
         onShare={
-          canShare
+          isOwn
             ? () => {
                 preloadShareSheet();
                 setSharing(true);
               }
             : undefined
         }
-        onDelete={savedId ? askToDelete : undefined}
+        isPublic={
+          Boolean((recipe ?? initial).isPublic) && !isCopy && !initial.sourceUrl
+        }
+        isCopy={isCopy}
+        onDelete={isOwn ? askToDelete : undefined}
         deleteFailed={deleteFailed}
       />
       <RecipeView
@@ -356,9 +361,13 @@ function RecipeDocument({
         <ConfirmDialog
           open={isDeleteDialogOpen}
           onOpenChange={setIsDeleteDialogOpen}
-          title="Delete this recipe?"
-          description="This permanently deletes the recipe. It cannot be undone."
-          confirmLabel="Delete"
+          title={isCopy ? "Remove from your recipes?" : "Delete this recipe?"}
+          description={
+            isCopy
+              ? "Your changes to it go too. The original stays in Community."
+              : "This permanently deletes the recipe. It cannot be undone."
+          }
+          confirmLabel={isCopy ? "Remove" : "Delete"}
           onConfirm={() => {
             setIsDeleteDialogOpen(false);
             if (savedId) {

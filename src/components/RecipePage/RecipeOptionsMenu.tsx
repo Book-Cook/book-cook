@@ -5,9 +5,13 @@ import { Menu, MenuContent, MenuDeleteItem, MenuTrigger } from "../Menu";
 
 import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 
-type RecipeOptionsMenuProps = DeferredMenuProps & { onDelete: () => void };
+type RecipeOptionsMenuProps = DeferredMenuProps & {
+  isCopy: boolean;
+  onDelete: () => void;
+};
 
 export const RecipeOptionsMenu = ({
+  isCopy,
   onDelete,
   defaultOpen,
   autoFocus,
@@ -24,7 +28,9 @@ export const RecipeOptionsMenu = ({
       </button>
     </MenuTrigger>
     <MenuContent align="end">
-      <MenuDeleteItem onSelect={onDelete} />
+      <MenuDeleteItem onSelect={onDelete}>
+        {isCopy ? "Remove from your recipes" : "Delete"}
+      </MenuDeleteItem>
     </MenuContent>
   </Menu>
 );

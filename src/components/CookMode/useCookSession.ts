@@ -36,7 +36,28 @@ const fresh = (scale: number): CookSession => ({
 /** Progress older than this is a different cooking session. */
 const STALE_AFTER = 12 * 60 * 60 * 1000;
 
-const keyFor = (recipeId: string) => `bookcook.cook.${recipeId}`;
+const KEY_PREFIX = "bookcook.cook.";
+
+const keyFor = (recipeId: string) => `${KEY_PREFIX}${recipeId}`;
+
+/** The recipes left part-way through on this device. */
+export const cooksUnderway = (): { id: string; scale: number }[] => {
+  try {
+    return Object.keys(window.localStorage).flatMap((key) => {
+      if (!key.startsWith(KEY_PREFIX)) {
+        return [];
+      }
+      const { page, scale, savedAt } = JSON.parse(
+        window.localStorage.getItem(key) ?? "{}",
+      ) as Stored;
+      return page > 0 && Date.now() - savedAt < STALE_AFTER
+        ? [{ id: key.slice(KEY_PREFIX.length), scale }]
+        : [];
+    });
+  } catch {
+    return [];
+  }
+};
 
 const load = (recipeId: string, signature: string): CookSession | null => {
   try {

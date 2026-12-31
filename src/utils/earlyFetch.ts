@@ -20,7 +20,7 @@ type EarlyFetchStore = {
   recipesPageSize?: number;
   /** Set when the script requested a single recipe instead. */
   recipeId?: string;
-  /** Set when the script requested this week's plan instead. */
+  /** Set when the script requested days of the plan instead. */
   planWeek?: { start: string; end: string };
 };
 

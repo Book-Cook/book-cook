@@ -59,8 +59,8 @@ describe("AppShell", () => {
     const tabs = within(screen.getByRole("navigation", { name: "Pages" }));
     expect(
       tabs.getAllByRole("link").map(({ textContent }) => textContent),
-    ).toEqual(["Home", "Community", "Plan", "Groceries", "Pantry"]);
-    expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute(
+    ).toEqual(["Home", "Recipes", "Community", "Plan", "Groceries"]);
+    expect(tabs.getByRole("link", { name: "Recipes" })).toHaveAttribute(
       "aria-current",
       "page",
     );

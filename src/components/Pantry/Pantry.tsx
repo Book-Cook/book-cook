@@ -11,11 +11,11 @@ import {
 import { toast } from "src/utils/toast";
 import { datePlus, pantryRows } from "./pantryRows";
 import { AddItem } from "../Groceries/AddItem";
+import { FoodTitle } from "../Groceries/FoodTitle";
 import styles from "../Groceries/Groceries.module.css";
 import { useGroceries } from "../Groceries/useGroceries";
 import { fromIsoDate, toIsoDate } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
-import { PageTitle } from "../Typography";
 
 import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
@@ -124,7 +124,7 @@ export const Pantry = () => {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <PageTitle>Pantry</PageTitle>
+        <FoodTitle page="Pantry" />
       </header>
 
       <AddItem

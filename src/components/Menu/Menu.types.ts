@@ -33,4 +33,7 @@ export type MenuOptionsProps<T> = {
   onValueChange: (value: T) => void;
 };
 
-export type MenuDeleteItemProps = Pick<MenuItemProps, "onSelect">;
+export type MenuDeleteItemProps = Pick<MenuItemProps, "onSelect"> & {
+  /** What it does, when that is not deleting for good. */
+  children?: string;
+};

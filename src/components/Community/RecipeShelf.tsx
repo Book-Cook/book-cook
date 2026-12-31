@@ -15,7 +15,8 @@ export const RecipeShelf = ({
   name: string;
   recipes: Recipe[];
   moreHref?: string;
-  onAdd: (recipe: Recipe) => void;
+  /** Set for recipes from Community, to save them. */
+  onAdd?: (recipe: Recipe) => void;
 }) => (
   <ShelfRow
     name={name}
@@ -34,7 +35,7 @@ export const RecipeShelf = ({
   >
     {recipes.map((recipe) => (
       <div key={recipe._id} className={styles.card}>
-        <RecipeCard recipe={recipe} shared onAdd={onAdd} />
+        <RecipeCard recipe={recipe} shared={Boolean(onAdd)} onAdd={onAdd} />
       </div>
     ))}
   </ShelfRow>

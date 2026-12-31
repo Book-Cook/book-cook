@@ -39,21 +39,20 @@ describe("SidebarContent", () => {
     expect(
       screen.getByRole("button", { name: "New recipe" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(
+      screen.getByRole("button", { name: "Your recipes" }),
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Community" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(7);
+    expect(screen.getAllByRole("button")).toHaveLength(8);
   });
 
   it("navigates from the nav items", () => {
     renderContent();
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(push).toHaveBeenCalledWith("/recipes");
+    expect(push).toHaveBeenCalledWith("/home");
   });
 
   it.each([

@@ -6,14 +6,14 @@ import { PantryDue } from "../Pantry/PantryDue";
 import { SidebarIcon } from "../Sidebar/SidebarIcon";
 
 const TABS = [
-  { href: "/recipes", label: "Home", icon: "home" },
+  { href: "/home", label: "Home", icon: "home" },
+  { href: "/recipes", label: "Recipes", icon: "recipes" },
   { href: "/community", label: "Community", icon: "community" },
   { href: "/plan", label: "Plan", icon: "plan" },
   { href: "/groceries", label: "Groceries", icon: "groceries" },
-  { href: "/pantry", label: "Pantry", icon: "pantry" },
 ] as const;
 
-/** Every page, one tap away, along the bottom of a phone. */
+/** Along the bottom of a phone. The pantry is a tap from the groceries. */
 export const TabBar = ({ markPantry }: { markPantry: boolean }) => {
   const { pathname } = useRouter();
   return (
@@ -26,14 +26,15 @@ export const TabBar = ({ markPantry }: { markPantry: boolean }) => {
           aria-current={
             pathname === href ||
             pathname.startsWith(`${href}/`) ||
-            (href === "/community" && pathname.startsWith("/cooks/"))
+            (href === "/community" && pathname.startsWith("/cooks/")) ||
+            (href === "/groceries" && pathname === "/pantry")
               ? "page"
               : undefined
           }
         >
           <span className={styles.icon}>
             <SidebarIcon name={icon} size={22} />
-            {markPantry && href === "/pantry" && <PantryDue asDot />}
+            {markPantry && href === "/groceries" && <PantryDue asDot />}
           </span>
           {label}
         </Link>

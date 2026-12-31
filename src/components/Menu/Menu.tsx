@@ -99,7 +99,10 @@ export const MenuOptions = <T extends string | number>({
 );
 
 /** The last item of any menu that can delete, set apart from the rest. */
-export const MenuDeleteItem = ({ onSelect }: MenuDeleteItemProps) => (
+export const MenuDeleteItem = ({
+  onSelect,
+  children = "Delete",
+}: MenuDeleteItemProps) => (
   <>
     <BaseMenu.Separator className={styles.separator} />
     <BaseMenu.Item
@@ -109,7 +112,7 @@ export const MenuDeleteItem = ({ onSelect }: MenuDeleteItemProps) => (
       <span className={styles.itemIcon}>
         <TrashIcon />
       </span>
-      <span className={styles.itemLabel}>Delete</span>
+      <span className={styles.itemLabel}>{children}</span>
     </BaseMenu.Item>
   </>
 );

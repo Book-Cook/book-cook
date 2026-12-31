@@ -3,6 +3,7 @@ import {
   CaretLeftIcon,
   CookingPotIcon,
   DotsThreeIcon,
+  GlobeIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
@@ -25,7 +26,11 @@ type RecipeTopBarProps = {
   onCook?: () => void;
   /** Omitted for a recipe that is not saved, or not the cook's own. */
   onShare?: () => void;
-  /** Omitted while the recipe has never been saved, as there is nothing to delete. */
+  /** Anyone can see it. */
+  isPublic: boolean;
+  /** Saved from Community: it is taken out of the library, not deleted. */
+  isCopy: boolean;
+  /** Omitted for a recipe that is not saved, or not the cook's own. */
   onDelete?: () => void;
   deleteFailed?: boolean;
 };
@@ -53,14 +58,13 @@ const SaveStatus = ({
   );
 };
 
-const RecipeOptions = ({
-  onDelete,
-}: {
+const RecipeOptions = (props: {
+  isCopy: boolean;
   onDelete: () => void;
 }): React.ReactElement => {
   const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
   return Menu ? (
-    <Menu onDelete={onDelete} {...menuProps} />
+    <Menu {...props} {...menuProps} />
   ) : (
     <button
       type="button"
@@ -108,6 +112,8 @@ export const RecipeTopBar = ({
   onRetry,
   onCook,
   onShare,
+  isPublic,
+  isCopy,
   onDelete,
   deleteFailed,
 }: RecipeTopBarProps) => {
@@ -134,7 +140,9 @@ export const RecipeTopBar = ({
       </div>
       <div className={styles.actions}>
         {deleteFailed && status !== "error" ? (
-          <span className={styles.error}>Couldn&apos;t delete</span>
+          <span className={styles.error}>
+            Couldn&apos;t {isCopy ? "remove" : "delete"}
+          </span>
         ) : (
           <SaveStatus status={status} onRetry={onRetry} />
         )}
@@ -150,11 +158,16 @@ export const RecipeTopBar = ({
           </Button>
         )}
         {onShare && (
-          <Button variant="ghost" size="sm" onClick={onShare}>
-            Share
+          <Button
+            variant="ghost"
+            size="sm"
+            startIcon={isPublic ? <GlobeIcon size={16} /> : undefined}
+            onClick={onShare}
+          >
+            {isPublic ? "Shared" : "Share"}
           </Button>
         )}
-        {onDelete && <RecipeOptions onDelete={onDelete} />}
+        {onDelete && <RecipeOptions isCopy={isCopy} onDelete={onDelete} />}
       </div>
     </div>
   );
