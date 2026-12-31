@@ -1,23 +1,13 @@
-/* -- Page ------------------------------------------------------------- */
-
 .page {
-  max-width: 720px;
+  max-width: 640px;
   margin: 0 auto;
-  /* AppShell already pads the page; extra top padding pushed the title
-     below where every other page puts it */
-  padding: 0 0 var(--space-12);
-}
-
-.pageHeader {
-  margin-bottom: var(--space-8);
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--ui-Divider);
+  padding-bottom: var(--space-12);
+  font-family: var(--font-sans);
 }
 
 /* Same scale as PageTitle on Recipes */
 .pageTitle {
-  margin: 0 0 4px;
-  font-family: var(--font-sans);
+  margin: 0 0 var(--space-4);
   font-size: var(--type-size-4xl);
   font-weight: var(--type-weight-semibold);
   line-height: var(--type-leading-tight);
@@ -25,241 +15,103 @@
   color: var(--ui-TextPrimary);
 }
 
-.pageSubtitle {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
-  color: var(--ui-TextLabel);
-}
-
-.privacy {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: var(--space-4);
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextLabel);
-  text-decoration: none;
-}
-
-/* -- Sections --------------------------------------------------------- */
-
-.sections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.sectionTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: var(--type-weight-semibold);
-  letter-spacing: var(--type-tracking-snug);
-  line-height: var(--type-leading-snug);
-  color: var(--ui-TextPrimary);
-}
-
-.sectionTitle svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ui-TextLabel);
-}
-
-.sectionRows {
-  padding: 0 var(--space-4);
-  background: var(--ui-Canvas);
-  border: 1px solid var(--ui-Divider);
-  border-radius: var(--radius-lg);
-}
-
-/* -- Setting Row ------------------------------------------------------ */
-
-.settingItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-6);
-  min-height: 56px;
+.group {
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--ui-Divider);
 }
 
-.settingItem:last-child {
-  border-bottom: none;
-}
-
-.settingItemFullWidth {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-  padding: var(--space-4) 0;
-}
-
-.settingInfo {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.settingLabel {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  line-height: var(--type-leading-snug);
-  color: var(--ui-TextPrimary);
-}
-
-.settingDescription {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  line-height: var(--type-leading-snug);
-  color: var(--ui-TextLabel);
-}
-
-.settingDescription:empty {
-  display: none;
-}
-
-.settingControl {
-  display: flex;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  width: 240px;
-}
-
-.settingControlFullWidth {
-  width: 100%;
-}
-
-/* -- Profile ---------------------------------------------------------- */
-
-.profileRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  /* Holds its place until the account is known. */
-  min-height: 36px;
-}
-
-.profileDetails {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.profileName {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  color: var(--ui-TextPrimary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profileEmail {
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextLabel);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* -- Share ------------------------------------------------------------ */
-
-.shareRow {
-  display: flex;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.shareInput {
-  flex: 1;
-  min-width: 0;
-}
-
-.sharedUsersList {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--space-3);
-  width: 100%;
-  border: 1px solid var(--ui-Divider);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.sharedUserItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--ui-Canvas);
-}
-
-.sharedUserItem + .sharedUserItem {
+.group + .group {
   border-top: 1px solid var(--ui-Divider);
 }
 
-.sharedUserInfo {
+.row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px;
+}
+
+.row > :last-child {
+  flex-shrink: 0;
+}
+
+.heading {
+  padding: var(--space-3) 0 var(--space-1);
+}
+
+.label {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-leading-snug);
+  text-overflow: ellipsis;
+  color: var(--ui-TextPrimary);
+}
+
+.detail {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: var(--type-size-sm);
+  line-height: var(--type-leading-snug);
+  text-overflow: ellipsis;
+  color: var(--ui-TextLabel);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
+}
+
+.who {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.email {
+  min-width: 0;
+  font-size: var(--type-size-sm);
   color: var(--ui-TextPrimary);
   overflow-wrap: anywhere;
 }
 
-.emptyState {
-  padding: var(--space-4) var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
-  color: var(--ui-TextLabel);
-  text-align: center;
-  background: var(--ui-Surface);
+.action {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--type-size-md);
+  font-weight: var(--type-weight-medium);
+  text-align: left;
+  text-decoration: none;
+  color: var(--ui-TextPrimary);
+  cursor: pointer;
 }
 
-.errorText {
-  margin-top: var(--space-1);
-  font-family: var(--font-sans);
-  font-size: var(--type-size-xs);
+.action[data-danger] {
   color: var(--danger-Text);
 }
 
+.action:active,
+.action:disabled {
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .action:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 @media (max-width: 600px) {
-  .page {
-    padding: 0 0 var(--space-10);
-  }
-
-  .pageHeader {
-    margin-bottom: var(--space-8);
-  }
-
   .pageTitle {
     font-size: var(--type-size-3xl);
-  }
-
-  .settingItem {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
-  }
-
-  .settingControl {
-    width: 100%;
-    justify-content: flex-start;
   }
 }
