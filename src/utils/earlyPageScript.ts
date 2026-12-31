@@ -28,8 +28,8 @@ const firstPageUrlPrefix = buildRecipesUrl({
  *
  * It sits after the server-rendered markup so it can measure the real recipe
  * list and request exactly the first page `recipes.tsx` will ask for (same URL,
- * same page-size formula as `useRecipeGridPageSize`). The plan's week starts on
- * Monday, as in `weekStartOf`.
+ * same page-size formula as `useRecipeGridPageSize`). Home asks for the week from
+ * today; the plan's starts on Monday, as in `weekStartOf`.
  *
  * Signed-out visitors are skipped: `SessionSync` clears the query cache for
  * them, which would throw the early response away and fetch it twice.
@@ -54,15 +54,17 @@ export const earlyPageScript = `
       ${recipeEarlyPaintScript}
       return;
     }
-    if (location.pathname === '/plan' && !location.search) {
+    var isHome = location.pathname === '/home';
+    if (isHome || location.pathname === '/plan' && !location.search) {
       var iso = function(offset){
         var day = new Date();
         day.setHours(12, 0, 0, 0);
-        day.setDate(day.getDate() - (day.getDay() + 6) % 7 + offset);
+        day.setDate(day.getDate() - (isHome ? 0 : (day.getDay() + 6) % 7) + offset);
         return day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
       };
       var week = store.planWeek = { start: iso(0), end: iso(6) };
       var planResponse = ask('/api/meal-plans?start=' + week.start + '&end=' + week.end);
+      if (isHome) return;
       ${planEarlyPaintScript}
       return;
     }

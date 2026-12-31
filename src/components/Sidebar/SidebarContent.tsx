@@ -27,10 +27,15 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    href: "/recipes",
+    href: "/home",
     label: "Home",
     icon: <SidebarIcon name="home" />,
     startsGroup: true,
+  },
+  {
+    href: "/recipes",
+    label: "Your recipes",
+    icon: <SidebarIcon name="recipes" />,
   },
   {
     href: "/community",

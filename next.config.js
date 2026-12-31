@@ -16,6 +16,7 @@ const enablePWA = process.env.DISABLE_PWA !== "true";
 // recipe shares one page, saved under the address of a new recipe.
 const RECIPE_SHELL = "/recipes/new";
 const PAGE_SHELLS = [
+  "/home",
   "/recipes",
   RECIPE_SHELL,
   "/community",

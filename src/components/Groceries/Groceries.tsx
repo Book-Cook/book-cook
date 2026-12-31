@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 
 import { NO_GROCERIES } from "src/utils/groceryOps";
 import { AddItem } from "./AddItem";
+import { FoodTitle } from "./FoodTitle";
 import styles from "./Groceries.module.css";
 import {
   groceryList,
@@ -18,7 +19,6 @@ import { addDays, fromIsoDate, weekStartOf } from "../Plan/planDates";
 import { usePlanRange } from "../Plan/usePlan";
 import { useToday } from "../Plan/useToday";
 import { useWeek, WeekNav } from "../Plan/WeekNav";
-import { PageTitle } from "../Typography";
 
 import {
   recipeQueryOptions,
@@ -150,7 +150,7 @@ export const Groceries = () => {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <PageTitle>Groceries</PageTitle>
+        <FoodTitle page="Groceries" />
         <WeekNav week={week} futureOnly />
       </header>
 

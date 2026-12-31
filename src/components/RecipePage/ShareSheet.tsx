@@ -136,6 +136,7 @@ export const ShareSheet = ({
         </>
       ) : (
         <Button
+          variant="primary"
           size="lg"
           className={styles.link}
           isLoading={isSaving}

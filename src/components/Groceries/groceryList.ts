@@ -50,7 +50,7 @@ export const AISLES: Purchase["aisle"][] = [
   "Other",
 ];
 
-const MAX_READ = 200;
+const MAX_READ = 1000;
 const read = new Map<string, Purchase[]>();
 
 /** What a recipe needs. Remembered, as the list is redrawn on every tick. */

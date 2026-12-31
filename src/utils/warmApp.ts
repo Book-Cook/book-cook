@@ -28,6 +28,7 @@ export const warmApp = async (
     router.prefetch("/plan"),
     router.prefetch("/groceries"),
     router.prefetch("/pantry"),
+    router.prefetch("/home"),
     router.prefetch("/recipes"),
     router.prefetch("/community"),
     queryClient.prefetchQuery(planQueryOptions(week, addDays(week, 6))),

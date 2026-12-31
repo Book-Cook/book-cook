@@ -313,7 +313,9 @@ function RecipeDocument({
               }
             : undefined
         }
-        isPublic={Boolean((recipe ?? initial).isPublic)}
+        isPublic={
+          Boolean((recipe ?? initial).isPublic) && !isCopy && !initial.sourceUrl
+        }
         isCopy={isCopy}
         onDelete={isOwn ? askToDelete : undefined}
         deleteFailed={deleteFailed}

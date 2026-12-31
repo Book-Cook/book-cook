@@ -11,7 +11,7 @@ export default function Index() {
 
   React.useEffect(() => {
     if (session) {
-      void router.replace("/recipes");
+      void router.replace("/home");
     }
   }, [session, router]);
 

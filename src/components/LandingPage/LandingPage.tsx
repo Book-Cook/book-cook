@@ -9,7 +9,7 @@ import { BookCookMark } from "../BookCookMark";
 
 const LandingPage = () => {
   const handleGoogle = () => {
-    void signIn("google", { callbackUrl: "/recipes" });
+    void signIn("google", { callbackUrl: "/home" });
   };
 
   // data-theme re-scopes the design tokens, so the sign-in page stays light

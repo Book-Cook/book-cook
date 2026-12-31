@@ -2,7 +2,7 @@
   "name": "Book Cook",
   "short_name": "Book Cook",
   "description": "Save recipes, plan meals, and cook step by step.",
-  "start_url": "/recipes",
+  "start_url": "/home",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",

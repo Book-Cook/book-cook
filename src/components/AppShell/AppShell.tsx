@@ -150,7 +150,7 @@ export const AppShell = ({ children }: AppShellProps) => {
     >
       {/* Phones only: the sidebar's place is taken by this and the tabs. */}
       <header className={styles.mobileHeader}>
-        <Link href="/recipes" className={styles.mobileLogo}>
+        <Link href="/home" className={styles.mobileLogo}>
           <BookCookMark size={24} />
           Book Cook
         </Link>
