@@ -2,6 +2,7 @@ import type { Collection, Db, ObjectId } from "mongodb";
 
 import { planItemsOf } from "./mealPlan";
 import { recipesIn, tagsIn } from "./shelves";
+import { worthOfHaving } from "../utils/collections";
 import { groupOf } from "../utils/communityTags";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -11,12 +12,6 @@ const SAYS = { view: 1, plan: 2, add: 3, cook: 4, love: 4 } as const;
 
 /** How long until it says half as much. */
 const HALF_LIFE_MS = 14 * DAY_MS;
-/**
- * Having a recipe keeps saying a little, however old it is. All of a library
- * says no more than one meal made lately, or a new mood would never show.
- */
-const HAS = 0.3;
-const MOST_FOR_LIBRARY = 4;
 const LOVED = 4;
 
 /** The latest of each; older ones would hardly count. */
@@ -60,22 +55,11 @@ export const recordCooked = async (
   );
 };
 
-export type Taste = {
-  /** How much each tag is liked, the most first. */
-  likes: Map<string, number>;
-  /** Shared recipes opened or added before today. */
-  seen: Set<string>;
-};
-
 /**
- * What a cook likes, from what they add, plan, make, open and rate. Rare tags
- * say more than common ones: many recipes have chicken in them.
+ * What a cook did lately: how much each tag has to do with what they added,
+ * planned, made, opened and rated, and what that was read from.
  */
-export const tasteOf = async (
-  db: Db,
-  userId: string,
-  now = Date.now(),
-): Promise<Taste> => {
+const readActs = async (db: Db, userId: string, now: number) => {
   type Seen = { recipeId: ObjectId; at?: Date; stars?: number };
   const latest = (name: string, filter: object = {}) =>
     db
@@ -121,22 +105,22 @@ export const tasteOf = async (
     ]),
   ]);
 
-  const said = new Map<string, number>();
+  const used = new Map<string, number>();
   const add = (tags: string[], worth: number, at = 0): void => {
     const left = Math.min(1, 2 ** ((at - now) / HALF_LIFE_MS));
-    tags.forEach((tag) => said.set(tag, (said.get(tag) ?? 0) + worth * left));
+    tags.forEach((tag) => used.set(tag, (used.get(tag) ?? 0) + worth * left));
   };
-  const tagsOf = (id: { toString: () => string }): string[] =>
-    tagsById.get(id.toString()) ?? [];
-  own.forEach(({ tags }) =>
-    tags?.forEach((tag) =>
-      said.set(tag, Math.min(MOST_FOR_LIBRARY, (said.get(tag) ?? 0) + HAS)),
-    ),
-  );
+  const tagsOf = (
+    id: { toString: () => string },
+    otherwise: string[] = [],
+  ): string[] => tagsById.get(id.toString()) ?? otherwise;
   own.forEach(({ tags, createdAt }) =>
     add(tags ?? [], SAYS.add, Number(createdAt)),
   );
-  cooked.forEach(({ tags, at }) => add(tags, SAYS.cook, Number(at)));
+  // As it is tagged now, unless it is gone.
+  cooked.forEach(({ recipeId, tags, at }) =>
+    add(tagsOf(recipeId, tags), SAYS.cook, Number(at)),
+  );
   views.forEach(({ recipeId, at }) =>
     add(tagsOf(recipeId), SAYS.view, Number(at ?? 0)),
   );
@@ -150,8 +134,45 @@ export const tasteOf = async (
         add(tagsOf(item.recipeId), SAYS.plan, Date.parse(String(plan.date))),
     ),
   );
+  return { used, own, views };
+};
 
-  const liked = [...said].filter(
+/** How much a cook used each tag lately, their own tags too. */
+export const recentUseOf = async (
+  db: Db,
+  userId: string,
+  now = Date.now(),
+): Promise<Map<string, number>> => (await readActs(db, userId, now)).used;
+
+export type Taste = {
+  /** How much each tag is liked, the most first. */
+  likes: Map<string, number>;
+  /** Shared recipes opened or added before today. */
+  seen: Set<string>;
+};
+
+/**
+ * What a cook likes, from what they have and what they did lately. Rare tags
+ * say more than common ones: many recipes have chicken in them.
+ */
+export const tasteOf = async (
+  db: Db,
+  userId: string,
+  now = Date.now(),
+): Promise<Taste> => {
+  const { used, own, views } = await readActs(db, userId, now);
+  const has = new Map<string, number>();
+  own.forEach(({ tags }) =>
+    tags?.forEach((tag) => has.set(tag, (has.get(tag) ?? 0) + 1)),
+  );
+  const said = [...new Set([...used.keys(), ...has.keys()])].map(
+    (tag): [string, number] => [
+      tag,
+      (used.get(tag) ?? 0) + worthOfHaving(has.get(tag) ?? 0),
+    ],
+  );
+
+  const liked = said.filter(
     ([tag, worth]) =>
       worth >= LEAST_LIKED && TASTE_GROUPS.includes(groupOf(tag)),
   );

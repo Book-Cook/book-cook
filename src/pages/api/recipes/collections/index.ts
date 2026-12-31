@@ -9,6 +9,7 @@ import {
   forgetCollection,
   recordCollectionEdit,
 } from "src/server/collectionEdits";
+import { recentUseOf } from "src/server/taste";
 import {
   collectionName,
   collectionsOf,
@@ -137,7 +138,7 @@ export default async function handler(
       // Own collections are still returned; shared ones are skipped on error.
     }
 
-    const [recipes, edits] = await Promise.all([
+    const [recipes, edits, used] = await Promise.all([
       db
         .collection<Tagged & { owner: string }>("recipes")
         .find(
@@ -152,13 +153,17 @@ export default async function handler(
         .sort({ createdAt: -1, _id: -1 })
         .toArray(),
       collectionEditsOf(db, session.user.id, owners),
+      recentUseOf(db, session.user.id),
     ]);
 
-    return res
-      .status(200)
-      .json(
-        collectionsOf(recipes, (name) => edits.editedAt.get(name), edits.kept),
-      );
+    return res.status(200).json(
+      collectionsOf(
+        recipes,
+        (name) => edits.editedAt.get(name),
+        edits.kept,
+        (name) => used.get(name),
+      ),
+    );
   } catch (error) {
     console.error("Failed to fetch collections:", error);
     return res.status(500).json({ message: "Internal Server Error" });

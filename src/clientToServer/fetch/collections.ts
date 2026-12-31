@@ -43,11 +43,12 @@ export const useCollections = (): Collection[] | undefined => {
     if (!isEveryRecipe(downloaded)) {
       return data;
     }
-    const edits = new Map(data?.map(({ name, editedAt }) => [name, editedAt]));
+    const edits = new Map(data?.map((one) => [one.name, one]));
     return collectionsOf(
       downloaded,
-      (name) => edits.get(name),
+      (name) => edits.get(name)?.editedAt,
       data?.map(({ name }) => name),
+      (name) => edits.get(name)?.used,
     );
   }, [downloaded, data]);
 };

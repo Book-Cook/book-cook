@@ -6,7 +6,26 @@ export type Collection = {
   count: number;
   /** When it last gained, lost or changed something. */
   editedAt: string;
+  /** How much the cook used it lately. */
+  used?: number;
 };
+
+/**
+ * Having a recipe keeps saying a little, however old it is. All of a library
+ * says no more than one meal made lately, or a new mood would never show.
+ */
+const HAS = 0.3;
+const MOST_FOR_LIBRARY = 4;
+
+export const worthOfHaving = (recipes: number): number =>
+  Math.min(MOST_FOR_LIBRARY, recipes * HAS);
+
+/**
+ * How early to offer a tag: by how much it was used lately, less so when it is
+ * on a lot of recipes. "Dinner" says little about what someone wants tonight.
+ */
+export const usefulness = ({ count, used = 0 }: Collection): number =>
+  (used + worthOfHaving(count)) / Math.sqrt(count + 10);
 
 export type CollectionChange = {
   name: string;
@@ -40,6 +59,7 @@ export const collectionsOf = (
   recipes: Tagged[],
   editedAt: (name: string) => string | Date | undefined = () => undefined,
   kept: string[] = [],
+  usedOf: (name: string) => number | undefined = () => undefined,
 ): Collection[] => {
   const byName = new Map<string, Tagged[]>(kept.map((name) => [name, []]));
   for (const recipe of recipes) {
@@ -58,6 +78,7 @@ export const collectionsOf = (
     .map(([name, inside]) => ({
       name,
       count: inside.length,
+      used: usedOf(name),
       editedAt: new Date(
         Math.max(timeOf(editedAt(name)), timeOf(inside.at(0)?.createdAt)),
       ).toISOString(),

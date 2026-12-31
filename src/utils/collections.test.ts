@@ -1,4 +1,4 @@
-import { changedTags, collectionsOf } from "./collections";
+import { changedTags, collectionsOf, usefulness } from "./collections";
 
 describe("collectionsOf", () => {
   it("counts each recipe once, last edited first", () => {
@@ -26,6 +26,21 @@ describe("collectionsOf", () => {
         editedAt: "2026-01-02T00:00:00.000Z",
       },
     ]);
+  });
+});
+
+describe("usefulness", () => {
+  const worth = (count: number, used?: number): number =>
+    usefulness({ name: "tag", editedAt: "", count, used });
+
+  it("puts what was cooked lately above what is on most recipes", () => {
+    expect(worth(5, 4)).toBeGreaterThan(worth(40, 4));
+    expect(worth(5)).toBeLessThan(worth(5, 4));
+  });
+
+  it("puts a tag on one recipe last when nothing was used", () => {
+    expect(worth(1)).toBeLessThan(worth(5));
+    expect(worth(1)).toBeLessThan(worth(40));
   });
 });
 

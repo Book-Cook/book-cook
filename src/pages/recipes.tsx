@@ -12,6 +12,7 @@ import {
   recipeTextsQueryOptions,
 } from "src/clientToServer/fetch/recipeTexts";
 import type { Recipe } from "src/clientToServer/types";
+import { usefulness } from "src/utils/collections";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
 import { Button } from "../components/Button";
@@ -52,7 +53,7 @@ const hrefOf = (tags: string[]): string => {
   return query ? `/recipes?${query}` : "/recipes";
 };
 
-/** Tags that would leave something in the list, the most used first. */
+/** Tags that would leave something in the list, the most useful first. */
 const useTagChoices = (
   chosen: string[],
   recipes: Recipe[] | undefined,
@@ -70,10 +71,15 @@ const useTagChoices = (
       }
     }
   }
-  return [...counts]
-    .filter(([, count]) => count > 0)
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-    .map(([name]) => name);
+  return all
+    .flatMap((tag) => {
+      const count = counts.get(tag.name) ?? 0;
+      // Within the tags chosen, as much as it is about those.
+      const worth = usefulness(tag) * (count / Math.max(count, tag.count));
+      return count > 0 ? [{ name: tag.name, worth }] : [];
+    })
+    .sort((a, b) => b.worth - a.worth || a.name.localeCompare(b.name))
+    .map(({ name }) => name);
 };
 
 /** The cook's library: every recipe, or those with the tags chosen. */

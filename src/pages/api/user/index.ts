@@ -102,8 +102,8 @@ export default async function handler(
         }
 
         await tagsIn(db).updateMany(
-          { cooks: session.user.id },
-          { $pull: { cooks: session.user.id } },
+          { $or: [{ cooks: session.user.id }, { "fans.by": session.user.id }] },
+          { $pull: { cooks: session.user.id, fans: { by: session.user.id } } },
           { session: mongoSession },
         );
         await db

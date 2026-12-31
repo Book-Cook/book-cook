@@ -84,6 +84,8 @@ export type TagRecord = {
   _id: string;
   recipes: number;
   trend: number;
+  /** The latest to look at one: see `raiseTrend`. */
+  fans?: { by: string; at: Date }[];
   /** Shown to everyone: well known, or used by enough cooks. */
   isOpen?: boolean;
   /** See `startsOf`. */
@@ -238,7 +240,7 @@ export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
             filter: { _id: tag },
             update: {
               $inc: { recipes: isNew(before.shelf?.tags, tag) ? 1 : 0 },
-              $max: { trend },
+              $setOnInsert: { trend: 0 },
               $set: {
                 starts: startsOf(tag),
                 ...(index < known.length && { isOpen: true }),

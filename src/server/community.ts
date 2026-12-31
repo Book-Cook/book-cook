@@ -16,7 +16,7 @@ import {
 import { raiseTrend, ratingBy } from "./signals";
 import { plainName, START_LENGTH } from "./tagStarts";
 import { likesToday, luckOf, type Taste, TASTE_GROUPS, tasteOf } from "./taste";
-import { WORTH } from "./trend";
+import { FAN_FOR_MS, FANS_TO_TREND, trendAt, WORTH } from "./trend";
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
 import { searchedWords } from "../recipeReader";
 import { groupOf, mainTags } from "../utils/communityTags";
@@ -485,18 +485,38 @@ const usedOf = async (db: Db, tags: string[]): Promise<string[]> => {
 const TAGS_FRESH_MS = 60 * 1000;
 /** Enough to choose the trending ones from, however many there are. */
 const TAGS_READ = 80;
-let tagsRead: { at: number; tags: Promise<string[]> } | undefined;
+type TopTags = { trending: string[]; common: string[] };
+let tagsRead: { at: number; tags: Promise<TopTags> } | undefined;
 
-/** The most looked at tags; a minute old at most. */
-const topTags = (db: Db): Promise<string[]> => {
+/**
+ * The tags several people looked at lately, then those on the most recipes; a
+ * minute old at most.
+ */
+const topTags = (db: Db): Promise<TopTags> => {
   if (!tagsRead || Date.now() - tagsRead.at > TAGS_FRESH_MS) {
-    const tags = tagsIn(db)
-      .find({ isOpen: true }, { projection: { _id: 1 } })
-      .sort({ trend: -1 })
-      .limit(TAGS_READ)
-      .map(({ _id }) => _id)
-      .toArray()
-      .then((read) => usedOf(db, read));
+    const read = async (query: Filter<TagRecord>, by: "trend" | "recipes") => {
+      const found = await tagsIn(db)
+        .find({ isOpen: true, ...query }, { projection: { _id: 1 } })
+        .sort({ [by]: -1 })
+        .limit(TAGS_READ)
+        .toArray();
+      return usedOf(
+        db,
+        found.map(({ _id }) => _id),
+      );
+    };
+    const lately = {
+      trend: { $gte: trendAt(Date.now() - FAN_FOR_MS) },
+      [`fans.${FANS_TO_TREND - 1}`]: { $exists: true },
+    };
+    const tags = Promise.all([read(lately, "trend"), read({}, "recipes")]).then(
+      ([trending, all]) => ({
+        trending,
+        common: all
+          .filter((tag) => !trending.includes(tag))
+          .slice(0, TAGS_READ - trending.length),
+      }),
+    );
     tagsRead = { at: Date.now(), tags };
     tags.catch(() => (tagsRead = undefined));
   }
@@ -611,9 +631,11 @@ export const findTags = async (
     if (typed.trim()) {
       return [];
     }
-    return asked.search || asked.tags.length > 0
-      ? tagsWithin(db, asked)
-      : topTags(db);
+    if (asked.search || asked.tags.length > 0) {
+      return tagsWithin(db, asked);
+    }
+    const { trending, common } = await topTags(db);
+    return [...trending, ...common];
   }
   const start = name.slice(0, START_LENGTH).trim();
   const names = runsOf(name.split(" ").slice(0, MAX_SEARCHED_WORDS));
@@ -660,6 +682,7 @@ export const findTags = async (
 };
 
 const TRENDING_TAGS = 8;
+const COMMON_IN_TURN = 40;
 /** So that they are not all cuisines. */
 const TRENDING_PER_GROUP = 2;
 
@@ -734,7 +757,12 @@ export const readFrontPage = async (
   now = Date.now(),
 ) => {
   await shelveOlder(db);
-  const [visible, tags, followed, { likes, seen }] = await Promise.all([
+  const [
+    visible,
+    { trending: trendingTags, common },
+    followed,
+    { likes, seen },
+  ] = await Promise.all([
     visibleTo(db, viewer),
     topTags(db),
     followedBy(db, viewer),
@@ -743,6 +771,8 @@ export const readFrontPage = async (
   const luck = luckOf(viewer, now);
   const byLuck = (names: string[]): string[] =>
     names.toSorted((a, b) => luck(a) - luck(b));
+  // Others take turns where not enough are trending.
+  const tags = [...trendingTags, ...byLuck(common.slice(0, COMMON_IN_TURN))];
   const isNewTo = ({ _id, owner }: RecipeDocument): boolean =>
     owner !== viewer && !seen.has(_id.toString());
 
@@ -991,7 +1021,7 @@ export const addShared = async (
       ...(recipe.sourceUrl && { sourceUrl: recipe.sourceUrl }),
       copiedFrom: { id, ...(creatorName && { name: creatorName }) },
     });
-    await raiseTrend(db, recipe, WORTH.add, { adds: 1 });
+    await raiseTrend(db, recipe, owner, WORTH.add, { adds: 1 });
     return { recipeId: insertedId.toString(), tags };
   } catch (error) {
     // Two taps at once: the other one made it.

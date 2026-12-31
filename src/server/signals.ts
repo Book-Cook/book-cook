@@ -8,21 +8,38 @@ import {
   SHAREABLE,
   tagsIn,
 } from "./shelves";
-import { raisedTrend, WORTH } from "./trend";
+import { FAN_FOR_MS, FANS_TO_TREND, raisedTrend, WORTH } from "./trend";
 
 type By = { recipeId: ObjectId; userId: string };
 
 const viewsIn = (db: Db): Collection<By & { at: Date }> =>
   db.collection("recipe_views");
 
-/** Counts attention to a recipe, for it and for each of its tags. */
+/**
+ * Counts attention to a recipe, for it and for each of its tags. A tag needs
+ * a few people's: one person's would put a rare one above all the rest.
+ */
 export const raiseTrend = async (
   db: Db,
   { _id, shelf }: Pick<RecipeDocument, "_id" | "shelf">,
+  by: string,
   worth: number,
   counts: { adds?: number; views?: number } = {},
 ): Promise<void> => {
   const trend = raisedTrend(worth);
+  const at = new Date();
+  const fan = { by: { $literal: by }, at };
+  const otherFans = {
+    $filter: {
+      input: { $ifNull: ["$fans", []] },
+      cond: {
+        $and: [
+          { $ne: ["$$this.by", fan.by] },
+          { $gt: ["$$this.at", new Date(at.getTime() - FAN_FOR_MS)] },
+        ],
+      },
+    },
+  };
   await Promise.all([
     recipesIn(db).updateOne({ _id }, [
       {
@@ -39,7 +56,26 @@ export const raiseTrend = async (
     ]),
     tagsIn(db).updateMany(
       { _id: { $in: (shelf?.tags ?? []).filter((tag) => tag !== ANY) } },
-      [{ $set: { trend } }],
+      [
+        {
+          $set: {
+            fans: {
+              $slice: [{ $concatArrays: [[fan], otherFans] }, FANS_TO_TREND],
+            },
+          },
+        },
+        {
+          $set: {
+            trend: {
+              $cond: [
+                { $gte: [{ $size: "$fans" }, FANS_TO_TREND] },
+                trend,
+                "$trend",
+              ],
+            },
+          },
+        },
+      ],
     ),
   ]);
 };
@@ -67,7 +103,7 @@ export const viewShared = async (
     { upsert: true },
   );
   if (upsertedCount > 0) {
-    await raiseTrend(db, recipe, WORTH.view, { views: 1 });
+    await raiseTrend(db, recipe, userId, WORTH.view, { views: 1 });
   }
 };
 
@@ -146,7 +182,7 @@ export const rateShared = async (
     },
   ]);
   if (!before && stars >= LOVED) {
-    await raiseTrend(db, recipe, WORTH.loved);
+    await raiseTrend(db, recipe, userId, WORTH.loved);
   }
   return true;
 };
