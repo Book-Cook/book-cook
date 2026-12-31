@@ -20,6 +20,8 @@ export type Recipe = {
   sourceUrl?: string;
   /** The shared recipe this one was added from. */
   copiedFrom?: { id: string; name?: string };
+  /** Of a copy: it says something the original doesn't. */
+  isChanged?: boolean;
 };
 
 export type RecipeEditHandlers = {

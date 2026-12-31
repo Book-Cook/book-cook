@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
+import { isChangedCopy } from "src/server/forks";
 import { refreshPublicPage } from "src/server/publicPages";
 import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
@@ -118,7 +119,14 @@ export default async function handler(
       canEdit = Boolean(ownerUser);
     }
     if (canEdit) {
-      return { ...recipe, canEdit };
+      const { copiedFrom, data } = recipe;
+      return {
+        ...recipe,
+        canEdit,
+        ...(copiedFrom && {
+          isChanged: await isChangedCopy(db, { copiedFrom, data }),
+        }),
+      };
     }
 
     // Anyone else reads it in Community, and learns no more than that here.
@@ -149,7 +157,7 @@ export default async function handler(
         return;
       }
 
-      res.status(200).json(withDishEmoji(recipe) as unknown as Recipe);
+      res.status(200).json(withDishEmoji(recipe));
     } catch (error) {
       console.error("Failed to retrieve recipe:", error);
       res.status(500).json({ error: "Failed to load recipe" });
@@ -230,14 +238,27 @@ export default async function handler(
       // Nearly every save is the owner's: check and write in one trip.
       if (session?.user?.id) {
         const own = { owner: session.user.id, ...(isPublic && SHAREABLE) };
-        // Tags are the writer's: on a copy, or from anyone else, the rest is
-        // saved without them.
+        if (isPublic) {
+          const copy = await recipesCollection.findOne(
+            { _id: new ObjectId(id), ...own, copiedFrom: { $exists: true } },
+            { projection: { copiedFrom: 1, data: 1 } },
+          );
+          if (
+            copy &&
+            !(await isChangedCopy(db, {
+              copiedFrom: copy.copiedFrom,
+              data: data ?? copy.data,
+            }))
+          ) {
+            return res
+              .status(403)
+              .json({ message: "Change this recipe to share your version" });
+          }
+        }
+        // Tags are the owner's: from anyone else, the rest is saved without
+        // them.
         const isSaved =
-          tags !== undefined &&
-          (await save(
-            { ...own, copiedFrom: { $exists: false } },
-            { ...setFields, tags },
-          ));
+          tags !== undefined && (await save(own, { ...setFields, tags }));
         if (isSaved || (hasOther && (await save(own)))) {
           return res
             .status(200)
@@ -265,7 +286,7 @@ export default async function handler(
       if (!hasOther) {
         return res
           .status(403)
-          .json({ message: "Only its writer can change a recipe's tags" });
+          .json({ message: "Only its owner can change a recipe's tags" });
       }
 
       if (await save({})) {

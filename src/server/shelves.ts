@@ -17,7 +17,11 @@ export type RecipeDocument = {
   imageURL: string;
   sourceUrl?: string;
   publishedAt?: Date;
-  copiedFrom?: { id: string; name?: string };
+  /**
+   * The shared recipe this began as a copy of. `root`: what that one, or the
+   * one before it, began as. `wording`: see `wordingOf`.
+   */
+  copiedFrom?: { id: string; name?: string; root?: string; wording?: string };
   /** Reported by enough people that nobody else is shown it. */
   hidden?: boolean;
   /** How many cooks have added it. */
@@ -57,12 +61,11 @@ type StoredShelf = {
 const SHELVES_PER_REQUEST = 200;
 
 /**
- * Only a cook's own work can be shared: not another site's recipe, nor
- * someone else's from here.
+ * Another site's recipe can't be shared. Someone else's from here can, once
+ * it is changed: see `isChangedCopy`.
  */
 export const SHAREABLE = {
   sourceUrl: { $exists: false },
-  copiedFrom: { $exists: false },
   hidden: { $ne: true },
 };
 
@@ -102,7 +105,6 @@ export const tagsIn = (db: Db): Collection<TagRecord> =>
 
 const isListed = (recipe: RecipeDocument): boolean =>
   !recipe.sourceUrl &&
-  !recipe.copiedFrom &&
   !recipe.hidden &&
   !UNTITLED.includes((recipe.title ?? "").trim());
 

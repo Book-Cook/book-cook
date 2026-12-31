@@ -12,7 +12,7 @@ import { SAVING } from "src/utils/saving";
 import { toast } from "src/utils/toast";
 import { removeRecipeText, storeRecipeText } from "./recipeTexts";
 import { deleteRecipe } from "../delete/deleteRecipe";
-import type { Cook, Recipe } from "../types/recipes.types";
+import type { Cook, Credit, Recipe } from "../types/recipes.types";
 
 export type CommunityPage = {
   recipes: Recipe[];
@@ -55,7 +55,11 @@ export type SharedRecipe = Pick<
   | "creatorName"
   | "cook"
   | "stars"
+  | "isFork"
 > & {
+  basedOn?: Credit;
+  /** Where that one began, when it was a version too. */
+  original?: Credit;
   tags: string[];
   data: string;
   /** The viewer's own recipe, or the copy they added. */

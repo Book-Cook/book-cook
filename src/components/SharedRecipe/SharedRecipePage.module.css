@@ -153,6 +153,26 @@
   }
 }
 
+.credits {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+}
+
+.credits a {
+  color: var(--ui-TextPrimary);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .credits a:hover {
+    text-decoration: underline;
+  }
+}
+
 .actions {
   display: flex;
   gap: var(--space-2);

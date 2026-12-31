@@ -17,7 +17,8 @@ export const RecipeMeta = ({
   recipe: SharedRecipe;
   summary: RecipeSummary;
 }) => {
-  const { _id, title, imageURL, creatorName, createdAt, tags, stars } = recipe;
+  const { _id, title, imageURL, creatorName, createdAt, tags, stars, basedOn } =
+    recipe;
   const url = publicRecipeUrl(_id);
   const image = imageURL || `${SITE_URL}/api/og/${_id}`;
   const structured = {
@@ -30,6 +31,7 @@ export const RecipeMeta = ({
     datePublished: createdAt,
     keywords: tags.join(", ") || undefined,
     author: creatorName && { "@type": "Person", name: creatorName },
+    isBasedOn: basedOn?.id && publicRecipeUrl(basedOn.id),
     recipeIngredient: ingredients,
     recipeInstructions: steps.map((text) => ({ "@type": "HowToStep", text })),
     aggregateRating: stars && {

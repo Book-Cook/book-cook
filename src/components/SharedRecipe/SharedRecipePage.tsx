@@ -1,5 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
-import { CaretLeftIcon, DotsThreeIcon, StarIcon } from "@phosphor-icons/react";
+import {
+  CaretLeftIcon,
+  DotsThreeIcon,
+  GitForkIcon,
+  StarIcon,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Head from "next/head";
 import Image from "next/image";
@@ -16,11 +21,13 @@ import {
   sharedRecipeQueryOptions,
   useAddShared,
 } from "src/clientToServer/fetch/community";
+import type { Credit } from "src/clientToServer/types/recipes.types";
 import { collectionTitle } from "src/utils/collections";
 import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 import { isOwnImage } from "src/utils/isOwnImage";
+import { publicRecipePath } from "src/utils/publicSite";
 import { toast } from "src/utils/toast";
 import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
@@ -43,6 +50,50 @@ import { goBack } from "../../utils/appHistory";
 
 const loadMenu = () =>
   import("./SharedRecipeMenu").then((m) => m.SharedRecipeMenu);
+
+const CreditName = ({
+  credit: { id, name },
+  isSignedIn,
+}: {
+  credit: Credit;
+  isSignedIn: boolean;
+}) =>
+  id ? (
+    <Link href={isSignedIn ? `/community/${id}` : publicRecipePath(id)}>
+      {name}
+    </Link>
+  ) : (
+    <span>{name}</span>
+  );
+
+/** Whose recipe this is a version of. */
+const Credits = ({
+  recipe: { basedOn, original },
+  isLoading,
+  isSignedIn,
+}: {
+  recipe: SharedRecipe;
+  isLoading: boolean;
+  isSignedIn: boolean;
+}) => (
+  <p className={styles.credits}>
+    <GitForkIcon size={14} aria-hidden="true" />
+    <span>
+      Adapted from{" "}
+      {basedOn ? (
+        <CreditName credit={basedOn} isSignedIn={isSignedIn} />
+      ) : (
+        !isLoading && "another recipe"
+      )}
+      {original && (
+        <>
+          {" · Original by "}
+          <CreditName credit={original} isSignedIn={isSignedIn} />
+        </>
+      )}
+    </span>
+  </p>
+);
 
 const MoreMenu = (actions: SharedRecipeActions) => {
   const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
@@ -286,6 +337,13 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
                   />
                 )}
               </div>
+            )}
+            {recipe.isFork && (
+              <Credits
+                recipe={recipe}
+                isLoading={isPlaceholderData}
+                isSignedIn={isSignedIn}
+              />
             )}
             <Actions recipe={recipe} />
             <div className={styles.text}>
