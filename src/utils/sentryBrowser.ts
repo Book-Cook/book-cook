@@ -24,6 +24,8 @@ export const startSentry = (): ((error: unknown) => void) => {
     ],
     ignoreErrors: [
       "ResizeObserver loop",
+      // The offline library, in a browser that blocks service workers.
+      /undefined.*\bwaiting\b/,
       // Being offline is normal in a kitchen, and the app copes with it.
       /^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/,
     ],

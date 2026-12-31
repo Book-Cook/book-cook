@@ -10,7 +10,8 @@ let send: ((error: unknown) => void) | null = null;
 
 /** Reports a caught error. Held until the reporter has loaded. */
 export const reportError = (error: unknown): void => {
-  if (!enabled) {
+  // Harmless browser notices, such as ResizeObserver's, carry no error.
+  if (!enabled || !error) {
     return;
   }
   if (send) {
