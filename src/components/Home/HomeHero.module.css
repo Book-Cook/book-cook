@@ -1,0 +1,145 @@
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 440px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--ui-Surface);
+  isolation: isolate;
+}
+
+.image {
+  z-index: -2;
+  object-fit: cover;
+}
+
+/* Keeps the words readable on any photo. */
+.hero:not([data-plain])::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 78%) 0%,
+    rgb(0 0 0 / 48%) 32%,
+    rgb(0 0 0 / 0%) 68%
+  );
+  content: "";
+}
+
+.emoji {
+  position: absolute;
+  z-index: -1;
+  top: 27%;
+  left: 50%;
+  font-size: 112px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-8);
+  color: #fff;
+}
+
+.hero[data-plain] .about {
+  color: var(--ui-TextPrimary);
+}
+
+.label {
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  opacity: 0.85;
+}
+
+.title {
+  display: -webkit-box;
+  max-width: 20ch;
+  margin: 0;
+  overflow: hidden;
+  font-size: 2.5rem;
+  font-weight: var(--type-weight-bold);
+  letter-spacing: var(--type-tracking-display);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* The whole photo opens the recipe; the buttons sit above that. */
+.link {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  content: "";
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  box-shadow: inset 0 0 0 3px var(--focus-Ring);
+}
+
+.actions {
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.hero:not([data-plain]) .quiet.quiet {
+  border-color: transparent;
+  background: rgb(255 255 255 / 20%);
+  box-shadow: none;
+  color: #fff;
+  backdrop-filter: blur(16px);
+}
+
+@media (hover: hover) {
+  .hero:not([data-plain]) .quiet.quiet:hover {
+    background: rgb(255 255 255 / 30%);
+  }
+}
+
+.another.another {
+  width: 44px;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    height: min(118vw, 56vh);
+    min-height: 340px;
+  }
+
+  .about {
+    padding: var(--space-5);
+  }
+
+  .title {
+    font-size: var(--type-size-3xl);
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .main {
+    flex: 1;
+  }
+}

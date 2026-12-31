@@ -1,20 +1,24 @@
 import { useState } from "react";
+import { ShuffleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
+import { communityFrontQueryOptions } from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
-import { dayName } from "./dayName";
 import styles from "./Home.module.css";
-import { type Meal, MealCard } from "./MealCard";
+import { HomeHero } from "./HomeHero";
+import hero from "./HomeHero.module.css";
+import { ideasFor } from "./ideas";
+import { WeekStrip } from "./WeekStrip";
 import { Button } from "../Button";
 import { ShelfSkeleton } from "../Community/RecipeShelf";
 import { cooksUnderway } from "../CookMode/useCookSession";
-import { isRecipeItem } from "../Plan/planApi";
+import { isRecipeItem, newItemId, type PlannedRecipe } from "../Plan/planApi";
 import { addDays, formatDay } from "../Plan/planDates";
 import { PlanThumb } from "../Plan/PlanThumb";
-import { usePlanRange } from "../Plan/usePlan";
+import { usePlanChange, usePlanRange } from "../Plan/usePlan";
 import { useToday } from "../Plan/useToday";
 import { PageTitle } from "../Typography";
 
@@ -24,22 +28,38 @@ import { useIdleImport } from "../../hooks/useIdleImport";
 const loadKitchen = () =>
   import("./HomeKitchen").then((module) => module.HomeKitchen);
 
-const MAX_NEXT = 4;
+type Meal = {
+  key: string;
+  recipeId: string;
+  recipe: PlannedRecipe;
+  scale: number;
+  /** Left part-way through. */
+  isUnderway: boolean;
+};
 
-/** What to cook today, what comes next, and what is waiting to be used. */
+const greeting = (): string => {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour < 12) {
+    return "Good morning";
+  }
+  return hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
+};
+
+/** What to cook today, the week ahead, and more to cook after that. */
 export const Home = () => {
   const router = useRouter();
   const hydrated = useHydrated();
-  const signedIn = useSession().status === "authenticated";
+  const session = useSession();
+  const signedIn = session.status === "authenticated";
+  const firstName = session.data?.user?.name?.split(" ")[0];
   const now = useToday();
   const plan = usePlanRange(now, addDays(now, 6), signedIn);
+  const changePlan = usePlanChange();
   const recipes = useQuery({ ...recipeTextsQueryOptions, enabled: signedIn });
   const [Kitchen] = useIdleImport(loadKitchen);
   const [underway] = useState(cooksUnderway);
+  const [skipped, setSkipped] = useState(0);
 
-  const isLoading =
-    !hydrated ||
-    (plan.isPending && !plan.isError && plan.fetchStatus !== "paused");
   const days = plan.data ?? [];
   const today = days.find(({ date }) => date === now)?.items ?? [];
   const planned = today.filter(isRecipeItem).flatMap<Meal>((item) =>
@@ -61,105 +81,201 @@ export const Home = () => {
       ? [{ key: id, recipeId: id, recipe, scale, isUnderway: true }]
       : [];
   });
-  const meals = [...unplanned, ...planned].sort(
+  const [meal, ...others] = [...unplanned, ...planned].sort(
     (a, b) => Number(b.isUnderway) - Number(a.isUnderway),
   );
   const notes = today.flatMap((item) => (isRecipeItem(item) ? [] : [item]));
-  const next = days
-    .filter(({ date }) => date > now)
-    .flatMap(({ date, items }) =>
-      items.flatMap((item) =>
-        isRecipeItem(item) && item.recipe
-          ? [{ ...item, recipe: item.recipe, date }]
-          : [],
+
+  const ideas = ideasFor(
+    recipes.data ?? [],
+    now,
+    new Set(
+      days.flatMap(({ items }) =>
+        items.filter(isRecipeItem).map(({ recipeId }) => recipeId),
       ),
-    )
-    .slice(0, MAX_NEXT);
+    ),
+  );
+  const idea = ideas.at(skipped % Math.max(ideas.length, 1));
+  // With none of their own to show yet, one from Community.
+  const needsCommunity =
+    signedIn && !recipes.isPending && !meal && ideas.length === 0;
+  const front = useQuery({
+    ...communityFrontQueryOptions,
+    enabled: needsCommunity,
+  });
+  const shared = front.data?.hero;
+
+  const isWaiting =
+    !hydrated ||
+    (plan.isPending && !plan.isError && plan.fetchStatus !== "paused") ||
+    (!meal &&
+      ((recipes.isPending && recipes.fetchStatus !== "paused") ||
+        (needsCommunity && front.isLoading)));
+
+  const cook = (id: string, scale = 1) =>
+    void router.push(`/recipes/${id}?cook=${scale}`);
+
+  const lead = (): React.ReactNode => {
+    if (isWaiting) {
+      return (
+        <div className={hero.hero} aria-busy="true" aria-label="Loading" />
+      );
+    }
+    if (meal) {
+      const { recipeId, recipe, scale, isUnderway } = meal;
+      return (
+        <HomeHero
+          recipe={recipe}
+          label={isUnderway ? "Still cooking" : "On the menu today"}
+          href={`/recipes/${recipeId}`}
+        >
+          <Button
+            variant="primary"
+            size="lg"
+            className={hero.main}
+            onClick={() => cook(recipeId, scale)}
+          >
+            {isUnderway ? "Continue cooking" : "Start cooking"}
+          </Button>
+        </HomeHero>
+      );
+    }
+    if (idea) {
+      return (
+        <HomeHero
+          recipe={idea}
+          label="An idea for today"
+          href={`/recipes/${idea._id}`}
+        >
+          <Button
+            variant="primary"
+            size="lg"
+            className={hero.main}
+            onClick={() => cook(idea._id)}
+          >
+            Start cooking
+          </Button>
+          {plan.data && (
+            <Button
+              variant="secondary"
+              size="lg"
+              className={hero.quiet}
+              onClick={() => {
+                const { _id: recipeId, title, emoji, imageURL } = idea;
+                changePlan({
+                  type: "add",
+                  date: now,
+                  item: {
+                    id: newItemId(),
+                    recipeId,
+                    scale: 1,
+                    recipe: { title, emoji, imageURL },
+                  },
+                });
+              }}
+            >
+              Add to today
+            </Button>
+          )}
+          {ideas.length > 1 && (
+            <Button
+              variant="secondary"
+              size="lg"
+              className={`${hero.quiet} ${hero.another}`}
+              aria-label="Another idea"
+              onClick={() => setSkipped(skipped + 1)}
+            >
+              <ShuffleIcon size={18} />
+            </Button>
+          )}
+        </HomeHero>
+      );
+    }
+    return shared ? (
+      <HomeHero
+        recipe={shared}
+        label="From Community"
+        href={`/community/${shared._id}`}
+      >
+        <Button
+          variant="primary"
+          size="lg"
+          className={hero.main}
+          onClick={() => void router.push(`/community/${shared._id}`)}
+        >
+          See recipe
+        </Button>
+      </HomeHero>
+    ) : null;
+  };
 
   return (
     <div className={styles.page}>
       <header>
-        <PageTitle className={styles.title}>Today</PageTitle>
         <p className={styles.date}>
           {hydrated &&
             formatDay(now, { weekday: "long", month: "long", day: "numeric" })}
         </p>
+        <PageTitle className={styles.title}>
+          {hydrated
+            ? `${greeting()}${firstName ? `, ${firstName}` : ""}`
+            : "\u00a0"}
+        </PageTitle>
       </header>
 
-      {isLoading && (
-        <div className={styles.loading} aria-busy="true" aria-label="Loading" />
-      )}
-      {!isLoading && !plan.data && (
-        <div className={styles.empty} role="status">
-          <span>Couldn&apos;t load your plan.</span>
-          <Button variant="secondary" onClick={() => void plan.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )}
-      {meals.length > 0 && !isLoading && (
-        <div className={styles.meals}>
-          {meals.map((meal) => (
-            <MealCard key={meal.key} meal={meal} />
-          ))}
-        </div>
-      )}
-      {notes.length > 0 && (
-        <ul className={styles.notes}>
-          {notes.map(({ id, note }) => (
-            <li key={id}>{note}</li>
-          ))}
-        </ul>
-      )}
-      {plan.data && !isLoading && meals.length === 0 && notes.length === 0 && (
-        <div className={styles.empty}>
-          <span>Nothing planned for today.</span>
-          <Button onClick={() => void router.push("/plan")}>Plan a meal</Button>
-        </div>
-      )}
+      {lead()}
 
-      {!isLoading && next.length > 0 && (
+      {(others.length > 0 || notes.length > 0) && (
         <section>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Coming up</h2>
-            <Link href="/plan" className={styles.more}>
-              Plan
-            </Link>
+            <h2 className={styles.sectionTitle}>Also today</h2>
           </div>
-          <ul className={styles.next}>
-            {next.map(({ id, recipeId, recipe, date }) => (
-              <li key={id}>
-                <Link href={`/recipes/${recipeId}`} className={styles.nextMeal}>
+          <ul className={styles.also}>
+            {others.map(({ key, recipeId, recipe }) => (
+              <li key={key}>
+                <Link href={`/recipes/${recipeId}`} className={styles.alsoItem}>
                   <PlanThumb recipe={recipe} />
-                  <span className={styles.nextText}>
-                    <span className={styles.nextTitle}>
-                      {recipe.title || "Untitled Recipe"}
-                    </span>
-                    <span className={styles.when}>{dayName(date, now)}</span>
+                  <span className={styles.alsoTitle}>
+                    {recipe.title || "Untitled Recipe"}
                   </span>
                 </Link>
+              </li>
+            ))}
+            {notes.map(({ id, note }) => (
+              <li key={id} className={styles.alsoItem}>
+                <PlanThumb note />
+                <span className={styles.alsoTitle}>{note}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      {Kitchen && recipes.data ? (
-        <Kitchen />
-      ) : (
-        !recipes.isError && <ShelfSkeleton />
-      )}
-      {recipes.data?.length === 0 && (
-        <div className={styles.empty}>
-          <span>You have no recipes yet.</span>
-          <Button
-            variant="secondary"
-            onClick={() => void router.push("/community")}
-          >
-            Browse Community
-          </Button>
+      <section>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>This week</h2>
+          {plan.isError && !plan.data ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void plan.refetch()}
+            >
+              Couldn&apos;t load. Retry
+            </Button>
+          ) : (
+            <Link href="/plan" className={styles.more}>
+              Plan
+            </Link>
+          )}
         </div>
-      )}
+        {hydrated ? (
+          <WeekStrip now={now} days={plan.data} />
+        ) : (
+          <div className={styles.weekSpace} />
+        )}
+      </section>
+
+      {Kitchen && !recipes.isPending ? <Kitchen /> : <ShelfSkeleton />}
     </div>
   );
 };
