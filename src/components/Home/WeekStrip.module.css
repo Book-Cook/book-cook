@@ -1,0 +1,121 @@
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  min-width: 0;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: 14px;
+  color: var(--ui-TextPrimary);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 2px;
+}
+
+.date {
+  display: flex;
+  gap: 0.35em;
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+}
+
+.date[data-today] {
+  color: var(--brand-Text);
+  font-weight: var(--type-weight-semibold);
+}
+
+.photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ui-Surface);
+  font-size: 32px;
+}
+
+.photo[data-empty] {
+  color: var(--ui-TextCaption);
+}
+
+.image {
+  object-fit: cover;
+}
+
+.count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font-size: var(--type-size-xs);
+  font-weight: var(--type-weight-medium);
+  line-height: 18px;
+}
+
+.name {
+  min-height: 1.4em;
+  overflow: hidden;
+  font-size: var(--type-size-sm);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .link:hover .photo[data-empty] {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
+}
+
+@media (max-width: 640px) {
+  .week {
+    gap: 6px;
+  }
+
+  .date {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    font-size: var(--type-size-xs);
+  }
+
+  .number {
+    color: var(--ui-TextPrimary);
+    font-size: var(--type-size-md);
+    font-weight: var(--type-weight-semibold);
+  }
+
+  .date[data-today] .number {
+    color: inherit;
+  }
+
+  .photo {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    font-size: 22px;
+  }
+
+  .name {
+    display: none;
+  }
+}

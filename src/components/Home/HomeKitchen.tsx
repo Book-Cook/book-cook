@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import {
+  communityFrontQueryOptions,
+  useAddShared,
+} from "src/clientToServer/fetch/community";
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import type { Recipe } from "src/clientToServer/types";
 import { dayName } from "./dayName";
@@ -15,7 +19,7 @@ const MAX_SOON = 4;
 
 const NONE: Recipe[] = [];
 
-/** What to use up, and recipes for it; else the newest recipes. */
+/** What to use up and recipes for it, else the newest; then others' recipes. */
 export const HomeKitchen = () => {
   const now = useToday();
   const soon = useDueSoon(true);
@@ -23,6 +27,11 @@ export const HomeKitchen = () => {
     ...recipeTextsQueryOptions,
     enabled: false,
   });
+  const { data: front, isLoading } = useQuery(communityFrontQueryOptions);
+  const add = useAddShared();
+  const popular =
+    front?.shelves.find(({ name }) => name === "trending") ??
+    front?.shelves.at(0);
   const using = useRecipesUsing(
     recipes,
     soon.map(({ item }) => item.food),
@@ -68,6 +77,15 @@ export const HomeKitchen = () => {
           name="Recently added"
           recipes={newest}
           moreHref="/recipes"
+        />
+      )}
+      {isLoading && <ShelfSkeleton />}
+      {popular && (
+        <RecipeShelf
+          name="Popular in Community"
+          recipes={popular.recipes.slice(0, SHELF_SIZE)}
+          moreHref="/community"
+          onAdd={({ _id }) => void add(_id)}
         />
       )}
     </>
