@@ -332,6 +332,8 @@ export default withSentryConfig(withBundleAnalyzer(withPWA(nextConfig)), {
   // token uploads them, and none are published with the site.
   authToken: process.env.SENTRY_AUTH_TOKEN,
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  // Includes code shared between pages, like cook mode; the default skips it.
+  widenClientFileUpload: true,
   bundleSizeOptimizations: { excludeDebugStatements: true },
   // Wraps API routes so a report is sent before the server sleeps. Pages and
   // libraries stay as built, which the module handling above depends on.
