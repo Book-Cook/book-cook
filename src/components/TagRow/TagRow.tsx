@@ -3,7 +3,7 @@ import { SlidersHorizontalIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
-import type { TagGroup } from "./AllTagsSheet";
+import type { FindTags, TagGroup } from "./AllTagsSheet";
 import styles from "./TagRow.module.css";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
@@ -29,7 +29,7 @@ const TagLink = ({
     className={styles.tag}
     aria-current={isChosen || undefined}
   >
-    {collectionTitle(tag)}
+    <span className={styles.tagName}>{collectionTitle(tag)}</span>
     {isChosen && <XIcon size={12} weight="bold" aria-hidden />}
   </Link>
 );
@@ -43,14 +43,17 @@ export const TagRow = ({
   suggested,
   isNarrowing = chosen.length > 0,
   groups,
+  find,
   hrefOf,
 }: {
   chosen: string[];
   suggested: string[];
   /** Whether the suggested ones cut a list down, rather than open one. */
   isNarrowing?: boolean;
-  /** Every tag there is, for a list of them all; absent until known. */
+  /** Every tag there is; absent until known. */
   groups?: TagGroup[];
+  /** Finds them instead, where there are too many to list. */
+  find?: FindTags;
   /** Where these being chosen leads. */
   hrefOf: (chosen: string[]) => string;
 }) => {
@@ -74,7 +77,7 @@ export const TagRow = ({
 
   return (
     <nav className={styles.row} aria-label="Tags">
-      {groups && (
+      {(groups ?? find) && (
         <button
           type="button"
           className={styles.tag}
@@ -85,7 +88,7 @@ export const TagRow = ({
           }}
         >
           <SlidersHorizontalIcon size={14} aria-hidden />
-          All tags
+          {find ? "More tags" : "All tags"}
         </button>
       )}
       {chosen.map(link)}
@@ -93,9 +96,10 @@ export const TagRow = ({
         <span className={styles.label}>Narrow by</span>
       )}
       {others.map(link)}
-      {isOpen && Sheet && groups && (
+      {isOpen && Sheet && (
         <Sheet
           groups={groups}
+          find={find}
           chosen={chosen}
           hrefOf={(tag) => hrefOf(toggled(tag))}
           onClose={() => setIsOpen(false)}

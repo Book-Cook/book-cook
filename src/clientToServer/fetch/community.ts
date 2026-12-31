@@ -16,6 +16,8 @@ import type { Cook, Recipe } from "../types/recipes.types";
 
 export type CommunityPage = {
   recipes: Recipe[];
+  /** What was searched for is this tag, so the list is of that. */
+  tag?: string;
   /** Where the next page starts; absent on the last. */
   next?: string;
 };
@@ -99,12 +101,20 @@ export const communityFrontQueryOptions = queryOptions({
 });
 
 /** Tags for what is being typed; the liveliest, given nothing. */
-export const communityTagsQueryOptions = (search: string) =>
+export const communityTagsQueryOptions = (
+  typed: string,
+  /** Only tags that leave some of this list. */
+  { search = "", tags = [] }: { search?: string; tags?: string[] } = {},
+) =>
   queryOptions({
-    queryKey: [COMMUNITY_KEY, "tags", search],
+    queryKey: [COMMUNITY_KEY, "tags", typed, search, ...tags],
     queryFn: () =>
       fetchJson<string[]>(
-        `/api/community/tags?${new URLSearchParams({ search })}`,
+        `/api/community/tags?${new URLSearchParams({
+          search: typed,
+          ...(search && { within: search }),
+          ...(tags.length > 0 && { tags: tags.join(",") }),
+        })}`,
       ),
     staleTime: 5 * 60 * 1000,
   });

@@ -2,10 +2,11 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 
 import { findTags } from "src/server/community";
+import { isTagName } from "src/utils/communityTags";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
-/** Tags for what is being typed in Community's search. */
+/** Tags for what is being typed, to open or to narrow a list by. */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
@@ -19,9 +20,16 @@ export default async function handler(
     return res.status(401).json({ message: "Unauthorized" });
   }
   try {
-    const { search } = req.query;
-    const typed = typeof search === "string" ? search.slice(0, 40) : "";
-    return res.status(200).json(await findTags(await getDb(), typed));
+    const read = (name: string, length: number): string => {
+      const value = req.query[name];
+      return typeof value === "string" ? value.slice(0, length) : "";
+    };
+    return res.status(200).json(
+      await findTags(await getDb(), read("search", 40), {
+        search: read("within", 100),
+        tags: read("tags", 450).split(",").filter(isTagName).slice(0, 10),
+      }),
+    );
   } catch (error) {
     console.error("Failed to find tags:", error);
     return res.status(500).json({ message: "Internal Server Error" });

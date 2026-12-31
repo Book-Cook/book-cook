@@ -15,10 +15,6 @@ it("narrows only by what was not already asked for", () => {
     { tags: ["beef", "stew", "quick"] },
     { tags: ["beef"] },
   ];
-  expect(narrowingTags(recipes, { tags: ["beef"] })).toEqual(["stew", "quick"]);
-  expect(narrowingTags(recipes, { search: "Corned beef" })).toEqual([
-    "stew",
-    "pork",
-    "quick",
-  ]);
+  expect(narrowingTags(recipes, { tags: ["beef"] })).toEqual(["stew"]);
+  expect(narrowingTags(recipes, { search: "Quick" })).toEqual(["stew"]);
 });

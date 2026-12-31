@@ -6,7 +6,7 @@ import { readRecipeText } from "./readRecipeText";
 import { searchWords } from "./searchWords";
 
 /** Raise it when the rules change, so stored answers are worked out again. */
-export const SHELF_VERSION = 5;
+export const SHELF_VERSION = 6;
 
 export type Shelf = {
   v: number;

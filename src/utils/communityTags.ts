@@ -100,7 +100,10 @@ export const groupOf = (tag: string): string =>
   TAG_GROUPS.find(({ tags }) => (tags as readonly string[]).includes(tag))
     ?.name ?? "Dishes";
 
-/** The tag that is meant by typing its name, or one or many of it: "Noodle". */
+/**
+ * The well-known tag that is meant by typing its name, or one or many of it:
+ * "Noodle". The server knows the rest.
+ */
 export const tagCalled = (text: string): string | undefined => {
   const name = text.trim().toLowerCase().replace(/\s+/g, " ");
   return COMMUNITY_TAGS.find((tag) =>
@@ -111,8 +114,9 @@ export const tagCalled = (text: string): string | undefined => {
 /** Kinds of which a dish is mostly one. */
 const ONE_OF = ["Meals", "Cuisines", "Ingredients"];
 
-/** Has to be on this share of a list to be worth narrowing it to. */
+/** Has to be on this much of a list to be worth narrowing it to. */
 const LEAST_SHARE = 0.05;
+const LEAST_COUNT = 2;
 
 /**
  * Tags that narrow a list, the most common first. Leaves out any that say what
@@ -132,7 +136,7 @@ export const narrowingTags = (
     .filter(
       ([tag, count]) =>
         count < recipes.length &&
-        count >= recipes.length * LEAST_SHARE &&
+        count >= Math.max(LEAST_COUNT, recipes.length * LEAST_SHARE) &&
         !kinds.includes(groupOf(tag)) &&
         !tag.split(" ").some((word) => asked.includes(word)),
     )
@@ -140,11 +144,17 @@ export const narrowingTags = (
     .map(([tag]) => tag);
 };
 
-/** By kind, in a fixed order, so that one is where it was last time. */
+/** Few enough of a kind to take in at a glance; the rest are searched for. */
+const SHOWN_PER_GROUP = 10;
+
+/** The first of each kind, in a fixed order, so each is where it was last time. */
 export const groupTags = (tags: string[]): { name: string; tags: string[] }[] =>
   TAG_GROUPS.map(({ name }) => ({
     name,
-    tags: tags.filter((tag) => groupOf(tag) === name).sort(),
+    tags: tags
+      .filter((tag) => groupOf(tag) === name)
+      .slice(0, SHOWN_PER_GROUP)
+      .sort(),
   })).filter((group) => group.tags.length > 0);
 
 /** The first of each kind: enough to find a recipe by, without a wall of tags. */

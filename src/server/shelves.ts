@@ -1,6 +1,7 @@
 import type { Collection, Db, ObjectId } from "mongodb";
 import { MongoServerError } from "mongodb";
 
+import { startsOf } from "./tagStarts";
 import { trendAt, WORTH } from "./trend";
 import { type DishName, SHELF_VERSION, shelfFor } from "../recipeReader";
 
@@ -85,6 +86,8 @@ export type TagRecord = {
   trend: number;
   /** Shown to everyone: well known, or used by enough cooks. */
   isOpen?: boolean;
+  /** See `startsOf`. */
+  starts?: string[];
   /** Of a dish name, whichever way it is written. */
   key?: string;
   /** Until it is open: who used it, and what they put before it. */
@@ -236,7 +239,10 @@ export const shelve = async (db: Db, _id: ObjectId): Promise<void> => {
             update: {
               $inc: { recipes: isNew(before.shelf?.tags, tag) ? 1 : 0 },
               $max: { trend },
-              ...(index < known.length && { $set: { isOpen: true } }),
+              $set: {
+                starts: startsOf(tag),
+                ...(index < known.length && { isOpen: true }),
+              },
             },
             upsert: true,
           },
