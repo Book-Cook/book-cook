@@ -1,0 +1,72 @@
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: var(--space-12);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-md);
+  line-height: var(--type-leading-relaxed);
+  color: var(--ui-TextPrimary);
+}
+
+.home {
+  display: flex;
+  align-items: center;
+  max-width: 640px;
+  min-height: 44px;
+  margin: 0 auto;
+  padding: var(--space-4) 0 var(--space-2);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  color: var(--ui-TextLabel);
+  text-decoration: none;
+}
+
+.page h1 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-size-4xl);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
+  letter-spacing: var(--type-tracking-display);
+}
+
+.page h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: var(--type-size-lg);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-snug);
+}
+
+.page p {
+  margin: 0 0 var(--space-3);
+}
+
+.page ul {
+  margin: 0 0 var(--space-3);
+  padding-left: 20px;
+}
+
+.page li + li {
+  margin-top: var(--space-2);
+}
+
+.page p a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.page .lead,
+.page .updated {
+  color: var(--ui-TextLabel);
+}
+
+.page .updated {
+  margin-top: var(--space-8);
+  font-size: var(--type-size-sm);
+}
+
+/* Signed out, there is no app around the page to pad it. */
+.signedOut {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 20px env(safe-area-inset-bottom, 0px);
+  background: var(--ui-PageBackground);
+}
