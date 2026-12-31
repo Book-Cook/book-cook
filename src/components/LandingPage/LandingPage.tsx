@@ -7,6 +7,16 @@ import styles from "./LandingPage.module.css";
 import { GoogleSignInButton } from "../Auth/GoogleSignInButton";
 import { BookCookMark } from "../BookCookMark";
 
+import { SITE_URL } from "../../utils/publicSite";
+
+/** The name Google shows for the site. */
+const SITE = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Book Cook",
+  url: SITE_URL,
+});
+
 const LandingPage = () => {
   const handleGoogle = () => {
     void signIn("google", { callbackUrl: "/home" });
@@ -17,6 +27,19 @@ const LandingPage = () => {
   return (
     <div className={styles.page} data-theme="light">
       <Head>
+        <title>Book Cook: save recipes, plan meals, cook step by step</title>
+        <meta
+          key="description"
+          name="description"
+          content="Keep every recipe in one place, plan the week, get a grocery list made for you, and cook step by step with timers. Save and share recipes with other cooks."
+        />
+        <link key="canonical" rel="canonical" href={SITE_URL} />
+        <script
+          key="site"
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: SITE }}
+        />
         <link rel="preconnect" href="https://accounts.google.com" />
       </Head>
       <div className={styles.card}>

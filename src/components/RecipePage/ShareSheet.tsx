@@ -141,7 +141,7 @@ export const ShareSheet = ({
       </p>
       {isShared ? (
         <>
-          <LinkButton url={publicRecipeUrl(_id)} title={title} />
+          <LinkButton url={publicRecipeUrl(_id, title)} title={title} />
           <Button
             size="lg"
             variant="ghost"

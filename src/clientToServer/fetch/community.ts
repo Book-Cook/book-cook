@@ -62,6 +62,7 @@ export type SharedRecipe = Pick<
   original?: Credit;
   tags: string[];
   data: string;
+  editedAt?: string;
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
   isOwn: boolean;

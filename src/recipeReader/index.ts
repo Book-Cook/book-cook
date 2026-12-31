@@ -12,6 +12,8 @@ export { purchasesIn, purchaseTyped, totalToBuy } from "./purchases";
 export type { Purchase } from "./purchases";
 export { ingredientAt } from "./quantity";
 export { partAt, readRecipeText } from "./readRecipeText";
+export { recipeFacts } from "./recipeFacts";
+export type { RecipeFacts } from "./recipeFacts";
 export { searchedWords } from "./searchWords";
 export { daysKept } from "./shelfLife";
 export { isHousehold, placeFor, PLACES } from "./storage";

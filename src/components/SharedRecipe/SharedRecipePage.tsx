@@ -51,6 +51,10 @@ import { goBack } from "../../utils/appHistory";
 const loadMenu = () =>
   import("./SharedRecipeMenu").then((m) => m.SharedRecipeMenu);
 
+/** As people search for it: "Garden-Bean Chili Recipe". */
+const recipeTitle = (title: string): string =>
+  /\brecipe\b/i.test(title) ? title : `${title} Recipe`;
+
 const CreditName = ({
   credit: { id, name },
   isSignedIn,
@@ -295,14 +299,14 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
     return (
       <article className={styles.page}>
         <Head>
-          <title>{`${recipe.title} · Book Cook`}</title>
+          <title>{`${recipeTitle(recipe.title)} · Book Cook`}</title>
         </Head>
         <div className={styles.columns}>
           <div className={styles.photo}>
             {imageURL && imageURL !== brokenImage ? (
               <Image
                 src={imageURL}
-                alt=""
+                alt={recipe.title}
                 fill
                 priority
                 sizes="(max-width: 860px) 100vw, 520px"

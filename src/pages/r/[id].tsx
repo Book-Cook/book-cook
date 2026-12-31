@@ -1,7 +1,7 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
 
 import type { SharedRecipe } from "src/clientToServer/fetch/community";
-import { readRecipeText } from "src/recipeReader";
+import { readRecipeText, recipeFacts } from "src/recipeReader";
 import { readShared } from "src/server/community";
 import { countOf } from "src/utils/countOf";
 import { getDb } from "src/utils/db";
@@ -11,6 +11,14 @@ import {
   type RecipeSummary,
 } from "../../components/SharedRecipe/RecipeMeta";
 import { SharedRecipePage } from "../../components/SharedRecipe/SharedRecipePage";
+
+/** About as much as Google shows. */
+const MAX_DESCRIPTION = 155;
+
+const shorten = (text: string): string =>
+  text.length > MAX_DESCRIPTION
+    ? `${text.slice(0, MAX_DESCRIPTION).replace(/[\s,;:.]+\S*$/, "")}…`
+    : text;
 
 type Props = { recipe: SharedRecipe; summary: RecipeSummary };
 
@@ -42,7 +50,8 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     return { notFound: true, revalidate: 60 };
   }
   const { ingredients, steps } = readRecipeText(recipe.data);
-  const facts = [
+  const about = recipeFacts(recipe.data);
+  const counts = [
     ingredients.length > 0 && countOf(ingredients.length, "ingredient"),
     steps.length > 0 && countOf(steps.length, "step"),
   ].filter(Boolean);
@@ -51,14 +60,18 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     recipe: {
       ...recipe,
       createdAt: new Date(recipe.createdAt).toISOString(),
+      editedAt: recipe.editedAt && new Date(recipe.editedAt).toISOString(),
       canFeature: false,
     },
     summary: {
-      description: [`${recipe.title}${by}.`, facts.join(", ")]
-        .filter(Boolean)
-        .join(" "),
+      description: about.intro
+        ? shorten(about.intro)
+        : [`How to make ${recipe.title}${by}.`, counts.join(", ")]
+            .filter(Boolean)
+            .join(" "),
       ingredients: ingredients.map(({ text }) => text),
-      steps: steps.map(({ text }) => text),
+      steps: steps.map(({ title, text }) => ({ name: title, text })),
+      facts: about,
     },
   };
   return {

@@ -1,25 +1,39 @@
 import Head from "next/head";
 
 import type { SharedRecipe } from "src/clientToServer/fetch/community";
+import type { RecipeFacts } from "src/recipeReader";
 import { publicRecipeUrl, SITE_URL } from "src/utils/publicSite";
 
 export type RecipeSummary = {
   description: string;
   ingredients: string[];
-  steps: string[];
+  steps: { name?: string; text: string }[];
+  facts: RecipeFacts;
 };
+
+const isoTime = (seconds?: number): string | undefined =>
+  seconds ? `PT${Math.round(seconds / 60)}M` : undefined;
 
 /** What Google and link previews read about a shared recipe. */
 export const RecipeMeta = ({
   recipe,
-  summary: { description, ingredients, steps },
+  summary: { description, ingredients, steps, facts },
 }: {
   recipe: SharedRecipe;
   summary: RecipeSummary;
 }) => {
-  const { _id, title, imageURL, creatorName, createdAt, tags, stars, basedOn } =
-    recipe;
-  const url = publicRecipeUrl(_id);
+  const {
+    _id,
+    title,
+    imageURL,
+    creatorName,
+    createdAt,
+    editedAt,
+    tags,
+    stars,
+    basedOn,
+  } = recipe;
+  const url = publicRecipeUrl(_id, title);
   const image = imageURL || `${SITE_URL}/api/og/${_id}`;
   const structured = {
     "@context": "https://schema.org",
@@ -29,11 +43,19 @@ export const RecipeMeta = ({
     image: [image],
     url,
     datePublished: createdAt,
+    dateModified: editedAt,
+    recipeYield: facts.servings && `${facts.servings} servings`,
+    prepTime: isoTime(facts.prepSeconds),
+    cookTime: isoTime(facts.cookSeconds),
+    totalTime: isoTime(facts.totalSeconds),
     keywords: tags.join(", ") || undefined,
     author: creatorName && { "@type": "Person", name: creatorName },
     isBasedOn: basedOn?.id && publicRecipeUrl(basedOn.id),
     recipeIngredient: ingredients,
-    recipeInstructions: steps.map((text) => ({ "@type": "HowToStep", text })),
+    recipeInstructions: steps.map((step) => ({
+      "@type": "HowToStep",
+      ...step,
+    })),
     aggregateRating: stars && {
       "@type": "AggregateRating",
       ratingValue: Number(stars.average.toFixed(1)),

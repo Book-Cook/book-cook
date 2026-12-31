@@ -193,6 +193,10 @@ const nextConfig = {
     ],
   },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  // The name in a shared recipe's link is only for reading.
+  rewrites: async () => [
+    { source: "/r/:name([^/]+)-:id([a-f\\d]{24})", destination: "/r/:id" },
+  ],
   redirects: async () => [
     { source: "/meal-plan", destination: "/plan", permanent: true },
     { source: "/discover", destination: "/community", permanent: true },

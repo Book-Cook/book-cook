@@ -30,6 +30,7 @@ type UpdateFields = {
   emoji?: string;
   isPublic?: boolean;
   publishedAt?: Date;
+  editedAt?: Date;
 };
 
 type ResponseData =
@@ -186,6 +187,9 @@ export default async function handler(
       }
       if (emoji) {
         setFields.emoji = emoji;
+      }
+      if ((title ?? data ?? imageURL) !== undefined) {
+        setFields.editedAt = new Date();
       }
       if (isPublic !== undefined) {
         setFields.isPublic = isPublic;

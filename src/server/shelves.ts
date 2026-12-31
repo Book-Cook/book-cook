@@ -17,6 +17,8 @@ export type RecipeDocument = {
   imageURL: string;
   sourceUrl?: string;
   publishedAt?: Date;
+  /** When its name, text or photo last changed. */
+  editedAt?: Date;
   /**
    * The shared recipe this began as a copy of. `root`: what that one, or the
    * one before it, began as. `wording`: see `wordingOf`.
