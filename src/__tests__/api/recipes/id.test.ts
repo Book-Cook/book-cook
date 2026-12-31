@@ -53,6 +53,26 @@ const put = async (
   return { status: res._getStatusCode(), written };
 };
 
+it("lets only the owner delete it, not someone it is shared with", async () => {
+  (getServerSession as jest.Mock).mockResolvedValue({
+    user: { id: "someone-else", email: "cook@example.com" },
+  });
+  const deleteOne = jest.fn();
+  (getDb as jest.Mock).mockResolvedValue({
+    collection: () => ({
+      findOne: jest.fn().mockResolvedValue({ owner: OWNER }),
+      deleteOne,
+    }),
+  });
+  const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+    method: "DELETE",
+    query: { id: "6507a5a5a5a5a5a5a5a5a5a6" },
+  });
+  await handler(req, res);
+  expect(res._getStatusCode()).toBe(403);
+  expect(deleteOne).not.toHaveBeenCalled();
+});
+
 describe("PUT /api/recipes/[id]", () => {
   it("lets someone it is shared with edit it but not make it public", async () => {
     expect((await put("guest", { title: "Soup" })).status).toBe(200);

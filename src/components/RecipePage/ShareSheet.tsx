@@ -74,16 +74,18 @@ export const ShareSheet = ({
       );
     };
     setIsSaving(true);
-    show(next);
     try {
       await fetchJson(`/api/recipes/${_id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isPublic: next }),
       });
+      show(next);
       void queryClient.invalidateQueries({ queryKey: [COMMUNITY_KEY] });
+      for (const queryKey of [["recipes"], ["recipeTexts"]]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     } catch {
-      show(!next);
       toast.error("Couldn't change that. Try again.");
     }
     setIsSaving(false);
@@ -94,34 +96,54 @@ export const ShareSheet = ({
     : (sourceUrl ?? publicRecipeUrl(_id));
   const isTheirs = Boolean(copiedFrom ?? sourceUrl);
 
-  return (
-    <Sheet open onOpenChange={(open) => !open && onClose()} title="Share">
-      {isTheirs ? (
+  if (isTheirs) {
+    return (
+      <Sheet open onOpenChange={(open) => !open && onClose()} title="Share">
         <p className={styles.note}>
           {copiedFrom
             ? `This came from ${copiedFrom.name ?? "Community"}, so the link opens their recipe.`
             : `This came from ${new URL(url).hostname.replace(/^www\./, "")}, so the link opens it there.`}
         </p>
+        <LinkButton url={url} title={title} />
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={isShared ? "Shared" : "Only you can see this"}
+    >
+      <p className={styles.note} role="status">
+        {isShared
+          ? "It's in Community. Anyone can see it and save a copy."
+          : "Share it to get a link and add it to Community, where anyone can see it and save a copy."}
+        {name && ` ${isShared ? "Shown" : "It will show"} as ${name}.`}
+      </p>
+      {isShared ? (
+        <>
+          <LinkButton url={url} title={title} />
+          <Button
+            size="lg"
+            variant="ghost"
+            className={styles.link}
+            disabled={isSaving}
+            onClick={() => void share(false)}
+          >
+            Make private
+          </Button>
+        </>
       ) : (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isShared}
-          className={styles.row}
-          disabled={isSaving}
-          onClick={() => void share(!isShared)}
+        <Button
+          size="lg"
+          className={styles.link}
+          isLoading={isSaving}
+          onClick={() => void share(true)}
         >
-          <span>
-            <span className={styles.label}>Share in Community</span>
-            <span className={styles.note}>
-              Anyone can see it and add a copy.
-              {name && ` Shown as ${name}.`}
-            </span>
-          </span>
-          <span className={styles.switch} aria-hidden="true" />
-        </button>
+          Share recipe
+        </Button>
       )}
-      {(isTheirs || isShared) && <LinkButton url={url} title={title} />}
     </Sheet>
   );
 };

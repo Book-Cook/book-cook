@@ -65,7 +65,7 @@ export default async function handler(
     Boolean(owner) && owner === session?.user?.id;
 
   // Check if the user can update the recipe
-  // (only the owner or a user in the owner's sharedWith list can update or delete)
+  // (only the owner or a user in the owner's sharedWith list can update it, and only the owner delete it)
   const canUpdateOrDelete = async (id: string) => {
     const recipe = await recipesCollection.findOne({ _id: new ObjectId(id) });
 
@@ -283,6 +283,11 @@ export default async function handler(
       const recipe = await canUpdateOrDelete(id);
       if (recipe === undefined) {
         return;
+      }
+      if (!isOwnedByViewer(recipe.owner)) {
+        return res
+          .status(403)
+          .json({ message: "Only its owner can delete this recipe" });
       }
 
       const result = await recipesCollection.deleteOne({
