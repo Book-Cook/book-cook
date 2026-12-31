@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import type { Session } from "next-auth";
 
 import { r2, R2_BUCKET } from "src/lib/r2";
+import { refreshPublicPage } from "src/server/publicPages";
 import { tagsIn } from "src/server/shelves";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
@@ -58,11 +59,12 @@ export default async function handler(
 
     // Start a session for transaction
     const mongoSession = client.startSession();
+    let shared: string[] = [];
 
     try {
       await mongoSession.withTransaction(async () => {
         // Copies others made stay theirs, but no longer name this person.
-        const shared = await db
+        shared = await db
           .collection("recipes")
           .find(
             { owner: session.user.id, publishedAt: { $exists: true } },
@@ -132,6 +134,10 @@ export default async function handler(
       await deletePhotos(session.user.id).catch((error) =>
         console.error("Failed to delete a closed account's photos:", error),
       );
+
+      for (const id of shared) {
+        await refreshPublicPage(res, id);
+      }
 
       // Sign out the user (client-side will need to handle this)
       res.status(200).json({ message: "Account deleted successfully" });

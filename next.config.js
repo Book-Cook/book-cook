@@ -195,6 +195,8 @@ const nextConfig = {
   redirects: async () => [
     { source: "/meal-plan", destination: "/plan", permanent: true },
     { source: "/discover", destination: "/community", permanent: true },
+    // Only for pages opened from a link: moving around the app skips these.
+    { source: "/community/:id", destination: "/r/:id", permanent: true },
     { source: "/collections", destination: "/recipes", permanent: true },
   ],
 

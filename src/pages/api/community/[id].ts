@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { addShared, readShared, reportShared } from "src/server/community";
+import { refreshPublicPage } from "src/server/publicPages";
 import { isRateLimited } from "src/server/rateLimit";
 import { MAX_REVIEW_LENGTH, reportReview } from "src/server/reviews";
 import {
@@ -111,6 +112,8 @@ export default async function handler(
         return res.status(404).json({ message: "Recipe not found" });
       }
       await reportShared(db, recipeId, viewer);
+      // Enough reports hide it.
+      await refreshPublicPage(res, recipeId);
       return res.status(200).json({ message: "Reported" });
     }
     const added = await addShared(db, recipeId, viewer);

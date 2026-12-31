@@ -145,6 +145,7 @@ export const AppShell = ({ children }: AppShellProps) => {
   return (
     <div
       className={styles.shell}
+      data-unconfirmed={!signedIn || undefined}
       data-own-bar={router.pathname === "/recipes/[recipes]" || undefined}
     >
       {/* Phones only: the sidebar's place is taken by this and the tabs. */}

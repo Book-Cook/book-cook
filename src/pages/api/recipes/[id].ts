@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
+import { refreshPublicPage } from "src/server/publicPages";
 import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -212,6 +213,7 @@ export default async function handler(
           isRefiled &&
             (isPublic ?? before.isPublic) &&
             shelve(db, new ObjectId(id)),
+          (isPublic === true || before.isPublic) && refreshPublicPage(res, id),
           // Its cook wants no tags on it, so it is not given any again.
           fields.tags?.length === 0 &&
             before.tags?.length > 0 &&
@@ -292,6 +294,9 @@ export default async function handler(
         return;
       }
 
+      if (recipe.isPublic) {
+        await refreshPublicPage(res, id);
+      }
       res
         .status(200)
         .json({ message: "Recipe deleted successfully.", recipeId: id });

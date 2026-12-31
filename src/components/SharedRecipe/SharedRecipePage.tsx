@@ -156,8 +156,11 @@ const MoreLikeThis = ({ id, tag }: { id: string; tag: string }) => {
   ) : null;
 };
 
-/** Another cook's recipe, to read and to add. Works signed out, from a link. */
-export const SharedRecipePage = () => {
+/**
+ * Another cook's recipe, to read and to add. Works signed out, from a link.
+ * `shared` is what the server already read of it.
+ */
+export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { status } = useSession();
@@ -168,15 +171,23 @@ export const SharedRecipePage = () => {
     error,
     isPending,
     isPlaceholderData,
+    dataUpdatedAt,
   } = useQuery({
     ...sharedRecipeQueryOptions(id),
     enabled: id !== "",
+    // Built for anyone, so it is asked for again as this viewer.
+    initialData: shared,
+    initialDataUpdatedAt: 0,
     placeholderData: () => listedRecipe(queryClient, id),
   });
 
   const isSignedOut = status === "unauthenticated";
   const isSignedIn = status === "authenticated";
-  const isViewed = isSignedIn && !isPlaceholderData && recipe?.isOwn === false;
+  const isViewed =
+    isSignedIn &&
+    !isPlaceholderData &&
+    dataUpdatedAt > 0 &&
+    recipe?.isOwn === false;
   useEffect(() => {
     if (isViewed) {
       postShared(id, { action: "view" }).catch(() => undefined);

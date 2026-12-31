@@ -21,11 +21,14 @@ const themeScript = `
 
 // A signed-in user opening `/` (bookmarks, old PWA installs) goes straight to
 // their recipes before anything paints, instead of seeing the landing page
-// for a whole auth round trip. The hint is cleared whenever the session ends.
+// for a whole auth round trip. Anyone else is marked as a visitor, so a shared
+// link does not flash the app's navigation. The hint is cleared whenever the session ends.
 const signedInRedirectScript = `
 (function(){
   try {
-    if (location.pathname === '/' && !location.search && localStorage.getItem('${SIGNED_IN_HINT_KEY}')) {
+    if (!localStorage.getItem('${SIGNED_IN_HINT_KEY}')) {
+      document.documentElement.setAttribute('data-visitor', '');
+    } else if (location.pathname === '/' && !location.search) {
       location.replace('/recipes');
     }
   } catch(e) {}

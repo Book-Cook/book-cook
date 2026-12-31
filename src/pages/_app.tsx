@@ -9,8 +9,11 @@ import { AppContainer } from "../components/AppContainer";
 import { ThemeProvider } from "../components/Theme/ThemeProvider";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { queryCachePersister } from "../utils/appCache";
+import { SITE_URL } from "../utils/publicSite";
 import { seedEarlyQueries } from "../utils/seedEarlyQueries";
 import "../styles/global.css";
+
+const DESCRIPTION = "Save recipes, plan meals, and cook step by step.";
 
 // Self-hosted Inter, exposed as --font-inter on :root so portalled
 // content (menus, dialogs) outside the React tree also picks it up.
@@ -67,11 +70,21 @@ export default function App(props: AppProps): React.ReactElement {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="title" content="Book Cook" />
+        <meta key="description" name="description" content={DESCRIPTION} />
+        <meta key="og:type" property="og:type" content="website" />
+        <meta key="og:title" property="og:title" content="Book Cook" />
         <meta
-          name="description"
-          content="Save recipes, plan meals, and cook step by step."
+          key="og:description"
+          property="og:description"
+          content={DESCRIPTION}
         />
+        <meta
+          key="og:image"
+          property="og:image"
+          content={`${SITE_URL}/icons/book-cook-512.png`}
+        />
+        <meta property="og:site_name" content="Book Cook" />
+        <meta key="twitter:card" name="twitter:card" content="summary" />
         <style>{`:root { --font-inter: ${inter.style.fontFamily}; }`}</style>
       </Head>
       <PersistQueryClientProvider

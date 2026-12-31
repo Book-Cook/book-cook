@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 
 import { COMMUNITY_KEY } from "src/clientToServer/fetch/community";
 import { fetchJson } from "src/utils/fetchJson";
+import { publicRecipeUrl } from "src/utils/publicSite";
 import { toast } from "src/utils/toast";
 import styles from "./ShareSheet.module.css";
 import { Button } from "../Button";
@@ -89,8 +90,8 @@ export const ShareSheet = ({
   };
 
   const url = copiedFrom
-    ? `${window.location.origin}/community/${copiedFrom.id}`
-    : (sourceUrl ?? `${window.location.origin}/community/${_id}`);
+    ? publicRecipeUrl(copiedFrom.id)
+    : (sourceUrl ?? publicRecipeUrl(_id));
   const isTheirs = Boolean(copiedFrom ?? sourceUrl);
 
   return (
