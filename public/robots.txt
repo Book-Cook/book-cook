@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /api/og/
+Disallow: /api/
+
+Sitemap: https://book-cook.vercel.app/sitemap.xml

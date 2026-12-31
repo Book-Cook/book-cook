@@ -21,6 +21,15 @@
   display: none;
 }
 
+/* Someone new, most likely: no app around the page while that is checked. */
+:global([data-visitor]) .shell[data-unconfirmed] {
+  --tab-bar-height: 0px;
+}
+
+:global([data-visitor]) .shell[data-unconfirmed] > :not(.main) {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .main {
     --page-x-padding: 20px;
