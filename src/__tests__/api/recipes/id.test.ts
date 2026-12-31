@@ -103,8 +103,14 @@ describe("PUT /api/recipes/[id]", () => {
       expect(written).toHaveBeenCalledTimes(1);
       return written.mock.calls[0][0].$set;
     };
-    expect(await setBy(OWNER)).toEqual(edit);
-    expect(await setBy("guest")).toEqual({ title: "Soup" });
+    expect(await setBy(OWNER)).toEqual({
+      ...edit,
+      editedAt: expect.any(Date) as Date,
+    });
+    expect(await setBy("guest")).toEqual({
+      title: "Soup",
+      editedAt: expect.any(Date) as Date,
+    });
     expect((await put("guest", { tags: ["soup"] })).status).toBe(403);
   });
 

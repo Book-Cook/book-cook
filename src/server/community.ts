@@ -945,6 +945,7 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
     ...asShared(recipe, names, openTags),
     ...credits,
     data: recipe.data ?? "",
+    editedAt: recipe.editedAt,
     /** The viewer's own recipe, or the copy they added. */
     inLibrary: isOwn ? id : copy?._id.toString(),
     isOwn,
