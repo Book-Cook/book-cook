@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   keepPreviousData,
   useQuery,
@@ -24,6 +24,8 @@ import { Score } from "../Rating";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
 import tagStyles from "../TagRow/TagRow.module.css";
+
+import { useSettled } from "../../hooks/useSettled";
 
 const SHOWN_AT_FIRST = 6;
 // A few more than are shown, as some may be the cook's own.
@@ -92,9 +94,11 @@ const Tag = ({ tag, onOpen }: { tag: string; onOpen: () => void }) => (
     className={tagStyles.tag}
     onClick={onOpen}
   >
-    {collectionTitle(tag)}
+    <span className={tagStyles.tagName}>{collectionTitle(tag)}</span>
   </Link>
 );
+
+const TAGS_SHOWN = 6;
 
 /**
  * The one search: tags, the cook's recipes by name or ingredient, and those
@@ -119,11 +123,7 @@ export const SearchSheet = ({
     staleTime: Infinity,
   });
   // The server is asked once typing pauses.
-  const [asked, setAsked] = useState(initialText);
-  useEffect(() => {
-    const timer = setTimeout(() => setAsked(typed), 250);
-    return () => clearTimeout(timer);
-  }, [typed]);
+  const asked = useSettled(typed);
   // Both at once, so that nothing moves as the second arrives.
   const queryClient = useQueryClient();
   const { data: found, isFetching } = useQuery({
@@ -135,7 +135,7 @@ export const SearchSheet = ({
           communitySearchQueryOptions(asked, COMMUNITY_LIMIT),
         ),
       ]);
-      return { text: asked, tags, recipes };
+      return { text: asked, tags: tags.slice(0, TAGS_SHOWN), recipes };
     },
     enabled: asked.length > 1,
     placeholderData: keepPreviousData,

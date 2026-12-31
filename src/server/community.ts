@@ -9,10 +9,12 @@ import {
   type RecipeDocument,
   recipesIn,
   shelveOlder,
+  type TagRecord,
   tagsIn,
   wordsIn,
 } from "./shelves";
 import { raiseTrend, ratingBy } from "./signals";
+import { plainName, START_LENGTH } from "./tagStarts";
 import { likesToday, luckOf, type Taste, TASTE_GROUPS, tasteOf } from "./taste";
 import { WORTH } from "./trend";
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
@@ -122,6 +124,12 @@ const SORT_FIELDS = {
   new: "shelf.at",
 } as const;
 export type CommunitySort = keyof typeof SORT_FIELDS;
+
+/**
+ * What a search is ordered by. Not by trend, which every view changes: keeping
+ * that in order under each of a recipe's words would cost too much.
+ */
+const SEARCH_FIELDS = { ...SORT_FIELDS, trending: "adds" } as const;
 
 type SortField = (typeof SORT_FIELDS)[CommunitySort] | "adds" | "featuredAt";
 const DATES: SortField[] = ["shelf.at", "featuredAt"];
@@ -257,6 +265,9 @@ const havingAll = (
   };
 };
 
+const rated = (sort: CommunitySort): Filter<RecipeDocument> =>
+  sort === "top" ? { rating: { $gt: 0 } } : {};
+
 type Page = { found: RecipeDocument[]; field: SortField; isLater: boolean };
 
 /** What is named so first, then what only has it among its ingredients. */
@@ -265,13 +276,15 @@ const searchPage = async (
   visible: Filter<RecipeDocument>,
   search: string,
   tags: string[],
+  sort: CommunitySort,
   after: Cursor | undefined,
   limit: number,
 ): Promise<Page & { firstCount: number }> => {
+  const field = SEARCH_FIELDS[sort];
   const meanings = await meaningsOf(db, search);
   // Only words like "the" were typed.
   if (meanings.length === 0) {
-    return { found: [], field: "adds", isLater: false, firstCount: 0 };
+    return { found: [], field, isLater: false, firstCount: 0 };
   }
   const named = meanings.map((terms) => terms.map(inMain));
   const tagged = tags.map((tag) => oneOf("shelf.tags", [tag]));
@@ -279,8 +292,12 @@ const searchPage = async (
     ? []
     : await pageAfter(
         db,
-        { ...visible, ...havingAll("shelf.words", named, tagged) },
-        "adds",
+        {
+          ...visible,
+          ...rated(sort),
+          ...havingAll("shelf.words", named, tagged),
+        },
+        field,
         after,
         limit,
       );
@@ -291,6 +308,7 @@ const searchPage = async (
           db,
           {
             ...visible,
+            ...rated(sort),
             ...havingAll("shelf.words", meanings, [
               ...tagged,
               {
@@ -300,14 +318,14 @@ const searchPage = async (
               },
             ]),
           },
-          "adds",
+          field,
           after?.isLater ? after : undefined,
           rest,
         )
       : [];
   return {
     found: [...first, ...later],
-    field: "adds",
+    field,
     isLater: later.length > 0,
     firstCount: first.length,
   };
@@ -336,15 +354,49 @@ const by = (cooks: string[]): Filter<RecipeDocument> => ({
 
 const PICKED: Filter<RecipeDocument> = { featuredAt: { $exists: true } };
 
-const rated = (sort: CommunitySort): Filter<RecipeDocument> =>
-  sort === "top" ? { rating: { $gt: 0 } } : {};
+/** One or many of it. */
+const spellingsOf = (name: string): string[] => [
+  ...new Set([name, name.replace(/s$/, ""), `${name}s`]),
+];
+
+/** The tag meant by typing its name, so that each has only one page. */
+const tagCalled = async (
+  db: Db,
+  typed: string,
+): Promise<string | undefined> => {
+  const name = plainName(typed);
+  if (name.length < 2) {
+    return undefined;
+  }
+  const names = spellingsOf(name);
+  const called = await tagsIn(db)
+    .find({ _id: { $in: names }, isOpen: true }, { projection: { _id: 1 } })
+    .map(({ _id }) => _id)
+    .toArray();
+  const used = await usedOf(db, called);
+  return names.find((one) => used.includes(one));
+};
+
+/** How many recipes each of these tags has had. */
+const sizesOf = async (db: Db, tags: string[]): Promise<Map<string, number>> =>
+  new Map(
+    tags.length > 0
+      ? await tagsIn(db)
+          .find({ _id: { $in: tags } }, { projection: { recipes: 1 } })
+          .map(({ _id, recipes }): [string, number] => [_id, recipes])
+          .toArray()
+      : [],
+  );
+
+const rarestFirst = (tags: string[], sizes: Map<string, number>): string[] =>
+  tags.toSorted((a, b) => (sizes.get(a) ?? 0) - (sizes.get(b) ?? 0));
 
 export const listCommunity = async (
   db: Db,
   viewer: string,
   {
-    search,
-    tags,
+    search: typed,
+    tags: chosen,
     sort,
     from,
     cook,
@@ -362,12 +414,17 @@ export const listCommunity = async (
   },
 ) => {
   await shelveOlder(db);
-  const visible = await visibleTo(db, viewer);
+  const [visible, tag] = await Promise.all([
+    visibleTo(db, viewer),
+    tagCalled(db, typed),
+  ]);
+  const search = tag ? "" : typed;
+  const tags = tag ? [...new Set([...chosen, tag])] : chosen;
   const read = async (
     count: number,
   ): Promise<Page & { firstCount: number }> => {
     if (search) {
-      return searchPage(db, visible, search, tags, after, count);
+      return searchPage(db, visible, search, tags, sort, after, count);
     }
     const page = async (query: Filter<RecipeDocument>, field: SortField) => ({
       found: await pageAfter(db, { ...visible, ...query }, field, after, count),
@@ -382,23 +439,15 @@ export const listCommunity = async (
     if (from === "picks") {
       return page(PICKED, "featuredAt");
     }
-    const sizes = new Map(
-      tags.length > 1
-        ? await tagsIn(db)
-            .find({ _id: { $in: tags } })
-            .map(({ _id, recipes }): [string, number] => [_id, recipes])
-            .toArray()
-        : [],
-    );
-    const rarestFirst = tags.toSorted(
-      (a, b) => (sizes.get(a) ?? 0) - (sizes.get(b) ?? 0),
-    );
+    const sizes = await sizesOf(db, tags.length > 1 ? tags : []);
     return page(
       {
         ...rated(sort),
         ...havingAll(
           "shelf.tags",
-          tags.length > 0 ? rarestFirst.map((tag) => [tag]) : [[ANY]],
+          tags.length > 0
+            ? rarestFirst(tags, sizes).map((one) => [one])
+            : [[ANY]],
         ),
       },
       SORT_FIELDS[sort],
@@ -408,6 +457,7 @@ export const listCommunity = async (
   const shown = found.slice(0, limit);
   return {
     recipes: await shownTo(db, viewer, shown),
+    ...(tag && { tag }),
     next:
       found.length > limit
         ? cursorOf(
@@ -453,55 +503,160 @@ const topTags = (db: Db): Promise<string[]> => {
   return tagsRead.tags;
 };
 
-const TAGS_FOUND = 6;
-/** Read before those that fit best are chosen. */
-const MATCHES_READ = 60;
+const TAGS_FOUND = 20;
+/** Read before those that lead somewhere are chosen. */
+const MATCHES_READ = 40;
+/** Not found by then, two tags are as good as never together. */
+const MAX_CHECK_MS = 300;
 
-/**
- * Tags for what is typed. One word finds every tag with a word that starts so:
- * "lasagne" before "garlic lasagne", then the liveliest. Of several, a tag must
- * have all, or be made only of them: "thai soup" finds "thai" and "soup".
- * Nothing typed finds the liveliest.
- */
-export const findTags = async (db: Db, typed: string): Promise<string[]> => {
-  const words = searchedWords(typed).slice(0, MAX_SEARCHED_WORDS);
-  if (words.length === 0) {
-    return typed.trim() ? [] : topTags(db);
-  }
-  const found = await tagsIn(db)
-    // Letters and digits only, so safe in a pattern.
+/** What a list was already asked to have. */
+type Asked = { search: string; tags: string[] };
+
+/** Of these tags, those that leave something of a list when added to it. */
+const leavingSome = async (
+  db: Db,
+  tags: string[],
+  asked: Asked,
+): Promise<string[]> => {
+  const [sizes, meanings] = await Promise.all([
+    sizesOf(db, [...tags, ...asked.tags]),
+    asked.search ? meaningsOf(db, asked.search) : [],
+  ]);
+  const checks = meanings.map((terms) => oneOf("shelf.words", terms));
+  const leaves = await Promise.all(
+    tags.map((tag) =>
+      recipesIn(db)
+        .findOne(
+          {
+            "shelf.at": { $exists: true },
+            ...havingAll(
+              "shelf.tags",
+              rarestFirst([tag, ...asked.tags], sizes).map((one) => [one]),
+              checks,
+            ),
+          },
+          { projection: { _id: 1 }, maxTimeMS: MAX_CHECK_MS },
+        )
+        .catch(() => null),
+    ),
+  );
+  return tags.filter((_tag, index) => leaves[index]);
+};
+
+/** Enough of a list to tell what it is made of. */
+const RECIPES_READ = 200;
+
+/** The tags most seen on the best of a list. */
+const tagsWithin = async (db: Db, asked: Asked): Promise<string[]> => {
+  const [sizes, meanings] = await Promise.all([
+    sizesOf(db, asked.tags),
+    asked.search ? meaningsOf(db, asked.search) : [],
+  ]);
+  const tagged = rarestFirst(asked.tags, sizes).map((tag) => [tag]);
+  const recipes = await recipesIn(db)
     .find(
       {
-        isOpen: true,
-        _id: new RegExp(`(?:^|[ '-])(?:${words.flat().join("|")})`),
+        "shelf.at": { $exists: true },
+        ...(meanings.length > 0
+          ? havingAll(
+              "shelf.words",
+              meanings,
+              tagged.map((tag) => oneOf("shelf.tags", tag)),
+            )
+          : havingAll("shelf.tags", tagged.length > 0 ? tagged : [[ANY]])),
       },
-      { projection: { _id: 1 }, maxTimeMS: MAX_LIST_MS },
+      { projection: { "shelf.tags": 1 }, maxTimeMS: MAX_LIST_MS },
     )
-    .sort({ trend: -1 })
-    .limit(MATCHES_READ)
+    .sort({ [meanings.length > 0 ? "adds" : "trend"]: -1 })
+    .limit(RECIPES_READ)
+    .toArray();
+  const counts = new Map<string, number>();
+  for (const tag of recipes.flatMap(({ shelf }) => shelf?.tags ?? [])) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  const common = [...counts.keys()]
+    .filter((tag) => !asked.tags.includes(tag))
+    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
+    .slice(0, TAGS_READ);
+  const open = await tagsIn(db)
+    .find({ _id: { $in: common }, isOpen: true }, { projection: { _id: 1 } })
     .map(({ _id }) => _id)
     .toArray();
-  const fitting = found.flatMap((tag) => {
-    const parts = tag.split(/[ '-]/);
-    const has = (starts: string[], part: string): boolean =>
-      starts.some((start) => part.startsWith(start));
-    const fits = words.filter((starts) =>
-      parts.some((part) => has(starts, part)),
-    ).length;
-    const others = parts.filter(
-      (part) => !words.some((starts) => has(starts, part)),
-    ).length;
-    return fits === words.length || others === 0
-      ? [{ tag, order: (words.length - fits) * 10 + others + parts.length }]
-      : [];
-  });
-  return usedOf(
-    db,
-    fitting
-      .sort((a, b) => a.order - b.order)
-      .slice(0, TAGS_FOUND)
-      .map(({ tag }) => tag),
-  );
+  return common.filter((tag) => open.includes(tag));
+};
+
+/** Every run of these words: "thai", "soup" and "thai soup"; longest first. */
+const runsOf = (words: string[]): string[] =>
+  words
+    .flatMap((_word, from) =>
+      words.slice(from).map((_, more) => words.slice(from, from + more + 1)),
+    )
+    .sort((a, b) => b.length - a.length)
+    .map((run) => run.join(" "));
+
+/**
+ * Tags for what is typed: the one called that, those that start so, those with
+ * a later word that does, then those named within it, "thai" in "thai soup".
+ * The most used come first. Only those that leave some of the list asked for.
+ * Nothing typed finds the liveliest of them.
+ */
+export const findTags = async (
+  db: Db,
+  typed: string,
+  asked: Asked = { search: "", tags: [] },
+): Promise<string[]> => {
+  // Letters, digits and spaces only, so safe in a pattern.
+  const name = plainName(typed);
+  if (name.length < 2) {
+    if (typed.trim()) {
+      return [];
+    }
+    return asked.search || asked.tags.length > 0
+      ? tagsWithin(db, asked)
+      : topTags(db);
+  }
+  const start = name.slice(0, START_LENGTH).trim();
+  const names = runsOf(name.split(" ").slice(0, MAX_SEARCHED_WORDS));
+  const read = (query: Filter<TagRecord>) =>
+    tagsIn(db)
+      .find(
+        { isOpen: true, ...query },
+        { projection: { _id: 1 }, maxTimeMS: MAX_LIST_MS },
+      )
+      .limit(MATCHES_READ);
+  const ids = async (cursor: ReturnType<typeof read>): Promise<string[]> =>
+    (await cursor.toArray()).map(({ _id }) => _id);
+  const [starting, longer, named] = await Promise.all([
+    ids(
+      read({ starts: { $in: spellingsOf(start) } })
+        .sort({ recipes: -1 })
+        .hint({ starts: 1, recipes: -1 }),
+    ),
+    name.length > START_LENGTH
+      ? ids(read({ _id: new RegExp(`^${name}`) }))
+      : [],
+    ids(read({ _id: { $in: names.flatMap(spellingsOf) } })),
+  ]);
+  const wanted = spellingsOf(name);
+  const orderOf = (tag: string): number => {
+    const plain = plainName(tag);
+    if (wanted.includes(plain)) {
+      return 0;
+    }
+    if (wanted.some((one) => plain.startsWith(one))) {
+      return 1;
+    }
+    return wanted.some((one) => ` ${plain}`.includes(` ${one}`)) ? 2 : 3;
+  };
+  const fitting = [...new Set([...starting, ...longer, ...named])]
+    .map((tag) => ({ tag, order: orderOf(tag) }))
+    // Alike only in the letters that are stored.
+    .filter(({ tag, order }) => order < 3 || named.includes(tag))
+    .sort((a, b) => a.order - b.order)
+    .map(({ tag }) => tag)
+    .filter((tag) => !asked.tags.includes(tag))
+    .slice(0, MATCHES_READ);
+  return (await leavingSome(db, fitting, asked)).slice(0, TAGS_FOUND);
 };
 
 const TRENDING_TAGS = 8;

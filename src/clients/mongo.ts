@@ -144,6 +144,8 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       ["shelf.tags", "rating"],
       ["shelf.tags", "shelf.at"],
       ["shelf.words", "adds"],
+      ["shelf.words", "rating"],
+      ["shelf.words", "shelf.at"],
       ["owner", "shelf.at"],
     ].map(([by, order]) =>
       db
@@ -163,6 +165,12 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("community_tags")
       .createIndex(
         { trend: -1 },
+        { partialFilterExpression: { isOpen: true } },
+      ),
+    db
+      .collection("community_tags")
+      .createIndex(
+        { starts: 1, recipes: -1 },
         { partialFilterExpression: { isOpen: true } },
       ),
     db.collection("community_tags").createIndex(

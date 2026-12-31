@@ -19,7 +19,7 @@ import {
   useAddShared,
 } from "src/clientToServer/fetch/community";
 import { collectionTitle } from "src/utils/collections";
-import { groupTags, isTagName, narrowingTags } from "src/utils/communityTags";
+import { isTagName, narrowingTags } from "src/utils/communityTags";
 
 import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
@@ -47,6 +47,12 @@ const SORTS = [
   { value: "trending", label: "Trending" },
   { value: "top", label: "Top rated" },
   { value: "new", label: "Newest" },
+];
+
+/** A search has no trend of its own. */
+const SEARCH_SORTS = [
+  { value: "trending", label: "Most saved" },
+  ...SORTS.slice(1),
 ];
 
 const isSort = (value: string): value is CommunitySort =>
@@ -77,7 +83,7 @@ const loadSearch = () =>
 export default function Community() {
   const router = useRouter();
   const { status } = useSession();
-  const { search, tags } = withTagTyped({
+  const typed = withTagTyped({
     search: read(router.query.search),
     tags: read(router.query.tags).split(",").filter(isTagName),
   });
@@ -85,25 +91,32 @@ export default function Community() {
   const sort = isSort(askedSort) ? askedSort : undefined;
   const askedSource = read(router.query.from);
   const from = isSource(askedSource) ? askedSource : undefined;
-  const shown: Shown = { search, tags, sort, from };
-  const isFront = !search && tags.length === 0 && !sort && !from;
+  const asked: Shown = { ...typed, sort, from };
+  const isFront = !typed.search && typed.tags.length === 0 && !sort && !from;
   const isReady = status === "authenticated" && router.isReady;
 
   const front = useQuery({ ...communityFrontQueryOptions, enabled: isReady });
-  const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useInfiniteQuery({
-      ...communityQueryOptions(shown),
-      enabled: isReady && !isFront,
-      placeholderData: keepPreviousData,
-    });
+  const {
+    data,
+    error,
+    isPlaceholderData,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    ...communityQueryOptions(asked),
+    enabled: isReady && !isFront,
+    placeholderData: keepPreviousData,
+  });
+  // Any tag's name can be typed; the server says when it was one.
+  const meant = isPlaceholderData ? undefined : data?.pages[0].tag;
+  const search = meant ? "" : typed.search;
+  const tags = meant ? [...new Set([...typed.tags, meant])] : typed.tags;
+  const shown: Shown = { ...asked, search, tags };
   const recipes = isFront
     ? []
     : (data?.pages.flatMap((page) => page.recipes) ?? []);
 
-  const { data: allTags } = useQuery({
-    ...communityTagsQueryOptions(""),
-    enabled: isReady,
-  });
   const addShared = useAddShared();
   const [Search, requestSearch] = useIdleImport(loadSearch);
   const [isSearching, setIsSearching] = React.useState(false);
@@ -200,7 +213,7 @@ export default function Community() {
         )}
         {!isFront && !from && (
           <RecipeSortDropdown
-            options={SORTS}
+            options={search ? SEARCH_SORTS : SORTS}
             value={sort ?? "trending"}
             onValueChange={(next) =>
               show({ ...shown, sort: isSort(next) ? next : undefined })
@@ -225,7 +238,8 @@ export default function Community() {
           chosen={tags}
           suggested={suggested}
           isNarrowing={!isFront}
-          groups={groupTags(allTags ?? [])}
+          // In a list, only those that leave some of it.
+          find={(text) => communityTagsQueryOptions(text, { search, tags })}
           hrefOf={(next) => communityUrl({ ...shown, tags: next })}
         />
       )}
