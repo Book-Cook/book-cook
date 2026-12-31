@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { ErrorScreen } from "./FallbackScreens/ErrorScreen";
+import { reportError } from "../utils/errorReporting";
 
 type ErrorBoundaryProps = {
   children?: React.ReactNode;
@@ -31,6 +32,10 @@ export class ErrorBoundary extends React.Component<
     return props.resetKey === state.resetKey
       ? null
       : { failed: false, resetKey: props.resetKey };
+  }
+
+  componentDidCatch(error: Error): void {
+    reportError(error);
   }
 
   render(): React.ReactNode {

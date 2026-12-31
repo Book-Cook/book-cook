@@ -52,6 +52,7 @@ Run `yarn dev` and open [localhost:3200](http://localhost:3200).
 <summary>Optional services</summary>
 
 - **Cover uploads:** Configure [Cloudflare R2](src/lib/r2.ts) with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`.
+- **Crash reporting:** Set `NEXT_PUBLIC_SENTRY_DSN` to send errors to [Sentry](https://sentry.io), and `SENTRY_AUTH_TOKEN` at build time for readable stack traces. [Private data is left out](src/utils/sentryPrivacy.ts).
 - **Featured recipes:** List the emails of those who may feature recipes in Community in `CURATOR_EMAILS`, separated by commas.
 - **Timer alerts:** Timers work while the app is open. For background alerts, configure `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, and `QSTASH_NEXT_SIGNING_KEY`. Run `npx web-push generate-vapid-keys` for `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. On iPhone, install the app first.
 
