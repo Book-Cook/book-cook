@@ -64,6 +64,9 @@ export const RecipeMeta = ({
   };
   return (
     <Head>
+      {recipe.isUnlisted && (
+        <meta key="robots" name="robots" content="noindex" />
+      )}
       <link key="canonical" rel="canonical" href={url} />
       <meta key="description" name="description" content={description} />
       <meta key="og:type" property="og:type" content="article" />

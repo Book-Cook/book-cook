@@ -72,7 +72,7 @@ export function DeleteAccount() {
           open={confirming}
           onOpenChange={setConfirming}
           title="Delete your account?"
-          description="This permanently deletes your recipes, plan and photos, including recipes you've shared. It cannot be undone."
+          description="This permanently deletes your recipes, plan and photos, including recipes you've published. It cannot be undone."
           confirmLabel="Delete account"
           onConfirm={() => deleteAccount()}
         />

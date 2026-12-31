@@ -83,6 +83,21 @@ describe("PUT /api/recipes/[id]", () => {
     expect((await put(OWNER, { isPublic: true })).status).toBe(200);
   });
 
+  it("lets only its owner open it to anyone with the link", async () => {
+    expect((await put("guest", { hasLink: true })).status).toBe(403);
+    const { status, written } = await put(OWNER, { hasLink: true });
+    expect(status).toBe(200);
+    expect(written.mock.calls[0][0].$set).toEqual({ hasLink: true });
+  });
+
+  it("turns the link off when it is unpublished", async () => {
+    const { written } = await put(OWNER, { isPublic: false });
+    expect(written.mock.calls[0][0].$set).toEqual({
+      isPublic: false,
+      hasLink: false,
+    });
+  });
+
   it("shares a copy only once its cook changed what it says", async () => {
     const copy = {
       copiedFrom: { id: "a", wording: wordingOf("- 1 egg") },

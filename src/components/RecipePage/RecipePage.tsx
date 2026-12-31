@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { RecipeEarlySlot } from "./RecipeEarlySlot";
 import styles from "./RecipePage.module.css";
 import { RecipeTopBar } from "./RecipeTopBar";
+import { useRecipeAccess } from "./useRecipeAccess";
 import type { RecipeFields } from "./useRecipeAutosave";
 import { useRecipeAutosave } from "./useRecipeAutosave";
 import { LoadingScreen, ErrorScreen } from "../FallbackScreens";
@@ -16,7 +17,10 @@ import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
 import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
-import { forgetCopy } from "../../clientToServer/fetch/community";
+import {
+  forgetCopy,
+  sharedRecipeQueryOptions,
+} from "../../clientToServer/fetch/community";
 import {
   recipeQueryOptions,
   removeRecipeText,
@@ -26,7 +30,11 @@ import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { HttpError } from "../../utils/fetchJson";
 import { isBlankRecipe } from "../../utils/isBlankRecipe";
+import { publicRecipeUrl } from "../../utils/publicSite";
 import { DEFAULT_EMOJI } from "../../utils/recipeEmoji";
+import { sendLink } from "../../utils/sendLink";
+import { toast } from "../../utils/toast";
+import { wordsIn } from "../../utils/wordsIn";
 
 const loadCookMode = () => import("../CookMode").then((m) => m.CookMode);
 const loadConfirmDialog = () =>
@@ -35,7 +43,8 @@ const loadAddToPlan = () =>
   import("../Plan/AddToPlanSheet").then((m) => m.AddToPlanSheet);
 const loadReviews = () =>
   import("../SharedRecipe/OriginalReviews").then((m) => m.OriginalReviews);
-const loadShareSheet = () => import("./ShareSheet").then((m) => m.ShareSheet);
+const loadPublishSheet = () =>
+  import("./PublishSheet").then((m) => m.PublishSheet);
 
 /**
  * Route id for a recipe that has not been saved yet. "New recipe" opens this
@@ -134,10 +143,16 @@ function RecipeDocument({
     const recipeId = existingId ?? (await createRecipe(content, { keepalive }));
     // Seeded before a new recipe moves onto its URL, so that route renders
     // from cache instead of loading.
+    const before =
+      queryClient.getQueryData<Recipe>(["recipe", recipeId]) ?? initial;
     const saved: Recipe = {
-      ...(queryClient.getQueryData<Recipe>(["recipe", recipeId]) ?? initial),
+      ...before,
       ...content,
       _id: recipeId,
+      ...(before.copiedFrom &&
+        wordsIn(before.data) !== wordsIn(content.data) && {
+          isChanged: true,
+        }),
     };
     queryClient.setQueryData<Recipe>(["recipe", recipeId], saved);
     storeRecipeText(queryClient, saved);
@@ -211,8 +226,9 @@ function RecipeDocument({
     setPlanning(true);
   }, [preloadAddToPlan]);
 
-  const [ShareSheet, preloadShareSheet] = useIdleImport(loadShareSheet);
-  const [sharing, setSharing] = useState(false);
+  const [PublishSheet, preloadPublishSheet] = useIdleImport(loadPublishSheet);
+  const [publishing, setPublishing] = useState(false);
+  const setAccess = useRecipeAccess();
   // A recipe created here a moment ago has no owner on it yet.
   const isOwn =
     savedId !== null && (!initial.owner || initial.owner === viewer);
@@ -273,6 +289,46 @@ function RecipeDocument({
 
   const isCopy = Boolean(initial.copiedFrom);
   const isPublic = Boolean((recipe ?? initial).isPublic) && !initial.sourceUrl;
+  const { copiedFrom, sourceUrl } = initial;
+  const isUnchanged = copiedFrom && (recipe ?? initial).isChanged === false;
+  const hasLink = Boolean((recipe ?? initial).hasLink) && !isPublic;
+
+  const share = (): void => {
+    if (!savedId) {
+      return;
+    }
+    if (sourceUrl) {
+      const site = new URL(sourceUrl).hostname.replace(/^www\./, "");
+      void sendLink(sourceUrl, title, `Link to ${site} copied`);
+      return;
+    }
+    // The same recipe still: theirs is the one to send, while it is there.
+    const original = sharedRecipeQueryOptions(copiedFrom?.id ?? "").queryKey;
+    if (isUnchanged && queryClient.getQueryData(original)) {
+      void sendLink(publicRecipeUrl(copiedFrom.id, title), title);
+      return;
+    }
+    void autosave.flush();
+    // Not waited for: a phone only opens its share menu straight after a tap.
+    if (!isPublic && !hasLink) {
+      setAccess(savedId, { hasLink: true }).catch(() =>
+        toast.error("Couldn't turn on the link. Try again."),
+      );
+    }
+    void sendLink(
+      publicRecipeUrl(savedId, title),
+      title,
+      isPublic ? undefined : "Link copied. Anyone with it can see this recipe.",
+    );
+  };
+  const stopLink = (): void => {
+    if (savedId) {
+      setAccess(savedId, { hasLink: false }).then(
+        () => toast.success("Link turned off. Only you can see it."),
+        () => toast.error("Couldn't turn off the link. Try again."),
+      );
+    }
+  };
   const askToDelete = (): void => {
     preloadConfirmDialog();
     setIsDeleteDialogOpen(true);
@@ -304,14 +360,16 @@ function RecipeDocument({
         status={autosave.status}
         onRetry={() => void autosave.flush()}
         onCook={savedId ? startCooking : undefined}
-        onShare={
-          isOwn
+        onShare={isOwn ? share : undefined}
+        onPublish={
+          isOwn && !sourceUrl
             ? () => {
-                preloadShareSheet();
-                setSharing(true);
+                preloadPublishSheet();
+                setPublishing(true);
               }
             : undefined
         }
+        onStopLink={hasLink ? stopLink : undefined}
         isPublic={isPublic}
         isCopy={isCopy}
         onDelete={isOwn ? askToDelete : undefined}
@@ -330,9 +388,8 @@ function RecipeDocument({
         onTagsChange={onTagsChange}
         canTag={canTag}
       />
-      {initial.copiedFrom && !isPublic && (
-        <CopyReviews id={initial.copiedFrom.id} />
-      )}
+      {/* Once it is changed it is their own, and nobody reviews their own. */}
+      {isUnchanged && !isPublic && <CopyReviews id={copiedFrom.id} />}
       {cooking && savedId && CookMode && (
         <CookMode
           recipeId={savedId}
@@ -350,11 +407,11 @@ function RecipeDocument({
           onClose={() => setPlanning(false)}
         />
       )}
-      {sharing && savedId && ShareSheet && (
-        <ShareSheet
+      {publishing && savedId && PublishSheet && (
+        <PublishSheet
           recipe={{ ...(recipe ?? initial), _id: savedId, title }}
           onSave={autosave.flush}
-          onClose={() => setSharing(false)}
+          onClose={() => setPublishing(false)}
         />
       )}
       {ConfirmDialog && (

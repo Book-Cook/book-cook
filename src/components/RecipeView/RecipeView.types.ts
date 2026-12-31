@@ -12,6 +12,8 @@ export type Recipe = {
   emoji: string;
   owner: string;
   isPublic: boolean;
+  /** Anyone with its link can see it, though it isn't published. */
+  hasLink?: boolean;
   savedCount?: number;
   viewCount?: number;
   publishedAt?: string;

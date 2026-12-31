@@ -66,6 +66,8 @@ export type SharedRecipe = Pick<
   /** The viewer's own recipe, or the copy they added. */
   inLibrary?: string;
   isOwn: boolean;
+  /** Only its link opens it: it isn't in Community, or open to reviews. */
+  isUnlisted?: boolean;
   views: number;
   adds: number;
   /** What the viewer rated it. */

@@ -2,16 +2,15 @@ import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 
 import type { Credit } from "src/clientToServer/types/recipes.types";
+import { wordsIn } from "src/utils/wordsIn";
 import { namesOf } from "./names";
 import { type RecipeDocument, recipesIn } from "./shelves";
 
 import { createHash } from "node:crypto";
 
-/** What a recipe says, however it is spaced, marked up or capitalised. */
+/** What a recipe says, short enough to keep. See `wordsIn`. */
 export const wordingOf = (data?: string | null): string =>
-  createHash("sha256")
-    .update((data ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))
-    .digest("base64url");
+  createHash("sha256").update(wordsIn(data)).digest("base64url");
 
 /**
  * Whether the cook made a copy their own. Only then can it be shared, so that

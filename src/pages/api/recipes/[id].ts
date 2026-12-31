@@ -17,6 +17,7 @@ const putBodySchema = z.object({
   imageURL: z.string().max(2000).optional(),
   emoji: z.string().max(MAX_EMOJI_LENGTH).optional(),
   isPublic: z.boolean().optional(),
+  hasLink: z.boolean().optional(),
 });
 
 import { getDb } from "../../../utils/db";
@@ -29,6 +30,7 @@ type UpdateFields = {
   imageURL?: string;
   emoji?: string;
   isPublic?: boolean;
+  hasLink?: boolean;
   publishedAt?: Date;
   editedAt?: Date;
 };
@@ -172,7 +174,8 @@ export default async function handler(
         return res.status(400).json({ message: "Invalid request body." });
       }
 
-      const { title, data, tags, imageURL, emoji, isPublic } = parsed.data;
+      const { title, data, tags, imageURL, emoji, isPublic, hasLink } =
+        parsed.data;
       const setFields: UpdateFields = {};
 
       // Empty text is a real edit: the cook cleared it.
@@ -191,10 +194,16 @@ export default async function handler(
       if ((title ?? data ?? imageURL) !== undefined) {
         setFields.editedAt = new Date();
       }
+      if (hasLink !== undefined) {
+        setFields.hasLink = hasLink;
+      }
       if (isPublic !== undefined) {
         setFields.isPublic = isPublic;
         if (isPublic) {
           setFields.publishedAt = new Date();
+        } else {
+          // Nobody else sees it from now on, whatever links are out there.
+          setFields.hasLink = false;
         }
       }
 
@@ -215,7 +224,7 @@ export default async function handler(
             $set: fields,
             ...(isRefiled && { $unset: { shelf: "" as const } }),
           },
-          { projection: { owner: 1, tags: 1, isPublic: 1 } },
+          { projection: { owner: 1, tags: 1, isPublic: 1, hasLink: 1 } },
         );
         if (!before) {
           return false;
@@ -225,7 +234,8 @@ export default async function handler(
           isRefiled &&
             (isPublic ?? before.isPublic) &&
             shelve(db, new ObjectId(id)),
-          (isPublic === true || before.isPublic) && refreshPublicPage(res, id),
+          [isPublic, hasLink, before.isPublic, before.hasLink].includes(true) &&
+            refreshPublicPage(res, id),
           // Its cook wants no tags on it, so it is not given any again.
           fields.tags?.length === 0 &&
             before.tags?.length > 0 &&
@@ -241,7 +251,10 @@ export default async function handler(
 
       // Nearly every save is the owner's: check and write in one trip.
       if (session?.user?.id) {
-        const own = { owner: session.user.id, ...(isPublic && SHAREABLE) };
+        const own = {
+          owner: session.user.id,
+          ...((isPublic ?? hasLink) && SHAREABLE),
+        };
         if (isPublic) {
           const copy = await recipesCollection.findOne(
             { _id: new ObjectId(id), ...own, copiedFrom: { $exists: true } },
@@ -256,7 +269,7 @@ export default async function handler(
           ) {
             return res
               .status(403)
-              .json({ message: "Change this recipe to share your version" });
+              .json({ message: "Change this recipe to publish your version" });
           }
         }
         // Tags are the owner's: from anyone else, the rest is saved without
@@ -275,13 +288,16 @@ export default async function handler(
         return;
       }
 
-      if (isPublic !== undefined && !isOwnedByViewer(recipe.owner)) {
+      if (
+        (isPublic ?? hasLink) !== undefined &&
+        !isOwnedByViewer(recipe.owner)
+      ) {
         return res
           .status(403)
           .json({ message: "Only the owner can change who sees this recipe" });
       }
 
-      if (isPublic) {
+      if (isPublic ?? hasLink) {
         return res
           .status(403)
           .json({ message: "Only your own recipes can be shared" });
@@ -324,7 +340,7 @@ export default async function handler(
         return;
       }
 
-      if (recipe.isPublic) {
+      if (recipe.isPublic || recipe.hasLink) {
         await refreshPublicPage(res, id);
       }
       res

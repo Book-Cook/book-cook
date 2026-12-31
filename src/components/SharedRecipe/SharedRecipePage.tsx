@@ -27,7 +27,8 @@ import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 import { isOwnImage } from "src/utils/isOwnImage";
-import { publicRecipePath } from "src/utils/publicSite";
+import { publicRecipePath, publicRecipeUrl } from "src/utils/publicSite";
+import { sendLink } from "src/utils/sendLink";
 import { toast } from "src/utils/toast";
 import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
@@ -41,6 +42,7 @@ import { RecipeShelf } from "../Community/RecipeShelf";
 import { ErrorScreen, LoadingScreen } from "../FallbackScreens";
 import { Score } from "../Rating";
 import bar from "../RecipePage/RecipeTopBar.module.css";
+import { ShareButton } from "../RecipePage/ShareButton";
 import { SaveButton } from "../SaveButton";
 import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
@@ -119,7 +121,13 @@ const MoreMenu = (actions: SharedRecipeActions) => {
 const showReviews = (): void =>
   document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" });
 
-const Actions = ({ recipe }: { recipe: SharedRecipe }) => {
+const Actions = ({
+  recipe,
+  canReview,
+}: {
+  recipe: SharedRecipe;
+  canReview: boolean;
+}) => {
   const { status } = useSession();
   const save = useAddShared();
   return (
@@ -133,7 +141,7 @@ const Actions = ({ recipe }: { recipe: SharedRecipe }) => {
             : signIn("google", { callbackUrl: `/community/${recipe._id}` }))
         }
       />
-      {!recipe.isOwn && (
+      {canReview && (
         <Button
           variant="secondary"
           size="lg"
@@ -280,14 +288,17 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
     if (isGone || !recipe) {
       return isGone ? (
         <ErrorScreen
-          title="This recipe isn't shared"
-          message="Its cook may have stopped sharing it."
+          title="This recipe isn't available"
+          message="Its cook may have made it private."
         />
       ) : (
         <ErrorScreen />
       );
     }
     const { cook, creatorName, imageURL } = recipe;
+    // Built for anyone: it can't say yet whether this is the viewer's own.
+    const isUnknown = isSignedIn && !isPlaceholderData && dataUpdatedAt === 0;
+    const canReview = !recipe.isOwn && !recipe.isUnlisted && !isUnknown;
     const likeness = mainTag(recipe.tags);
     const canTell = isSignedIn && !isPlaceholderData && !recipe.isOwn;
     const byline = (
@@ -349,7 +360,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
                 isSignedIn={isSignedIn}
               />
             )}
-            <Actions recipe={recipe} />
+            <Actions recipe={recipe} canReview={canReview} />
             <div className={styles.text}>
               {isPlaceholderData ? (
                 <TextSkeleton />
@@ -372,7 +383,9 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
             )}
           </div>
         </div>
-        {!isPlaceholderData && <Reviews key={id} recipe={recipe} />}
+        {!isPlaceholderData && !recipe.isUnlisted && !isUnknown && (
+          <Reviews key={id} recipe={recipe} />
+        )}
         {isSignedIn && likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );
@@ -401,13 +414,20 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
             {isSignedOut ? "Book Cook" : "Community"}
           </span>
         </Link>
-        {recipe && isSignedIn && (!recipe.isOwn || recipe.canFeature) && (
+        {recipe && !isGone && (
           <div className={bar.actions}>
-            <MoreMenu
-              onReport={recipe.isOwn ? undefined : () => void report()}
-              onFeature={recipe.canFeature ? () => void feature() : undefined}
-              isFeatured={recipe.isFeatured}
+            <ShareButton
+              onShare={() =>
+                void sendLink(publicRecipeUrl(id, recipe.title), recipe.title)
+              }
             />
+            {isSignedIn && (!recipe.isOwn || recipe.canFeature) && (
+              <MoreMenu
+                onReport={recipe.isOwn ? undefined : () => void report()}
+                onFeature={recipe.canFeature ? () => void feature() : undefined}
+                isFeatured={recipe.isFeatured}
+              />
+            )}
           </div>
         )}
       </div>
