@@ -16,6 +16,10 @@ const halvesAt = (time: number): number => time / HALF_LIFE_MS;
 export const trendAt = (time: number, worth = 1): number =>
   Math.round((halvesAt(time) + Math.log2(worth)) * SCALE);
 
+/** A tag is trending once this many people looked at it lately. */
+export const FANS_TO_TREND = 3;
+export const FAN_FOR_MS = 14 * 24 * 60 * 60 * 1000;
+
 /** For an update: the stored trend with this much more attention, now. */
 export const raisedTrend = (worth: number, now = Date.now()) => {
   const halves = halvesAt(now);

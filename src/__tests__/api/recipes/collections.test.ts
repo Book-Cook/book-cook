@@ -2,6 +2,9 @@ jest.mock("../../../pages/api/auth/[...nextauth]", () => ({
   authOptions: {},
 }));
 jest.mock("src/utils/db", () => ({ getDb: jest.fn() }));
+jest.mock("src/server/taste", () => ({
+  recentUseOf: () => Promise.resolve(new Map()),
+}));
 jest.mock("next-auth", () => ({ getServerSession: jest.fn() }));
 
 import type { Db } from "mongodb";

@@ -157,13 +157,19 @@ function RecipeDocument({
   const [CookMode, preloadCookMode] = useIdleImport(loadCookMode);
   const cooking = router.query.cook !== undefined;
   useEffect(() => {
-    // Community suggests more of what is cooked; nothing here waits for it.
+    // Its tags come first from now on; nothing here waits for it.
     if (cooking && savedId) {
-      fetch(`/api/recipes/${savedId}/cooked`, { method: "POST" }).catch(
-        () => undefined,
-      );
+      fetch(`/api/recipes/${savedId}/cooked`, { method: "POST" })
+        .then(() =>
+          // Read now, so they don't move once the list is on screen.
+          queryClient.invalidateQueries({
+            queryKey: ["collections"],
+            refetchType: "all",
+          }),
+        )
+        .catch(() => undefined);
     }
-  }, [cooking, savedId]);
+  }, [cooking, savedId, queryClient]);
   // A planned meal opens cook mode at the size it was planned for.
   const cookScale = Number(router.query.cook);
   const initialScale = SCALES.includes(cookScale) ? cookScale : 1;

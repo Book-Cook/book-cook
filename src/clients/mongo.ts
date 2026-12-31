@@ -170,6 +170,12 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
     db
       .collection("community_tags")
       .createIndex(
+        { recipes: -1 },
+        { partialFilterExpression: { isOpen: true } },
+      ),
+    db
+      .collection("community_tags")
+      .createIndex(
         { starts: 1, recipes: -1 },
         { partialFilterExpression: { isOpen: true } },
       ),
