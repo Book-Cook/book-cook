@@ -12,6 +12,8 @@ init({
   dataCollection: DATA_COLLECTION,
   tracesSampleRate: TRACES_SAMPLE_RATE,
   beforeSend: withoutPrivateData,
+  // Node prints its own notices as errors on every start.
+  ignoreErrors: [/\b(Experimental|Deprecation)Warning\b/],
   // API routes catch their own errors and log them, so the log is the report.
   integrations: [captureConsoleIntegration({ levels: ["error"] })],
 });
