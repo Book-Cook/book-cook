@@ -213,7 +213,7 @@ export default async function handler(
           isRefiled &&
             (isPublic ?? before.isPublic) &&
             shelve(db, new ObjectId(id)),
-          (isPublic || before.isPublic) && refreshPublicPage(res, id),
+          (isPublic === true || before.isPublic) && refreshPublicPage(res, id),
           // Its cook wants no tags on it, so it is not given any again.
           fields.tags?.length === 0 &&
             before.tags?.length > 0 &&
