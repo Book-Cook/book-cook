@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 440px;
+  height: 360px;
   overflow: hidden;
   border-radius: 24px;
   background: var(--ui-Surface);
@@ -101,29 +101,10 @@
   margin-top: var(--space-4);
 }
 
-.hero:not([data-plain]) .quiet.quiet {
-  border-color: transparent;
-  background: rgb(255 255 255 / 20%);
-  box-shadow: none;
-  color: #fff;
-  backdrop-filter: blur(16px);
-}
-
-@media (hover: hover) {
-  .hero:not([data-plain]) .quiet.quiet:hover {
-    background: rgb(255 255 255 / 30%);
-  }
-}
-
-.another.another {
-  width: 44px;
-  padding: 0;
-}
-
 @media (max-width: 640px) {
   .hero {
-    height: min(118vw, 56vh);
-    min-height: 340px;
+    height: 44vh;
+    min-height: 300px;
   }
 
   .about {
@@ -138,7 +119,7 @@
     width: 100%;
   }
 
-  .main {
+  .actions > * {
     flex: 1;
   }
 }

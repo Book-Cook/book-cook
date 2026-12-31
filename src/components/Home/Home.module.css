@@ -23,72 +23,26 @@
   margin-top: calc(-1 * var(--space-3));
 }
 
-.sectionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
+/* Tall enough that nothing below shows until it is known. */
+.waiting {
+  height: 100vh;
 }
 
-.sectionTitle {
-  margin: 0;
-  color: var(--ui-TextPrimary);
-  font-size: var(--type-size-lg);
-  font-weight: var(--type-weight-semibold);
-  letter-spacing: var(--type-tracking-snug);
-}
-
-.more {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  margin-right: calc(-1 * var(--space-2));
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  color: var(--ui-TextSecondary);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.more:focus-visible,
-.alsoItem:focus-visible {
-  outline: 2px solid var(--focus-Ring);
-  outline-offset: -2px;
-}
-
-/* As tall as the week, until its dates are known. */
-.weekSpace {
-  height: 160px;
-}
-
-.also {
+.columns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 0 var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-8) clamp(var(--space-8), 6vw, 72px);
 }
 
-.alsoItem {
+.side {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-6);
   min-width: 0;
-  min-height: 56px;
-  border-radius: var(--radius-md);
-  color: var(--ui-TextPrimary);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.alsoTitle {
-  overflow: hidden;
-  font-weight: var(--type-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.toBuy {
+  margin-top: var(--space-2);
 }
 
 .foods {
@@ -130,23 +84,15 @@
   font-weight: var(--type-weight-medium);
 }
 
-@media (hover: hover) {
-  .more:hover {
-    color: var(--ui-TextPrimary);
-  }
-
-  a.alsoItem:hover .alsoTitle {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
   }
 }
 
 @media (max-width: 640px) {
   .page {
     gap: var(--space-6);
-  }
-
-  .weekSpace {
-    height: 90px;
   }
 }

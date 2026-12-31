@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useRef } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import Image from "next/image";
@@ -14,7 +14,7 @@ import { BodyText } from "../Typography";
 
 import { sharedRecipeQueryOptions } from "../../clientToServer/fetch/community";
 import { recipeQueryOptions } from "../../clientToServer/fetch/recipeTexts";
-import { isOwnImage } from "../../utils/isOwnImage";
+import { useRecipePhoto } from "../../hooks/useRecipePhoto";
 
 /** Scrolling moves cards past the pointer; only one it rests on is meant. */
 const REST_MS = 80;
@@ -43,8 +43,7 @@ export const RecipeCard = ({
   // Read from context directly so the card still renders without a provider
   // (stories, isolated tests); prefetching is only an optimisation.
   const queryClient = useContext(QueryClientContext);
-  // Keyed by URL so a new photo gets a fresh attempt.
-  const [brokenImage, setBrokenImage] = useState<string>();
+  const photo = useRecipePhoto(recipe?.imageURL);
   const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   if (isLoading) {
@@ -63,7 +62,6 @@ export const RecipeCard = ({
     return null;
   }
 
-  const hasImage = Boolean(recipe.imageURL) && brokenImage !== recipe.imageURL;
   const isNew =
     !shared &&
     Boolean(recipe.createdAt) &&
@@ -89,20 +87,17 @@ export const RecipeCard = ({
     <>
       <div
         className={styles.media}
-        role={!hasImage ? "img" : undefined}
-        aria-label={!hasImage ? `${recipe.title} placeholder emoji` : undefined}
+        role={!photo ? "img" : undefined}
+        aria-label={!photo ? `${recipe.title} placeholder emoji` : undefined}
       >
-        {hasImage ? (
+        {photo ? (
           <Image
-            src={recipe.imageURL}
+            {...photo}
             alt={recipe.title}
             fill
             sizes={CARD_PHOTO_SIZES}
             className={styles.mediaImage}
             priority={priority}
-            unoptimized={!isOwnImage(recipe.imageURL)}
-            referrerPolicy="no-referrer"
-            onError={() => setBrokenImage(recipe.imageURL)}
           />
         ) : (
           <span className={styles.emoji} aria-hidden="true">
