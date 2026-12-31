@@ -43,7 +43,7 @@ export default function Document() {
         <script dangerouslySetInnerHTML={{ __html: signedInRedirectScript }} />
         <meta
           name="google-site-verification"
-          content="UMRTEOBJ4OhEUrCHeC8Wg4y3wcrs24NnHR4T420NHA8"
+          content="8y924qMPxXTL1lciA-AteNiks6nRqkGqIoPqhOX_bLI"
         />
         <meta name="application-name" content="Book Cook" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
