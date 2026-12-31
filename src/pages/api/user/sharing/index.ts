@@ -16,7 +16,7 @@ export default async function handler(
   res: NextApiResponse<ResponseData>,
 ) {
   // Validate request method
-  const allowedMethods = ["GET", "POST", "DELETE"];
+  const allowedMethods = ["GET", "DELETE"];
   if (!allowedMethods.includes(req.method ?? "")) {
     res.setHeader("Allow", allowedMethods);
     return res.status(405).json({ message: "Method not allowed" });
@@ -46,7 +46,7 @@ export default async function handler(
         .json({ sharedWithUsers: user.sharedWithUsers ?? [] });
     }
 
-    // Validate shareWithEmail for POST and DELETE requests
+    // Validate shareWithEmail
     const shareWithEmail = (req.body as Partial<ShareRequestBody> | undefined)
       ?.shareWithEmail;
 
@@ -59,35 +59,6 @@ export default async function handler(
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (shareWithEmail.length > 254 || !emailRegex.test(shareWithEmail)) {
       return res.status(400).json({ message: "Invalid email format" });
-    }
-
-    // Prevent sharing with yourself
-    if (shareWithEmail.toLowerCase() === userEmail.toLowerCase()) {
-      return res.status(400).json({ message: "Cannot share with yourself" });
-    }
-
-    // POST - Share recipes with another user
-    if (req.method === "POST") {
-      // Verify target user exists
-      const otherUser = await db
-        .collection("users")
-        .findOne({ email: shareWithEmail });
-
-      if (!otherUser) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Add user to sharedWithUsers array
-      await db
-        .collection("users")
-        .updateOne(
-          { email: userEmail },
-          { $addToSet: { sharedWithUsers: shareWithEmail } },
-        );
-
-      return res
-        .status(200)
-        .json({ message: "Recipe book shared successfully" });
     }
 
     // DELETE - Remove user access

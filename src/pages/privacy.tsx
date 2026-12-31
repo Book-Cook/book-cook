@@ -39,8 +39,9 @@ export default function Privacy() {
 
       <h2>What others can see</h2>
       <p>
-        Your recipes are private until you share them. People you add in
-        Settings can see and edit all of them, and your meal plan. Anything you
+        Your recipes are private until you share them. If you gave someone
+        access to your account in the past, they can still see and edit your
+        recipes and meal plan until you remove them in Settings. Anything you
         post to Community, including reviews, is public and shows your name. If
         someone adds your Community recipe to theirs, they keep their copy even
         if you delete yours.
