@@ -4,6 +4,7 @@ import { XIcon } from "@phosphor-icons/react";
 import cx from "clsx";
 
 import styles from "./Sheet.module.css";
+import { SheetHandle } from "./SheetHandle";
 
 export type SheetProps = {
   open: boolean;
@@ -86,6 +87,7 @@ export const Sheet = ({
           ref={popupRef}
           initialFocus={initialFocus ?? popupRef}
         >
+          <SheetHandle onClose={() => onOpenChange(false)} />
           <div className={hideHeader ? styles.hiddenHeader : styles.header}>
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
             <Dialog.Close className={styles.close} aria-label="Close">

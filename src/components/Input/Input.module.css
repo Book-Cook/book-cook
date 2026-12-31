@@ -31,8 +31,10 @@
     box-shadow var(--motion-default);
 }
 
-.control:hover {
-  border-color: var(--ui-ControlBorderHover);
+@media (hover: hover) {
+  .control:hover {
+    border-color: var(--ui-ControlBorderHover);
+  }
 }
 
 .control:focus-within {
@@ -48,9 +50,11 @@
   box-shadow: none;
 }
 
-.control.disabled:hover {
-  border-color: var(--ui-ControlBorder);
-  background-color: var(--ui-ControlBackgroundDisabled);
+@media (hover: hover) {
+  .control.disabled:hover {
+    border-color: var(--ui-ControlBorder);
+    background-color: var(--ui-ControlBackgroundDisabled);
+  }
 }
 
 .control.invalid {
@@ -160,9 +164,11 @@
   min-height: 0;
 }
 
-.variantGhost .control:hover {
-  border-color: transparent;
-  background: transparent;
+@media (hover: hover) {
+  .variantGhost .control:hover {
+    border-color: transparent;
+    background: transparent;
+  }
 }
 
 .variantGhost .control:focus-within {

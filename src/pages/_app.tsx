@@ -62,6 +62,11 @@ export default function App(props: AppProps): React.ReactElement {
     <>
       <Head>
         <title>Book Cook</title>
+        {/* Reaches under the notch and home bar, where the insets are known. */}
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
         <meta name="title" content="Book Cook" />
         <meta
           name="description"

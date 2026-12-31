@@ -48,6 +48,26 @@
   }
 }
 
+.handle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .handle {
+    display: block;
+    flex-shrink: 0;
+    width: 36px;
+    height: 5px;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--ui-ControlBorder);
+  }
+
+  .handle + .header {
+    padding-top: var(--space-2);
+  }
+}
+
 .header {
   display: flex;
   align-items: center;

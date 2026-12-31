@@ -47,16 +47,17 @@ export default async function handler(
     }
 
     // Validate shareWithEmail for POST and DELETE requests
-    const { shareWithEmail } = req.body as ShareRequestBody;
+    const shareWithEmail = (req.body as Partial<ShareRequestBody> | undefined)
+      ?.shareWithEmail;
 
     // Email validation
-    if (!shareWithEmail) {
+    if (!shareWithEmail || typeof shareWithEmail !== "string") {
       return res.status(400).json({ message: "Email is required" });
     }
 
     // Basic email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(shareWithEmail)) {
+    if (shareWithEmail.length > 254 || !emailRegex.test(shareWithEmail)) {
       return res.status(400).json({ message: "Invalid email format" });
     }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
@@ -15,6 +15,8 @@ import { SidebarIcon } from "../Sidebar/SidebarIcon";
 
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useScrollMemory } from "../../hooks/useScrollMemory";
+import { rememberFirstEntry } from "../../utils/appHistory";
 import { findUrl, isSingleUrl } from "../../utils/recipeImportLinks";
 
 const loadImportDialog = () =>
@@ -58,6 +60,10 @@ export const AppShell = ({ children }: AppShellProps) => {
     loadSearchNow();
     setSearchOpen(true);
   };
+
+  useEffect(rememberFirstEntry, []);
+  const mainRef = useRef<HTMLElement>(null);
+  useScrollMemory(mainRef);
 
   const signedIn = Boolean(session);
   const profileName = session?.user?.name ?? "Account";
@@ -137,7 +143,10 @@ export const AppShell = ({ children }: AppShellProps) => {
   }
 
   return (
-    <div className={styles.shell}>
+    <div
+      className={styles.shell}
+      data-own-bar={router.pathname === "/recipes/[recipes]" || undefined}
+    >
       {/* Phones only: the sidebar's place is taken by this and the tabs. */}
       <header className={styles.mobileHeader}>
         <Link href="/recipes" className={styles.mobileLogo}>
@@ -181,7 +190,9 @@ export const AppShell = ({ children }: AppShellProps) => {
         />
       </div>
 
-      <main className={styles.main}>{children}</main>
+      <main ref={mainRef} className={styles.main}>
+        {children}
+      </main>
 
       <TabBar markPantry={isMobile} />
 

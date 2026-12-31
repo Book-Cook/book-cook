@@ -137,9 +137,11 @@
     box-shadow var(--motion-fast);
 }
 
-.closeButton:hover {
-  background: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .closeButton:hover {
+    background: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .closeButton:active {

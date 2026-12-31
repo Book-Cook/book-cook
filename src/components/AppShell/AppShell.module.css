@@ -2,6 +2,8 @@
   display: flex;
   height: 100dvh;
   width: 100%;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
   overflow: hidden;
 }
 
@@ -48,7 +50,8 @@
     background: var(--ui-PageBackground);
   }
 
-  /* A page that starts with a photo brings its own buttons. */
+  /* These pages bring their own back button and actions. */
+  .shell[data-own-bar] .mobileHeader,
   .shell:has([data-immersive]) .mobileHeader {
     display: none;
   }

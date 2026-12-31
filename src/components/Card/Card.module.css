@@ -13,16 +13,20 @@
   cursor: default;
 }
 
-.card:hover {
-  border-color: var(--ui-ControlBorder);
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--ui-ControlBorder);
+  }
 }
 
 .card.clickable {
   cursor: pointer;
 }
 
-.card.clickable:hover {
-  box-shadow: var(--shadow-md);
+@media (hover: hover) {
+  .card.clickable:hover {
+    box-shadow: var(--shadow-md);
+  }
 }
 
 .card.clickable:active {
@@ -32,5 +36,6 @@
 .card.clickable:focus-visible {
   outline: none;
   border-color: var(--brand-Primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-Primary) 22%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--brand-Primary) 22%, transparent);
 }

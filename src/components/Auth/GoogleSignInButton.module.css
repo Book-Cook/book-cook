@@ -8,9 +8,11 @@
   font-weight: var(--type-weight-medium);
 }
 
-.button.button:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
-  border-color: var(--ui-ControlBorderHover);
+@media (hover: hover) {
+  .button.button:hover:not(:disabled) {
+    background-color: var(--ui-ControlHover);
+    border-color: var(--ui-ControlBorderHover);
+  }
 }
 
 .button.button:active:not(:disabled) {

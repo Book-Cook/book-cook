@@ -16,18 +16,26 @@
   text-decoration: underline;
 }
 
-.underlineHover:hover,
 .underlineHover:focus-visible {
   text-decoration: underline;
   text-decoration-color: currentColor;
+}
+
+@media (hover: hover) {
+  .underlineHover:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
 }
 
 .underlineNone {
   text-decoration: none;
 }
 
-.link:hover {
-  color: var(--brand-Hover);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--brand-Hover);
+  }
 }
 
 .link:active {

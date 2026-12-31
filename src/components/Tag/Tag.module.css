@@ -19,8 +19,10 @@
   cursor: pointer;
 }
 
-.interactive:hover {
-  background: var(--ui-ControlPressed);
+@media (hover: hover) {
+  .interactive:hover {
+    background: var(--ui-ControlPressed);
+  }
 }
 
 .interactive:focus-visible {
@@ -42,8 +44,10 @@
   color: var(--ui-TextLabel);
 }
 
-.interactive:hover .text {
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .interactive:hover .text {
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .endIcon {
@@ -58,7 +62,9 @@
     background-color var(--motion-fast);
 }
 
-.endIcon:hover {
-  color: var(--danger-Text);
-  background: color-mix(in srgb, var(--danger-Primary) 12%, transparent);
+@media (hover: hover) {
+  .endIcon:hover {
+    color: var(--danger-Text);
+    background: color-mix(in srgb, var(--danger-Primary) 12%, transparent);
+  }
 }

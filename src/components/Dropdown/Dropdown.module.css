@@ -24,9 +24,11 @@
     box-shadow var(--motion-fast);
 }
 
-.trigger:hover:not(:disabled) {
-  border-color: var(--ui-ControlBorderHover);
-  background: var(--ui-ControlHover);
+@media (hover: hover) {
+  .trigger:hover:not(:disabled) {
+    border-color: var(--ui-ControlBorderHover);
+    background: var(--ui-ControlHover);
+  }
 }
 
 .trigger:active:not(:disabled) {

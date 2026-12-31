@@ -48,8 +48,10 @@
   background-color: var(--brand-Primary);
   color: var(--brand-OnPrimary);
 }
-.primary:hover:not(:disabled) {
-  background-color: var(--brand-Hover);
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background-color: var(--brand-Hover);
+  }
 }
 .primary:active:not(:disabled) {
   background-color: var(--brand-Pressed);
@@ -61,10 +63,12 @@
   border-color: var(--ui-ControlBorder);
   box-shadow: var(--shadow-xs);
 }
-.secondary:hover:not(:disabled) {
-  border-color: var(--ui-ControlBorderHover);
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .secondary:hover:not(:disabled) {
+    border-color: var(--ui-ControlBorderHover);
+    background-color: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 .secondary:active:not(:disabled) {
   background-color: var(--ui-ControlPressed);
@@ -75,9 +79,11 @@
   color: var(--brand-Text);
   border-color: color-mix(in srgb, var(--brand-Primary) 45%, transparent);
 }
-.outline:hover:not(:disabled) {
-  background-color: var(--brand-Subtle);
-  border-color: color-mix(in srgb, var(--brand-Primary) 60%, transparent);
+@media (hover: hover) {
+  .outline:hover:not(:disabled) {
+    background-color: var(--brand-Subtle);
+    border-color: color-mix(in srgb, var(--brand-Primary) 60%, transparent);
+  }
 }
 .outline:active:not(:disabled) {
   background-color: var(--brand-SubtleHover);
@@ -88,9 +94,11 @@
   border-color: transparent;
   color: var(--ui-TextSecondary);
 }
-.subtle:hover:not(:disabled) {
-  background-color: var(--ui-ControlHover);
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .subtle:hover:not(:disabled) {
+    background-color: var(--ui-ControlHover);
+    color: var(--ui-TextPrimary);
+  }
 }
 .subtle:active:not(:disabled) {
   background-color: var(--ui-ControlPressed);
@@ -101,8 +109,10 @@
   border-color: transparent;
   color: var(--ui-TextLabel);
 }
-.transparent:hover:not(:disabled) {
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .transparent:hover:not(:disabled) {
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .variantDestructive {
@@ -111,9 +121,11 @@
   color: var(--danger-Text);
   box-shadow: var(--shadow-xs);
 }
-.variantDestructive:hover:not(:disabled) {
-  background-color: var(--danger-Subtle);
-  border-color: color-mix(in srgb, var(--danger-Primary) 40%, transparent);
+@media (hover: hover) {
+  .variantDestructive:hover:not(:disabled) {
+    background-color: var(--danger-Subtle);
+    border-color: color-mix(in srgb, var(--danger-Primary) 40%, transparent);
+  }
 }
 .variantDestructive:active:not(:disabled) {
   background-color: color-mix(

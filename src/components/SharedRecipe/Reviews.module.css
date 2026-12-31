@@ -198,8 +198,10 @@
   content: "";
 }
 
-.link:hover {
-  color: var(--ui-TextPrimary);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--ui-TextPrimary);
+  }
 }
 
 .link:focus-visible {
