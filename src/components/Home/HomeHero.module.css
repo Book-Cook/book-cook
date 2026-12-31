@@ -21,9 +21,9 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    rgb(0 0 0 / 78%) 0%,
-    rgb(0 0 0 / 48%) 32%,
-    rgb(0 0 0 / 0%) 68%
+    rgb(0 0 0 / 82%) 0%,
+    rgb(0 0 0 / 60%) 36%,
+    rgb(0 0 0 / 0%) 76%
   );
   content: "";
 }
@@ -56,7 +56,6 @@
 .label {
   font-size: var(--type-size-sm);
   font-weight: var(--type-weight-medium);
-  opacity: 0.85;
 }
 
 .title {
