@@ -1,6 +1,7 @@
 import filterWebpackStats from "@bundle-stats/plugin-webpack-filter";
 import pwa from "@ducanh2912/next-pwa";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { StatsWriterPlugin } from "webpack-stats-plugin";
 
 import { randomUUID } from "crypto";
@@ -322,4 +323,22 @@ const nextConfig = {
   },
 };
 
-export default withBundleAnalyzer(withPWA(nextConfig));
+export default withSentryConfig(withBundleAnalyzer(withPWA(nextConfig)), {
+  org: "book-cook",
+  project: "book-cook",
+  silent: true,
+  telemetry: false,
+  // Source maps turn a crash back into readable code. Only a build with the
+  // token uploads them, and none are published with the site.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  bundleSizeOptimizations: { excludeDebugStatements: true },
+  // Wraps API routes so a report is sent before the server sleeps. Pages and
+  // libraries stay as built, which the module handling above depends on.
+  autoInstrument: {
+    serverFunctions: true,
+    middleware: false,
+    excludeServerRoutes: [/^\/(?!api\/)/],
+  },
+  buildTimeInstrumentation: false,
+});

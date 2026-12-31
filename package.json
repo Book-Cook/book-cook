@@ -47,6 +47,7 @@
     "@lexical/table": "^0.40.0",
     "@lexical/utils": "^0.40.0",
     "@phosphor-icons/react": "^2.1.10",
+    "@sentry/nextjs": "11.30.0",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-query-persist-client": "^5.108.9",
     "@upstash/qstash": "^2.13.0",

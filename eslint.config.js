@@ -26,6 +26,8 @@ export default config(
       "*.log",
       "logs/",
       "src/stubs/",
+      // Written by @sentry/nextjs during builds on Vercel.
+      "src/pages/api/sentry-tunnel.js",
     ],
   },
 
