@@ -10,10 +10,10 @@ const nameInLink = (title: string): string => {
     .replace(/[\u0300-\u036f'’]/g, "")
     .toLowerCase()
     .match(/[a-z\d]+/g);
-  return (words ?? []).reduce((name, word) => {
-    const longer = name ? `${name}-${word}` : word;
-    return longer.length > MAX_NAME_LENGTH ? name : longer;
-  }, "");
+  const name = words?.join("-") ?? "";
+  return name.length > MAX_NAME_LENGTH
+    ? name.slice(0, MAX_NAME_LENGTH + 1).replace(/-[^-]*$/, "")
+    : name;
 };
 
 /**
