@@ -6,44 +6,7 @@
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
   min-height: 44px;
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  color: var(--ui-TextPrimary);
-  font-size: var(--type-size-lg);
-  font-weight: var(--type-weight-semibold);
-  letter-spacing: var(--type-tracking-snug);
-}
-
-.more {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  color: var(--ui-TextSecondary);
-  font-size: var(--type-size-sm);
-  font-weight: var(--type-weight-medium);
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.more:focus-visible {
-  outline: 2px solid var(--focus-Ring);
-  outline-offset: -6px;
-}
-
-@media (hover: hover) {
-  .more:hover {
-    color: var(--ui-TextPrimary);
-  }
 }
 
 /* Only where there is a mouse, which can't swipe. */
@@ -166,10 +129,6 @@
     margin: 0 calc(-1 * var(--page-x-padding));
     padding: 0 var(--page-x-padding);
     scroll-padding: 0 var(--page-x-padding);
-  }
-
-  .more {
-    margin-right: calc(-1 * var(--space-2));
   }
 
   .card {

@@ -1,8 +1,7 @@
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { isOwnImage } from "src/utils/isOwnImage";
+import { useRecipePhoto } from "src/hooks/useRecipePhoto";
 import styles from "./HomeHero.module.css";
 import type { PlannedRecipe } from "../Plan/planApi";
 
@@ -19,32 +18,27 @@ export const HomeHero = ({
   /** What can be done with it. */
   children: React.ReactNode;
 }) => {
-  const [brokenImage, setBrokenImage] = useState<string>();
-  const { imageURL, emoji } = recipe;
-  const hasPhoto = Boolean(imageURL) && imageURL !== brokenImage;
+  const photo = useRecipePhoto(recipe.imageURL);
   const title = recipe.title || "Untitled Recipe";
   return (
     <section
       className={styles.hero}
-      data-plain={!hasPhoto || undefined}
+      data-plain={!photo || undefined}
       aria-label={title}
     >
-      {imageURL && hasPhoto ? (
+      {photo ? (
         <Image
-          key={imageURL}
-          src={imageURL}
+          key={photo.src}
+          {...photo}
           alt=""
           fill
           priority
           sizes="(max-width: 640px) 100vw, 1080px"
           className={styles.image}
-          unoptimized={!isOwnImage(imageURL)}
-          referrerPolicy="no-referrer"
-          onError={() => setBrokenImage(imageURL)}
         />
       ) : (
         <span className={styles.emoji} aria-hidden="true">
-          {(emoji ?? "") || "🍲"}
+          {(recipe.emoji ?? "") || "🍲"}
         </span>
       )}
       <div className={styles.about}>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 import styles from "./RecipeShelf.module.css";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
 
 /**
  * A titled row that scrolls sideways: by hand on a touch screen, by the arrows
@@ -9,11 +10,11 @@ import styles from "./RecipeShelf.module.css";
  */
 export const ShelfRow = ({
   name,
-  more,
+  moreHref,
   children,
 }: {
   name: string;
-  more?: React.ReactNode;
+  moreHref?: string;
   children: React.ReactNode;
 }) => {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -47,9 +48,7 @@ export const ShelfRow = ({
 
   return (
     <section className={styles.shelf} aria-label={name}>
-      <div className={styles.header}>
-        <h2 className={styles.name}>{name}</h2>
-        {more}
+      <SectionHeader name={name} moreHref={moreHref}>
         {!(ends.isStart && ends.isEnd) && (
           <div className={styles.arrows}>
             <button
@@ -72,7 +71,7 @@ export const ShelfRow = ({
             </button>
           </div>
         )}
-      </div>
+      </SectionHeader>
       <div ref={rowRef} className={styles.row} onScroll={measure}>
         {children}
       </div>

@@ -1,11 +1,10 @@
-import { useState } from "react";
 import { NoteIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 
 import styles from "./Plan.module.css";
 import type { PlannedRecipe } from "./planApi";
 
-import { isOwnImage } from "../../utils/isOwnImage";
+import { useRecipePhoto } from "../../hooks/useRecipePhoto";
 
 /** The recipe's photo; its emoji only when there is no photo or it fails. */
 export const PlanThumb = ({
@@ -15,14 +14,13 @@ export const PlanThumb = ({
   recipe?: PlannedRecipe | null;
   note?: boolean;
 }) => {
-  const [broken, setBroken] = useState<string>();
-  const image = recipe?.imageURL;
+  const photo = useRecipePhoto(recipe?.imageURL);
   const emoji = (recipe?.emoji ?? "") || "🍲";
-  if (image && broken !== image) {
+  if (photo) {
     return (
       <span className={styles.thumb}>
         <Image
-          src={image}
+          {...photo}
           alt=""
           width={40}
           height={40}
@@ -30,9 +28,6 @@ export const PlanThumb = ({
           // A moved entry is drawn afresh; without this its photo blinks.
           decoding="sync"
           className={styles.thumbImage}
-          unoptimized={!isOwnImage(image)}
-          referrerPolicy="no-referrer"
-          onError={() => setBroken(image)}
         />
       </span>
     );

@@ -1,10 +1,9 @@
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 import type { CommunityFront } from "src/clientToServer/fetch/community";
 import type { Recipe } from "src/clientToServer/types";
-import { isOwnImage } from "src/utils/isOwnImage";
+import { useRecipePhoto } from "src/hooks/useRecipePhoto";
 import styles from "./HeroRecipe.module.css";
 import { RecipeByline } from "../RecipeCard/RecipeByline";
 import { SaveButton } from "../SaveButton";
@@ -23,22 +22,19 @@ export const HeroRecipe = ({
   recipe: NonNullable<CommunityFront["hero"]>;
   onAdd: (recipe: Recipe) => void;
 }) => {
-  const [brokenImage, setBrokenImage] = useState<string>();
   const { _id, title, emoji, imageURL, why } = recipe;
+  const photo = useRecipePhoto(imageURL);
   return (
     <section className={styles.hero} aria-label={title}>
       <span className={styles.media}>
-        {imageURL && imageURL !== brokenImage ? (
+        {photo ? (
           <Image
-            src={imageURL}
+            {...photo}
             alt=""
             fill
             priority
             sizes="(max-width: 640px) 100vw, 860px"
             className={styles.image}
-            unoptimized={!isOwnImage(imageURL)}
-            referrerPolicy="no-referrer"
-            onError={() => setBrokenImage(imageURL)}
           />
         ) : (
           <span className={styles.emoji}>{emoji || "🍲"}</span>

@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { Recipe } from "src/clientToServer/types";
 import styles from "./RecipeShelf.module.css";
 import { ShelfRow } from "./ShelfRow";
@@ -18,21 +16,7 @@ export const RecipeShelf = ({
   /** Set for recipes from Community, to save them. */
   onAdd?: (recipe: Recipe) => void;
 }) => (
-  <ShelfRow
-    name={name}
-    more={
-      moreHref && (
-        <Link
-          href={moreHref}
-          shallow
-          className={styles.more}
-          aria-label={`See all ${name}`}
-        >
-          See all
-        </Link>
-      )
-    }
-  >
+  <ShelfRow name={name} moreHref={moreHref}>
     {recipes.map((recipe) => (
       <div key={recipe._id} className={styles.card}>
         <RecipeCard recipe={recipe} shared={Boolean(onAdd)} onAdd={onAdd} />
