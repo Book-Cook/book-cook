@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AccountSection } from "./AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
 import styles from "./Settings.module.css";
@@ -16,5 +18,8 @@ export const SettingsPage = () => (
       <SharingSection />
       <AccountSection />
     </div>
+    <Link href="/privacy" className={styles.privacy}>
+      Privacy
+    </Link>
   </div>
 );

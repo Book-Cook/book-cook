@@ -1,5 +1,6 @@
 import * as React from "react";
 import Head from "next/head";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 
 import styles from "./LandingPage.module.css";
@@ -27,6 +28,9 @@ const LandingPage = () => {
         <div className={styles.actions}>
           <GoogleSignInButton onClick={handleGoogle} />
         </div>
+        <Link href="/privacy" className={styles.privacy}>
+          Privacy
+        </Link>
       </div>
     </div>
   );

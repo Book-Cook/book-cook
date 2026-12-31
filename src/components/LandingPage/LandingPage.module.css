@@ -44,3 +44,14 @@
 .actions > button {
   height: var(--control-height-lg);
 }
+
+.privacy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextLabel);
+  text-decoration: none;
+}

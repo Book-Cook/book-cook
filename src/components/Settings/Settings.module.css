@@ -32,6 +32,17 @@
   color: var(--ui-TextLabel);
 }
 
+.privacy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-xs);
+  color: var(--ui-TextLabel);
+  text-decoration: none;
+}
+
 /* -- Sections --------------------------------------------------------- */
 
 .sections {
