@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { collectionTitle } from "src/utils/collections";
@@ -8,10 +8,7 @@ import type { RecipeTagsProps } from "./RecipeTags.types";
 
 import { useIdleImport } from "../../../../hooks/useIdleImport";
 
-const loadPicker = () =>
-  import("../../../Collections/CollectionPicker").then(
-    (m) => m.CollectionPicker,
-  );
+const loadPicker = () => import("./TagPicker").then((m) => m.TagPicker);
 
 /** A recipe's tags, each a way to others with it. */
 export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
@@ -39,19 +36,21 @@ export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
             setIsPicking(true);
           }}
         >
-          <PlusIcon size={12} weight="bold" />
-          {tags.length === 0 ? "Add tags" : "Edit"}
+          {tags.length === 0 ? (
+            <>
+              <PlusIcon size={12} weight="bold" />
+              Add tags
+            </>
+          ) : (
+            <PencilSimpleIcon size={16} />
+          )}
         </button>
       )}
-      {isPicking && Picker && (
+      {isPicking && Picker && onTagsChange && (
         <Picker
           tags={tags}
-          onClose={(next) => {
-            setIsPicking(false);
-            if (next) {
-              onTagsChange?.(next);
-            }
-          }}
+          onTagsChange={onTagsChange}
+          onClose={() => setIsPicking(false)}
         />
       )}
     </div>

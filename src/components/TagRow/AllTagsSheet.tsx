@@ -7,7 +7,6 @@ import type { communityTagsQueryOptions } from "src/clientToServer/fetch/communi
 import { collectionTitle } from "src/utils/collections";
 import { groupTags } from "src/utils/communityTags";
 import styles from "./TagRow.module.css";
-import picker from "../Collections/picker.module.css";
 import { SearchBox } from "../SearchBox";
 import { Sheet } from "../Sheet/Sheet";
 
@@ -91,7 +90,7 @@ export const AllTagsSheet = ({
         )
       }
     >
-      <div className={clsx(picker.groups, find && styles.finder)}>
+      <div className={clsx(styles.groups, find && styles.finder)}>
         {shown.map(({ name, tags }) => (
           <section key={name ?? ""} aria-label={name}>
             {name && <h3 className={styles.groupName}>{name}</h3>}
@@ -113,7 +112,7 @@ export const AllTagsSheet = ({
           </section>
         ))}
         {shown.length === 0 && isSettled && (
-          <p className={picker.empty}>
+          <p className={styles.empty}>
             {query && (!find || isFound)
               ? "No tags match."
               : "Type to find a tag."}

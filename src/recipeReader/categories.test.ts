@@ -77,4 +77,16 @@ describe("shelfFor", () => {
     expect(tags).toEqual(expect.arrayContaining(has));
     hasNot.forEach((tag) => expect(tags).not.toContain(tag));
   });
+
+  it("offers a cook's own tags as names, but not praise or known ones", () => {
+    const { dishes } = shelfFor({
+      title: "Lentil dal",
+      tags: ["christmas", "yummy", "dinner", "a,b"],
+    });
+    expect(dishes.map(({ name }) => name)).toEqual([
+      "christmas",
+      "dal",
+      "lentil dal",
+    ]);
+  });
 });

@@ -5,10 +5,6 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import type { Recipe } from "src/clientToServer";
-import {
-  recordCollectionEdit,
-  recordCollectionEdits,
-} from "src/server/collectionEdits";
 import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -188,24 +184,24 @@ export default async function handler(
           setFields.publishedAt = new Date();
         }
       }
-      if (tags) {
-        setFields.tags = tags;
-      }
 
-      if (Object.keys(setFields).length === 0) {
+      const hasOther = Object.keys(setFields).length > 0;
+      if (!hasOther && !tags) {
         return res.status(400).json({ message: "Nothing to update." });
       }
 
       // Community files it again, from the new words.
       const isRefiled = (title ?? data ?? tags ?? isPublic) !== undefined;
-      const update = {
-        $set: setFields,
-        ...(isRefiled && { $unset: { shelf: "" as const } }),
-      };
-      const save = async (filter: object): Promise<boolean> => {
+      const save = async (
+        filter: object,
+        fields: UpdateFields = setFields,
+      ): Promise<boolean> => {
         const before = await recipesCollection.findOneAndUpdate(
           { _id: new ObjectId(id), ...filter },
-          update,
+          {
+            $set: fields,
+            ...(isRefiled && { $unset: { shelf: "" as const } }),
+          },
           { projection: { owner: 1, tags: 1, isPublic: 1 } },
         );
         if (!before) {
@@ -213,12 +209,11 @@ export default async function handler(
         }
         // The save itself is done; these must not make it look failed.
         await Promise.all([
-          tags && recordCollectionEdits(db, before.owner, before.tags, tags),
           isRefiled &&
             (isPublic ?? before.isPublic) &&
             shelve(db, new ObjectId(id)),
           // Its cook wants no tags on it, so it is not given any again.
-          tags?.length === 0 &&
+          fields.tags?.length === 0 &&
             before.tags?.length > 0 &&
             recipesCollection.updateOne(
               { _id: new ObjectId(id) },
@@ -232,11 +227,16 @@ export default async function handler(
 
       // Nearly every save is the owner's: check and write in one trip.
       if (session?.user?.id) {
-        const isSaved = await save({
-          owner: session.user.id,
-          ...(isPublic && SHAREABLE),
-        });
-        if (isSaved) {
+        const own = { owner: session.user.id, ...(isPublic && SHAREABLE) };
+        // Tags are the writer's: on a copy, or from anyone else, the rest is
+        // saved without them.
+        const isSaved =
+          tags !== undefined &&
+          (await save(
+            { ...own, copiedFrom: { $exists: false } },
+            { ...setFields, tags },
+          ));
+        if (isSaved || (hasOther && (await save(own)))) {
           return res
             .status(200)
             .json({ message: "Recipe updated successfully" });
@@ -258,6 +258,12 @@ export default async function handler(
         return res
           .status(403)
           .json({ message: "Only your own recipes can be shared" });
+      }
+
+      if (!hasOther) {
+        return res
+          .status(403)
+          .json({ message: "Only its writer can change a recipe's tags" });
       }
 
       if (await save({})) {
@@ -284,10 +290,6 @@ export default async function handler(
       if (result.deletedCount === 0) {
         res.status(404).json({ message: "Recipe not found." });
         return;
-      }
-      // Its collections stay, even if it was the last one in them.
-      if (recipe.owner) {
-        await recordCollectionEdit(db, recipe.owner, recipe.tags ?? []);
       }
 
       res

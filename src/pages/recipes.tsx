@@ -1,5 +1,4 @@
 import * as React from "react";
-import { PlusIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
@@ -15,8 +14,6 @@ import type { Recipe } from "src/clientToServer/types";
 import { usefulness } from "src/utils/collections";
 import styles from "./recipes.module.css";
 import { Unauthorized } from "../components";
-import { Button } from "../components/Button";
-import { TagMenu } from "../components/Collections/TagMenu";
 import { RecipeSortDropdown } from "../components/RecipeSortDropdown";
 import { TagRow } from "../components/TagRow/TagRow";
 import { PageTitle } from "../components/Typography";
@@ -28,21 +25,11 @@ import { useRecipeSort } from "../context";
 import { DEFAULT_RECIPE_SORT } from "../context/RecipeSortProvider/RecipeSortProvider";
 import { useRecipeGridPageSize } from "../hooks";
 import { useHydrated } from "../hooks/useHydrated";
-import { useIdleImport } from "../hooks/useIdleImport";
 
 import type { ParsedUrlQuery } from "querystring";
 
 /** More than one row holds. */
 const SUGGESTED_TAGS = 20;
-
-const loadAddRecipes = () =>
-  import("../components/Collections/AddRecipesSheet").then(
-    (module) => module.AddRecipesSheet,
-  );
-const loadRecipeCollections = () =>
-  import("../components/Collections/RecipeCollections").then(
-    (module) => module.RecipeCollections,
-  );
 
 /** `?tag=dinner&tag=quick`; links from before tags said `collection`. */
 const tagsIn = ({ tag, collection }: ParsedUrlQuery): string[] =>
@@ -88,13 +75,6 @@ export default function Recipes() {
 
   const { sortOption, onSortOptionChange } = useRecipeSort();
   const selectedTags = tagsIn(useRouter().query);
-  const onlyTag = selectedTags.length === 1 ? selectedTags[0] : undefined;
-  const [AddRecipes, requestAddRecipes] = useIdleImport(loadAddRecipes);
-  const [isAdding, setIsAdding] = React.useState(false);
-  const [RecipeCollections, requestCollections] = useIdleImport(
-    loadRecipeCollections,
-  );
-  const [organizing, setOrganizing] = React.useState<Recipe>();
   // A page belongs to the list it was turned in; any other starts at its first.
   const listKey = [sortOption, ...selectedTags].join("\n");
   const [turned, setTurned] = React.useState({ listKey, page: 1 });
@@ -194,11 +174,6 @@ export default function Recipes() {
 
   const isEmpty = data !== undefined && totalCount === 0;
 
-  const addRecipes = (): void => {
-    requestAddRecipes();
-    setIsAdding(true);
-  };
-
   return (
     <div className={styles.pageContainer}>
       <div className={styles.header}>
@@ -206,9 +181,6 @@ export default function Recipes() {
           Your recipes
         </PageTitle>
         <div className={styles.controls}>
-          {onlyTag && (
-            <TagMenu key={onlyTag} name={onlyTag} onAdd={addRecipes} />
-          )}
           <RecipeSortDropdown
             value={sortOption}
             onValueChange={onSortOptionChange}
@@ -234,37 +206,16 @@ export default function Recipes() {
           error={data ? null : error}
           onPageChange={setCurrentPage}
           onPageSizeChange={() => undefined}
-          viewer={session?.user?.id}
-          onOrganize={(recipe) => {
-            requestCollections();
-            setOrganizing(recipe);
-          }}
           {...(isEmpty && {
             emptyStateMessage:
               selectedTags.length > 0 ? "Nothing here yet" : "No recipes yet",
-            emptyStateHint: onlyTag
-              ? "Pick from your recipes."
-              : "Write one or import it with New recipe.",
-            emptyStateAction: onlyTag && (
-              <Button
-                startIcon={<PlusIcon size={14} weight="bold" />}
-                onClick={addRecipes}
-              >
-                Add recipes
-              </Button>
-            ),
+            emptyStateHint:
+              selectedTags.length > 0
+                ? "Try fewer or other tags."
+                : "Write one or import it with New recipe.",
           })}
         />
       </div>
-      {onlyTag && isAdding && AddRecipes && (
-        <AddRecipes name={onlyTag} onClose={() => setIsAdding(false)} />
-      )}
-      {organizing && RecipeCollections && (
-        <RecipeCollections
-          recipe={organizing}
-          onClose={() => setOrganizing(undefined)}
-        />
-      )}
     </div>
   );
 }

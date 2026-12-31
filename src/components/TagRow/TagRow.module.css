@@ -55,6 +55,22 @@
   font-size: var(--type-size-sm);
 }
 
+.allIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.groups {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.empty {
+  composes: empty from "../Sheet/rows.module.css";
+}
+
 .groupName {
   margin: 0 0 var(--space-2);
   color: var(--ui-TextLabel);
@@ -119,6 +135,7 @@
     padding: 2px var(--page-x-padding);
     overflow-x: auto;
     scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 32px);
   }
 
   .row::-webkit-scrollbar {
@@ -127,5 +144,35 @@
 
   .tag {
     height: 36px;
+    background: var(--ui-ControlHover);
+  }
+
+  /* The words would leave no room for the tags themselves. */
+  .all {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    color: var(--ui-TextPrimary);
+  }
+
+  .allIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .allName,
+  .labelText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .label {
+    position: relative;
+    width: 1px;
+    height: 20px;
+    background: var(--ui-ControlBorder);
   }
 }

@@ -116,13 +116,22 @@ function RecipeDocument({
     return { ...fields.current, data };
   }, [initial.data]);
 
+  const viewer = useSession().data?.user?.id;
+  const canTag =
+    !initial.copiedFrom &&
+    (!viewer || !initial.owner || initial.owner === viewer);
+
   const save = async (
     content: RecipeFields,
     { keepalive }: { keepalive: boolean },
   ) => {
     const existingId = savedIdRef.current;
     if (existingId) {
-      await updateRecipe(existingId, content, { keepalive });
+      await updateRecipe(
+        existingId,
+        canTag ? content : { ...content, tags: undefined },
+        { keepalive },
+      );
     }
     const recipeId = existingId ?? (await createRecipe(content, { keepalive }));
     // Seeded before a new recipe moves onto its URL, so that route renders
@@ -204,7 +213,6 @@ function RecipeDocument({
     setPlanning(true);
   }, [preloadAddToPlan]);
 
-  const viewer = useSession().data?.user?.id;
   const [ShareSheet, preloadShareSheet] = useIdleImport(loadShareSheet);
   const [sharing, setSharing] = useState(false);
   // A recipe created here a moment ago has no owner on it yet.
@@ -318,7 +326,7 @@ function RecipeDocument({
         onTitleChange={onTitleChange}
         onEmojiChange={onEmojiChange}
         onTagsChange={onTagsChange}
-        canFile={!viewer || !initial.owner || initial.owner === viewer}
+        canTag={canTag}
       />
       {initial.copiedFrom && <CopyReviews id={initial.copiedFrom.id} />}
       {cooking && savedId && CookMode && (

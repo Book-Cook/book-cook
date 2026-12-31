@@ -227,9 +227,6 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
     db
       .collection("recipe_reports")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
-    db
-      .collection("collection_edits")
-      .createIndex({ userId: 1, name: 1 }, { unique: true }),
     db.collection("users").createIndex({ sharedWithUsers: 1 }),
     db
       .collection("mealPlans")

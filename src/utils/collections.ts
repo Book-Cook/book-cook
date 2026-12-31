@@ -4,8 +4,6 @@ export const COLLECTIONS_URL = "/api/recipes/collections";
 export type Collection = {
   name: string;
   count: number;
-  /** When it last gained, lost or changed something. */
-  editedAt: string;
   /** How much the cook used it lately. */
   used?: number;
 };
@@ -27,22 +25,10 @@ export const worthOfHaving = (recipes: number): number =>
 export const usefulness = ({ count, used = 0 }: Collection): number =>
   (used + worthOfHaving(count)) / Math.sqrt(count + 10);
 
-export type CollectionChange = {
-  name: string;
-  /** What it was called before. */
-  from?: string;
-  add: string[];
-  remove: string[];
-  /** Takes every recipe out and forgets the collection. */
-  isDeleted?: boolean;
-};
+/** Enough to be found by, too few to turn up everywhere. */
+export const MAX_TAGS = 6;
 
-export const MAX_COLLECTION_NAME = 40;
-
-export type Tagged = {
-  tags?: string[] | null;
-  createdAt?: string | Date;
-};
+export type Tagged = { tags?: string[] | null };
 
 /** As tags have always been stored. */
 export const collectionName = (text: string): string =>
@@ -51,61 +37,20 @@ export const collectionName = (text: string): string =>
 export const collectionTitle = (name: string): string =>
   name.charAt(0).toUpperCase() + name.slice(1);
 
-/**
- * Most recently edited first, given recipes newest first. One never edited
- * counts from its newest recipe. Those in `kept` are there even when empty.
- */
+/** How many recipes have each tag, the most useful first. */
 export const collectionsOf = (
   recipes: Tagged[],
-  editedAt: (name: string) => string | Date | undefined = () => undefined,
-  kept: string[] = [],
   usedOf: (name: string) => number | undefined = () => undefined,
 ): Collection[] => {
-  const byName = new Map<string, Tagged[]>(kept.map((name) => [name, []]));
-  for (const recipe of recipes) {
-    for (const name of new Set(recipe.tags ?? [])) {
-      const found = byName.get(name);
-      if (found) {
-        found.push(recipe);
-      } else {
-        byName.set(name, [recipe]);
-      }
+  const counts = new Map<string, number>();
+  for (const { tags } of recipes) {
+    for (const name of new Set(tags ?? [])) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
     }
   }
-  const timeOf = (date: string | Date | undefined): number =>
-    date ? new Date(date).getTime() || 0 : 0;
-  return [...byName]
-    .map(([name, inside]) => ({
-      name,
-      count: inside.length,
-      used: usedOf(name),
-      editedAt: new Date(
-        Math.max(timeOf(editedAt(name)), timeOf(inside.at(0)?.createdAt)),
-      ).toISOString(),
-    }))
+  return [...counts]
+    .map(([name, count]) => ({ name, count, used: usedOf(name) }))
     .sort(
-      (a, b) =>
-        b.editedAt.localeCompare(a.editedAt) || a.name.localeCompare(b.name),
+      (a, b) => usefulness(b) - usefulness(a) || a.name.localeCompare(b.name),
     );
-};
-
-/** A recipe's tags after the change, as the server will store them. */
-export const changedTags = (
-  id: string,
-  tags: string[],
-  { name, from, add, remove, isDeleted }: CollectionChange,
-): string[] => {
-  if (isDeleted) {
-    return tags.filter((tag) => tag !== name);
-  }
-  const renamed =
-    from !== undefined && from !== name && tags.includes(from)
-      ? [...tags.filter((tag) => tag !== from && tag !== name), name]
-      : tags;
-  if (remove.includes(id)) {
-    return renamed.filter((tag) => tag !== name);
-  }
-  return add.includes(id) && !renamed.includes(name)
-    ? [...renamed, name]
-    : renamed;
 };

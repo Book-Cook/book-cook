@@ -14,14 +14,21 @@ import handler from "../../../pages/api/recipes/[id]";
 
 const OWNER = "6507a5a5a5a5a5a5a5a5a5a5";
 
-const put = async (viewerId: string, body: Record<string, unknown>) => {
+const put = async (
+  viewerId: string,
+  body: Record<string, unknown>,
+  isCopy = false,
+) => {
   (getServerSession as jest.Mock).mockResolvedValue({
     user: { id: viewerId, email: "cook@example.com" },
   });
   const written = jest.fn();
-  const bulkWrite = jest.fn();
-  const findOneAndUpdate = (filter: { owner?: string }, update: unknown) => {
-    const matches = (filter.owner ?? OWNER) === OWNER;
+  const findOneAndUpdate = (
+    filter: { owner?: string; copiedFrom?: object },
+    update: unknown,
+  ) => {
+    const matches =
+      (filter.owner ?? OWNER) === OWNER && !(isCopy && filter.copiedFrom);
     if (matches) {
       written(update);
     }
@@ -35,7 +42,6 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
       findOne: jest.fn().mockResolvedValue({ owner: OWNER }),
       findOneAndUpdate,
       updateOne: jest.fn(),
-      bulkWrite,
     }),
   });
   const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
@@ -44,7 +50,7 @@ const put = async (viewerId: string, body: Record<string, unknown>) => {
     body,
   });
   await handler(req, res);
-  return { status: res._getStatusCode(), written, bulkWrite };
+  return { status: res._getStatusCode(), written };
 };
 
 describe("PUT /api/recipes/[id]", () => {
@@ -59,15 +65,18 @@ describe("PUT /api/recipes/[id]", () => {
     expect((await put(OWNER, { isPublic: true })).status).toBe(200);
   });
 
-  it("marks only the collections that changed as edited", async () => {
-    const { bulkWrite } = await put(OWNER, { tags: ["dinner", "baking"] });
-    const [[edits]] = bulkWrite.mock.calls;
-    expect(
-      edits.map(
-        (edit: { updateOne: { filter: { name: { $eq: string } } } }) =>
-          edit.updateOne.filter.name.$eq,
-      ),
-    ).toEqual(["baking", "quick"]);
+  it("lets only its writer change the tags, saving the rest without them", async () => {
+    const edit = { title: "Soup", tags: ["soup"] };
+    const setBy = async (viewer: string, isCopy = false) => {
+      const { status, written } = await put(viewer, edit, isCopy);
+      expect(status).toBe(200);
+      expect(written).toHaveBeenCalledTimes(1);
+      return written.mock.calls[0][0].$set;
+    };
+    expect(await setBy(OWNER)).toEqual(edit);
+    expect(await setBy(OWNER, true)).toEqual({ title: "Soup" });
+    expect(await setBy("guest")).toEqual({ title: "Soup" });
+    expect((await put(OWNER, { tags: ["soup"] }, true)).status).toBe(403);
   });
 
   it("rejects an update that changes nothing", async () => {

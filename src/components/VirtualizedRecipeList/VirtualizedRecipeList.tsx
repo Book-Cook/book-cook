@@ -25,9 +25,6 @@ export interface VirtualizedRecipeListProps {
   loadingMessage?: string;
   /** Other cooks' recipes, which open in Community. */
   shared?: boolean;
-  viewer?: string;
-  /** Offered on the viewer's own recipes, to choose their tags. */
-  onOrganize?: (recipe: Recipe) => void;
   /** Offered on shared recipes, to put them in the library. */
   onAdd?: (recipe: Recipe) => void;
 }
@@ -46,8 +43,6 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
   emptyStateAction,
   loadingMessage = "Loading recipes...",
   shared,
-  viewer,
-  onOrganize,
   onAdd,
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -96,13 +91,7 @@ export const VirtualizedRecipeList: React.FC<VirtualizedRecipeListProps> = ({
         <div className={styles.grid} style={recipeGridStyle}>
           {recipes.map((recipe, index) => (
             <div key={recipe._id} className={styles.cardWrapper}>
-              <RecipeCard
-                recipe={recipe}
-                priority={index < 4}
-                onOrganize={
-                  viewer && recipe.owner === viewer ? onOrganize : undefined
-                }
-              />
+              <RecipeCard recipe={recipe} priority={index < 4} />
             </div>
           ))}
         </div>
