@@ -27,9 +27,8 @@ export const planEarlyPaintScript = `
         var row = el('li', 'entry');
         var main = el(recipe ? 'a' : 'span', 'entryMain');
         if (recipe) main.href = '/recipes/' + encodeURIComponent(item.recipeId);
-        if (item.recipeId) main.append(thumb(recipe));
+        main.append(thumb(item.recipeId ? recipe : item));
         var title = el('span', 'entryTitle', !item.recipeId ? item.note : recipe ? recipe.title || 'Untitled Recipe' : 'Recipe unavailable');
-        if (!item.recipeId) title.setAttribute('data-muted', '');
         main.append(title);
         if (item.recipeId && item.scale !== 1) main.append(el('span', 'scaleBadge', (item.scale === 0.5 ? '\\u00bd' : item.scale) + '\\u00d7'));
         row.append(main, el('span', 'iconButton'));

@@ -4,7 +4,13 @@ import Link from "next/link";
 import { flushSync } from "react-dom";
 
 import styles from "./Plan.module.css";
-import { isRecipeItem, type PlanDay, type PlanItem, titleOf } from "./planApi";
+import {
+  isRecipeItem,
+  pictureOf,
+  type PlanDay,
+  type PlanItem,
+  titleOf,
+} from "./planApi";
 import { formatDay, weekStartOf } from "./planDates";
 import { PlanThumb } from "./PlanThumb";
 import { usePlanChange } from "./usePlan";
@@ -91,10 +97,8 @@ const Entry = ({
   const title = titleOf(item);
   const main = (
     <>
-      {recipe && <PlanThumb recipe={recipe.recipe} />}
-      <span className={styles.entryTitle} data-muted={!recipe || undefined}>
-        {title}
-      </span>
+      <PlanThumb recipe={pictureOf(item)} />
+      <span className={styles.entryTitle}>{title}</span>
       {recipe && recipe.scale !== 1 && (
         <span className={styles.scaleBadge}>{formatScale(recipe.scale)}</span>
       )}

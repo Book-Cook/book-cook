@@ -10,7 +10,7 @@ import {
 } from "src/server/mealPlan";
 import { getDb } from "src/utils/db";
 import { applyPlanOp, datesOf } from "src/utils/mealPlanOps";
-import { withDishEmoji } from "src/utils/recipeEmoji";
+import { mealEmoji, withDishEmoji } from "src/utils/recipeEmoji";
 import { authOptions } from "../auth/[...nextauth]";
 
 const ALLOWED_METHODS = ["GET", "POST"];
@@ -103,7 +103,7 @@ async function handleGet(
         items: items.map((item) =>
           "recipeId" in item
             ? { ...item, recipe: recipes.get(item.recipeId) ?? null }
-            : item,
+            : { ...item, emoji: mealEmoji(item.note) },
         ),
       })),
   });

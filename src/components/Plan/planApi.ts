@@ -15,7 +15,8 @@ export type PlanRecipeItem = {
   recipe?: PlannedRecipe | null;
 };
 
-export type PlanNoteItem = { id: string; note: string };
+/** A meal without a recipe, in the cook's own words. */
+export type PlanNoteItem = { id: string; note: string; emoji?: string };
 
 export type PlanItem = PlanRecipeItem | PlanNoteItem;
 
@@ -54,6 +55,10 @@ export const postPlanOp = (op: PlanOp<PlanItem>) =>
       op.type === "add" ? { ...op, item: stored(op.item) } : op,
     ),
   });
+
+/** What an entry is pictured by wherever the plan is shown. */
+export const pictureOf = (item: PlanItem): PlannedRecipe | null | undefined =>
+  isRecipeItem(item) ? item.recipe : { title: item.note, emoji: item.emoji };
 
 /** What an entry is called wherever the plan is shown. */
 export const titleOf = (item: PlanItem): string => {

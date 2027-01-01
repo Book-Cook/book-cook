@@ -28,29 +28,75 @@
   height: 100vh;
 }
 
-/* One fills the row; several share it, then scroll sideways. */
-.today {
+/* All of them in view: side by side where there is room, else stacked. */
+.meals {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meal {
+  position: relative;
+  display: flex;
+  flex: 1 1 380px;
+  align-items: center;
   gap: var(--space-4);
-  overflow-x: auto;
-  border-radius: 24px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
+  min-width: 0;
+  padding: var(--space-3);
+  padding-right: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--ui-Surface);
 }
 
-.today::-webkit-scrollbar {
-  display: none;
+.mealText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.today > * {
-  flex: 1 0 min(86%, 300px);
-  scroll-snap-align: start;
-}
-
-.notes {
-  margin: calc(-1 * var(--space-4)) 0 0;
-  color: var(--ui-TextSecondary);
+.mealTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-lg);
+  font-weight: var(--type-weight-semibold);
+  line-height: var(--type-leading-tight);
   overflow-wrap: anywhere;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The whole card opens the meal; the button sits above that. */
+.mealTitle::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  content: "";
+}
+
+.mealTitle:focus-visible {
+  outline: none;
+}
+
+.mealTitle:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--focus-Ring);
+}
+
+.mealState {
+  color: var(--ui-TextSecondary);
+  font-size: var(--type-size-sm);
+}
+
+.mealAction {
+  z-index: 1;
+  flex: none;
 }
 
 /* Three lines side by side; one under another on a phone. */
@@ -104,21 +150,8 @@
     gap: var(--space-6);
   }
 
-  /* Edge to edge, the next one showing. */
-  .today {
-    gap: var(--space-3);
-    margin-inline: calc(-1 * var(--page-x-padding));
-    padding-inline: var(--page-x-padding);
-    border-radius: 0;
-    scroll-padding-inline: var(--page-x-padding);
-  }
-
-  .today > * {
-    flex-basis: 86%;
-  }
-
-  .notes {
-    margin-top: calc(-1 * var(--space-3));
+  .meal {
+    flex-basis: 100%;
   }
 
   .glance {
