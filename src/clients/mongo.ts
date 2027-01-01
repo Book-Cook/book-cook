@@ -245,7 +245,7 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("recipe_reports")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
     db.collection("users").createIndex({ sharedWithUsers: 1 }),
-    db.collection("users").createIndex({ email: 1 }),
+    db.collection("users").createIndex({ email: 1 }, { unique: true }),
     ...Object.keys(HOURLY_LIMITS).flatMap((action) => {
       const attempts = db.collection(`${action}_attempts`);
       return [
