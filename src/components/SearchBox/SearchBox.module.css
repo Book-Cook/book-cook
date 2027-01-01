@@ -118,3 +118,23 @@
     font-size: var(--type-size-md);
   }
 }
+
+.plain {
+  --icon-size: 18px;
+}
+
+/* A phone keeps the grey field, beside its Cancel. */
+.plain .field:focus-visible {
+  border-color: transparent;
+  background: var(--ui-ControlHover);
+  box-shadow: none;
+}
+
+@media (min-width: 641px) {
+  .plain .field,
+  .plain .field:focus-visible {
+    height: 56px;
+    background: none;
+    font-size: var(--type-size-md);
+  }
+}

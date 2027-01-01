@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const PAUSE_MS = 250;
+const PAUSE_MS = 150;
 
 /** What was typed, once typing pauses: the server is not asked for each letter. */
 export const useSettled = (typed: string): string => {

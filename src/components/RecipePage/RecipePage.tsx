@@ -31,6 +31,7 @@ import { useIdleImport } from "../../hooks/useIdleImport";
 import { HttpError } from "../../utils/fetchJson";
 import { isBlankRecipe } from "../../utils/isBlankRecipe";
 import { publicRecipeUrl } from "../../utils/publicSite";
+import { rememberOpened } from "../../utils/recentRecipes";
 import { DEFAULT_EMOJI } from "../../utils/recipeEmoji";
 import { sendLink } from "../../utils/sendLink";
 import { toast } from "../../utils/toast";
@@ -232,6 +233,12 @@ function RecipeDocument({
   // A recipe created here a moment ago has no owner on it yet.
   const isOwn =
     savedId !== null && (!initial.owner || initial.owner === viewer);
+
+  useEffect(() => {
+    if (savedId) {
+      rememberOpened(savedId);
+    }
+  }, [savedId]);
 
   useEffect(() => {
     if (cooking) {
