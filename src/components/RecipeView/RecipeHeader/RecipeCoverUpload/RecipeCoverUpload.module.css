@@ -89,3 +89,22 @@
     border-radius: 0;
   }
 }
+
+@media print {
+  .root.hasCover {
+    width: 100%;
+    margin: 0;
+  }
+
+  .root:not(.hasCover),
+  .overlay {
+    display: none;
+  }
+
+  /* The recipe is what is being printed. */
+  .cover {
+    width: 70mm;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-md);
+  }
+}

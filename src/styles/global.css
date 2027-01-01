@@ -229,61 +229,76 @@ html {
     0 24px 48px -12px rgba(16, 16, 24, 0.18);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
+@media not print {
+  [data-theme="dark"] {
+    color-scheme: dark;
 
-  /* Brand Colors */
-  --brand-Primary: #7c66dc;
-  --brand-Hover: #8a75e4;
-  --brand-Pressed: #6e56cf;
-  --brand-OnPrimary: #ffffff;
-  --brand-Text: #b4a5ff;
-  --brand-Subtle: #2a2342;
-  --brand-SubtleHover: #33294f;
-  --brand-Disabled: #3a3456;
-  --brand-BackgroundDisabled: #17151f;
-  --focus-Ring: color-mix(in srgb, var(--brand-Text) 60%, transparent);
+    /* Brand Colors */
+    --brand-Primary: #7c66dc;
+    --brand-Hover: #8a75e4;
+    --brand-Pressed: #6e56cf;
+    --brand-OnPrimary: #ffffff;
+    --brand-Text: #b4a5ff;
+    --brand-Subtle: #2a2342;
+    --brand-SubtleHover: #33294f;
+    --brand-Disabled: #3a3456;
+    --brand-BackgroundDisabled: #17151f;
+    --focus-Ring: color-mix(in srgb, var(--brand-Text) 60%, transparent);
 
-  /* Danger Colors */
-  --danger-Primary: #e5484d;
-  --danger-Hover: #ec5d5e;
-  --danger-Pressed: #dc3e42;
-  --danger-Text: #ff9592;
-  --danger-Subtle: #3b1219;
-  --danger-Disabled: #6a2a2d;
-  --danger-BackgroundDisabled: #1f1416;
+    /* Danger Colors */
+    --danger-Primary: #e5484d;
+    --danger-Hover: #ec5d5e;
+    --danger-Pressed: #dc3e42;
+    --danger-Text: #ff9592;
+    --danger-Subtle: #3b1219;
+    --danger-Disabled: #6a2a2d;
+    --danger-BackgroundDisabled: #1f1416;
 
-  /* Success */
-  --rating-Star: #fbbf24;
-  --success-Primary: #3dd68c;
-  --success-Subtle: #132d21;
+    /* Success */
+    --rating-Star: #fbbf24;
+    --success-Primary: #3dd68c;
+    --success-Subtle: #132d21;
 
-  /* UI Colors */
-  --ui-PageBackground: #111113;
-  --ui-Surface: #141416;
-  --ui-Canvas: #19191c;
-  --ui-ControlHover: #222226;
-  --ui-ControlPressed: #2b2b30;
-  --ui-ControlBackgroundDisabled: #1c1c1f;
-  --ui-ControlBorder: #2c2c31;
-  --ui-ControlBorderHover: #3a3a41;
-  --ui-ControlBorderPressed: #5a5a63;
-  --ui-ControlDisabled: #55555e;
-  --ui-TextPrimary: #ededef;
-  --ui-TextSecondary: #c7c7cc;
-  --ui-TextLabel: #9696a0;
-  --ui-TextCaption: #6e6e78;
-  --ui-Divider: #232327;
-  --ui-Overlay: rgba(0, 0, 0, 0.6);
+    /* UI Colors */
+    --ui-PageBackground: #111113;
+    --ui-Surface: #141416;
+    --ui-Canvas: #19191c;
+    --ui-ControlHover: #222226;
+    --ui-ControlPressed: #2b2b30;
+    --ui-ControlBackgroundDisabled: #1c1c1f;
+    --ui-ControlBorder: #2c2c31;
+    --ui-ControlBorderHover: #3a3a41;
+    --ui-ControlBorderPressed: #5a5a63;
+    --ui-ControlDisabled: #55555e;
+    --ui-TextPrimary: #ededef;
+    --ui-TextSecondary: #c7c7cc;
+    --ui-TextLabel: #9696a0;
+    --ui-TextCaption: #6e6e78;
+    --ui-Divider: #232327;
+    --ui-Overlay: rgba(0, 0, 0, 0.6);
 
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm:
-    0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.03);
-  --shadow-md:
-    0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.4),
-    0 12px 32px -8px rgba(0, 0, 0, 0.5);
-  --shadow-lg:
-    0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 16px rgba(0, 0, 0, 0.4),
-    0 24px 56px -12px rgba(0, 0, 0, 0.6);
+    /* Elevation */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm:
+      0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.03);
+    --shadow-md:
+      0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.4),
+      0 12px 32px -8px rgba(0, 0, 0, 0.5);
+    --shadow-lg:
+      0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 16px rgba(0, 0, 0, 0.4),
+      0 24px 56px -12px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* On paper there is only the page: no menus or messages over it. */
+@media print {
+  html,
+  body {
+    height: auto;
+    min-height: 0;
+  }
+
+  body > :not(#__next) {
+    display: none !important;
+  }
 }

@@ -20,3 +20,10 @@
     --recipe-x-padding: 0px;
   }
 }
+@media print {
+  .container {
+    --recipe-column-width: 100%;
+    --recipe-x-padding: 0px;
+    display: block;
+  }
+}

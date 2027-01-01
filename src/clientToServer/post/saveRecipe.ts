@@ -1,4 +1,4 @@
-import type { CreateRecipeResponse, RecipeContent } from "../types";
+import type { CreateRecipeResponse, Recipe, RecipeContent } from "../types";
 
 type SendOptions = {
   /** Lets the request finish after the page closes; browsers cap such bodies at 64 KB. */
@@ -50,4 +50,15 @@ export const updateRecipe = async (
   options: SendOptions = {},
 ): Promise<void> => {
   await send(`/api/recipes/${recipeId}`, "PUT", content, options);
+};
+
+/** Makes a private copy of the cook's own recipe and resolves to it. */
+export const duplicateRecipe = async (recipeId: string): Promise<Recipe> => {
+  const response = await send(
+    `/api/recipes/${recipeId}/duplicate`,
+    "POST",
+    {},
+    {},
+  );
+  return (await response.json()) as Recipe;
 };

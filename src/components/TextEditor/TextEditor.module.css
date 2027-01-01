@@ -167,3 +167,25 @@
   font-weight: var(--type-weight-semibold);
   color: var(--ui-TextPrimary);
 }
+
+@media print {
+  .container,
+  .input {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .input > * {
+    max-width: none;
+  }
+
+  .heading {
+    break-after: avoid;
+  }
+
+  .listItem,
+  .paragraph {
+    break-inside: avoid;
+  }
+}

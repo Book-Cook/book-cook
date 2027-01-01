@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import { useRouter } from "next/router";
 
+import type { RecipeOptionsProps } from "./RecipeOptionsMenu";
 import styles from "./RecipeTopBar.module.css";
 import { ShareButton } from "./ShareButton";
 import type { AutosaveStatus } from "./useRecipeAutosave";
@@ -30,6 +31,9 @@ type RecipeTopBarProps = {
   /** Omitted for those, and for another site's recipe. */
   onPublish?: () => void;
   onStopLink?: () => void;
+  onDuplicate?: () => void;
+  /** Omitted until the recipe is saved. */
+  onPrint?: () => void;
   /** It is in Community. */
   isPublic: boolean;
   /** Saved from Community: it is taken out of the library, not deleted. */
@@ -62,11 +66,7 @@ const SaveStatus = ({
   );
 };
 
-const RecipeOptions = (props: {
-  isCopy: boolean;
-  onStopLink?: () => void;
-  onDelete: () => void;
-}): React.ReactElement => {
+const RecipeOptions = (props: RecipeOptionsProps): React.ReactElement => {
   const { Menu, menuProps, triggerProps } = useDeferredMenu(loadMenu);
   return Menu ? (
     <Menu {...props} {...menuProps} />
@@ -119,6 +119,8 @@ export const RecipeTopBar = ({
   onShare,
   onPublish,
   onStopLink,
+  onDuplicate,
+  onPrint,
   isPublic,
   isCopy,
   onDelete,
@@ -175,9 +177,11 @@ export const RecipeTopBar = ({
             {isPublic ? "Published" : "Publish"}
           </Button>
         )}
-        {onDelete && (
+        {onPrint && (
           <RecipeOptions
             isCopy={isCopy}
+            onPrint={onPrint}
+            onDuplicate={onDuplicate}
             onStopLink={onStopLink}
             onDelete={onDelete}
           />

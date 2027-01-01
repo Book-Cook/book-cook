@@ -1,4 +1,9 @@
-import { DotsThreeIcon, LinkBreakIcon } from "@phosphor-icons/react";
+import {
+  CopyIcon,
+  DotsThreeIcon,
+  LinkBreakIcon,
+  PrinterIcon,
+} from "@phosphor-icons/react";
 
 import styles from "./RecipeTopBar.module.css";
 import {
@@ -11,20 +16,26 @@ import {
 
 import type { DeferredMenuProps } from "../../hooks/useDeferredMenu";
 
-type RecipeOptionsMenuProps = DeferredMenuProps & {
+export type RecipeOptionsProps = {
   isCopy: boolean;
+  onPrint: () => void;
+  /** Omitted for a recipe that is not the cook's own. */
+  onDuplicate?: () => void;
   /** Omitted while no link opens it, or once it is published. */
   onStopLink?: () => void;
-  onDelete: () => void;
+  /** Omitted for a recipe that is not the cook's own. */
+  onDelete?: () => void;
 };
 
 export const RecipeOptionsMenu = ({
   isCopy,
+  onPrint,
+  onDuplicate,
   onStopLink,
   onDelete,
   defaultOpen,
   autoFocus,
-}: RecipeOptionsMenuProps): React.ReactElement => (
+}: RecipeOptionsProps & DeferredMenuProps): React.ReactElement => (
   <Menu modal={false} defaultOpen={defaultOpen}>
     <MenuTrigger>
       <button
@@ -37,14 +48,24 @@ export const RecipeOptionsMenu = ({
       </button>
     </MenuTrigger>
     <MenuContent align="end">
+      {onDuplicate && (
+        <MenuItem startIcon={<CopyIcon size={16} />} onSelect={onDuplicate}>
+          Duplicate
+        </MenuItem>
+      )}
+      <MenuItem startIcon={<PrinterIcon size={16} />} onSelect={onPrint}>
+        Print
+      </MenuItem>
       {onStopLink && (
         <MenuItem startIcon={<LinkBreakIcon size={16} />} onSelect={onStopLink}>
           Turn off link
         </MenuItem>
       )}
-      <MenuDeleteItem onSelect={onDelete}>
-        {isCopy ? "Remove from your recipes" : "Delete"}
-      </MenuDeleteItem>
+      {onDelete && (
+        <MenuDeleteItem onSelect={onDelete}>
+          {isCopy ? "Remove from your recipes" : "Delete"}
+        </MenuDeleteItem>
+      )}
     </MenuContent>
   </Menu>
 );

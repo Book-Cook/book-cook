@@ -23,9 +23,16 @@ export type RecipeDocument = {
   editedAt?: Date;
   /**
    * The shared recipe this began as a copy of. `root`: what that one, or the
-   * one before it, began as. `wording`: see `wordingOf`.
+   * one before it, began as. `wording`: see `wordingOf`. `duplicate`: set on
+   * those made on purpose, as saving it twice only makes one.
    */
-  copiedFrom?: { id: string; name?: string; root?: string; wording?: string };
+  copiedFrom?: {
+    id: string;
+    name?: string;
+    root?: string;
+    wording?: string;
+    duplicate?: string;
+  };
   /** Reported by enough people that nobody else is shown it. */
   hidden?: boolean;
   /** How many cooks have added it. */

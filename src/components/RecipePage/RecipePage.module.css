@@ -5,3 +5,9 @@
   margin: 0 auto;
   padding-bottom: var(--space-12);
 }
+
+@media print {
+  .reviews {
+    display: none;
+  }
+}
