@@ -4,7 +4,7 @@ import Link from "next/link";
 import { flushSync } from "react-dom";
 
 import styles from "./Plan.module.css";
-import { isRecipeItem, type PlanDay, type PlanItem } from "./planApi";
+import { isRecipeItem, type PlanDay, type PlanItem, titleOf } from "./planApi";
 import { formatDay, weekStartOf } from "./planDates";
 import { PlanThumb } from "./PlanThumb";
 import { usePlanChange } from "./usePlan";
@@ -23,15 +23,6 @@ type Open =
   | { view: "menu"; date: string; id: string; anchor: HTMLElement }
   | { view: "move"; date: string; id: string }
   | null;
-
-const titleOf = (item: PlanItem): string => {
-  if (!isRecipeItem(item)) {
-    return item.note;
-  }
-  return item.recipe
-    ? item.recipe.title || "Untitled Recipe"
-    : "Recipe unavailable";
-};
 
 /** A note typed in its own row. Enter or leaving saves; Escape doesn't. */
 const NoteInput = ({

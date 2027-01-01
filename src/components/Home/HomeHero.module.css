@@ -53,6 +53,20 @@
   color: var(--ui-TextPrimary);
 }
 
+/* Nothing to picture, so only as tall as its words. */
+.hero[data-words] {
+  height: auto;
+  min-height: 0;
+}
+
+.also {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--type-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .label {
   font-size: var(--type-size-sm);
   font-weight: var(--type-weight-medium);

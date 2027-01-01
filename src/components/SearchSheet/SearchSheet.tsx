@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
 
 import {
   communityFrontQueryOptions,
@@ -15,7 +16,7 @@ import {
 import { recipeTextsQueryOptions } from "src/clientToServer/fetch/recipeTexts";
 import type { Recipe } from "src/clientToServer/types";
 import { collectionTitle } from "src/utils/collections";
-import { searchOwn } from "./searchOwn";
+import { eachOnce, knownIds, searchOwn } from "./searchOwn";
 import styles from "./SearchSheet.module.css";
 import { Button } from "../Button";
 import { communityUrl } from "../Community/communityUrl";
@@ -122,6 +123,11 @@ export const SearchSheet = ({
     ...recipeTextsQueryOptions,
     staleTime: Infinity,
   });
+  const viewer = useSession().data?.user?.id;
+  const library = useMemo(
+    () => eachOnce(downloaded ?? [], viewer),
+    [downloaded, viewer],
+  );
   // The server is asked once typing pauses.
   const asked = useSettled(typed);
   // Both at once, so that nothing moves as the second arrives.
@@ -152,15 +158,12 @@ export const SearchSheet = ({
   const query = useDeferredValue(
     inCommunity && typed ? (found?.text ?? "") : typed,
   );
-  const own = useMemo(
-    () => searchOwn(downloaded ?? [], query),
-    [downloaded, query],
-  );
-  // The cook's own are already in the first list.
-  const ownIds = new Set(downloaded?.map(({ _id }) => _id));
+  const own = useMemo(() => searchOwn(library, query), [library, query]);
+  // Those the cook has, or saved a copy of, are already in the first list.
+  const known = knownIds(downloaded ?? []);
   const shared =
     typed.length > 1
-      ? (found?.recipes ?? []).filter(({ _id }) => !ownIds.has(_id))
+      ? (found?.recipes ?? []).filter(({ _id }) => !known.has(_id))
       : [];
 
   const isSettled =
@@ -171,7 +174,7 @@ export const SearchSheet = ({
   const isEmpty = own.length === 0 && shared.length === 0 && tags.length === 0;
 
   const submit = (): void => {
-    const [first] = inCommunity ? [] : searchOwn(downloaded ?? [], typed);
+    const [first] = inCommunity ? [] : searchOwn(library, typed);
     if (typed) {
       onClose();
       void router.push(

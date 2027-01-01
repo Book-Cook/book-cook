@@ -54,3 +54,13 @@ export const postPlanOp = (op: PlanOp<PlanItem>) =>
       op.type === "add" ? { ...op, item: stored(op.item) } : op,
     ),
   });
+
+/** What an entry is called wherever the plan is shown. */
+export const titleOf = (item: PlanItem): string => {
+  if (!isRecipeItem(item)) {
+    return item.note;
+  }
+  return item.recipe
+    ? item.recipe.title || "Untitled Recipe"
+    : "Recipe unavailable";
+};

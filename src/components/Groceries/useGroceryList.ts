@@ -31,8 +31,7 @@ type GroceryList = {
   /** Planned recipes that couldn't be read, and those that list nothing. */
   missing: PlanRecipeItem[];
   bare: PlanRecipeItem[];
-  /** Gives the new items' ids, as rows have them in `typed`. */
-  add: (items: string[]) => string[];
+  add: (items: string[]) => void;
   toggle: (row: GroceryRow) => void;
   remove: (row: GroceryRow) => void;
   retry: () => void;
@@ -112,15 +111,14 @@ export const useGroceryList = (
           ({ recipeId }) =>
             recipePurchases(textOf(recipeId) ?? "").length === 0,
         ),
-    add: (items) => {
-      const added = items.map((text) => ({
-        type: "add" as const,
-        id: newItemId(),
-        text,
-      }));
-      change(...added);
-      return added.map(({ id }) => id);
-    },
+    add: (items) =>
+      change(
+        ...items.map((text) => ({
+          type: "add" as const,
+          id: newItemId(),
+          text,
+        })),
+      ),
     toggle: (row) => change(...toggleRow(row, state.pantry)),
     remove: ({ typed }) =>
       change(...typed.map((id) => ({ type: "remove" as const, id }))),

@@ -16,6 +16,30 @@ const ingredientsOf = (recipe: Recipe): string => {
   return text;
 };
 
+/** The shared recipe it was saved from, or itself. */
+const originOf = ({ _id, copiedFrom }: Recipe): string => copiedFrom?.id ?? _id;
+
+/**
+ * Each dish once. People who share their recipes may both have saved one, or
+ * one may have saved the other's; the viewer's own is kept. A copy that was
+ * renamed is a dish of its own.
+ */
+export const eachOnce = (recipes: Recipe[], viewer?: string): Recipe[] => {
+  const kept = new Map<string, Recipe>();
+  for (const recipe of recipes) {
+    const key = `${originOf(recipe)} ${(recipe.title ?? "").trim().toLowerCase()}`;
+    const other = kept.get(key);
+    if (!other || (recipe.owner === viewer && other.owner !== viewer)) {
+      kept.set(key, recipe);
+    }
+  }
+  return [...kept.values()];
+};
+
+/** Ids of all that are in the library, or that something in it was saved from. */
+export const knownIds = (recipes: Recipe[]): Set<string> =>
+  new Set(recipes.flatMap((recipe) => [recipe._id, originOf(recipe)]));
+
 /**
  * The recipes with every word in their title or ingredients, those named so
  * first. With nothing typed, all of them, newest first.
