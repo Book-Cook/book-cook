@@ -28,71 +28,68 @@
   height: 100vh;
 }
 
-.columns {
+/* Three lines side by side; one under another on a phone. */
+.glance {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-8) clamp(var(--space-8), 6vw, 72px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  min-height: 48px;
 }
 
-.side {
+.fact {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 2px;
   min-width: 0;
-}
-
-.toBuy {
-  margin-top: var(--space-2);
-}
-
-.foods {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.food {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  height: 40px;
-  padding: 0 var(--space-4);
-  border-radius: 999px;
-  background: var(--ui-Surface);
   color: var(--ui-TextPrimary);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fact:focus-visible {
+  border-radius: var(--radius-md);
+  outline: 2px solid var(--focus-Ring);
+  outline-offset: 4px;
+}
+
+.factLabel {
+  flex: none;
+  color: var(--ui-TextSecondary);
   font-size: var(--type-size-sm);
 }
 
-.foodName {
+.factValue {
   overflow: hidden;
+  min-height: 24px;
   font-weight: var(--type-weight-medium);
+  line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.when {
-  flex: none;
-  color: var(--ui-TextSecondary);
-}
-
-.when[data-due] {
-  color: var(--danger-Text);
-  font-weight: var(--type-weight-medium);
-}
-
-@media (max-width: 900px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
+@media (hover: hover) {
+  .fact:hover .factValue {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
 @media (max-width: 640px) {
   .page {
     gap: var(--space-6);
+  }
+
+  .glance {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 132px;
+  }
+
+  .fact {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    height: 44px;
   }
 }

@@ -3,30 +3,38 @@ import Link from "next/link";
 
 import { useRecipePhoto } from "src/hooks/useRecipePhoto";
 import styles from "./HomeHero.module.css";
-import type { PlannedRecipe } from "../Plan/planApi";
 
-/** The one thing to cook, shown large. */
+/** The one thing that matters today, shown large. */
 export const HomeHero = ({
-  recipe,
   label,
+  title,
+  also,
   href,
+  imageURL,
+  emoji,
   children,
 }: {
-  recipe: PlannedRecipe;
   label: string;
-  href: string;
+  title: string;
+  /** What else is planned with it. */
+  also?: string;
+  /** Opened from anywhere on it. */
+  href?: string;
+  imageURL?: string;
+  /** Stands in for a missing photo. */
+  emoji?: string;
   /** What can be done with it. */
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) => {
-  const photo = useRecipePhoto(recipe.imageURL);
-  const title = recipe.title || "Untitled Recipe";
+  const photo = useRecipePhoto(imageURL);
   return (
     <section
       className={styles.hero}
       data-plain={!photo || undefined}
-      aria-label={title}
+      data-words={(!photo && !emoji) || undefined}
+      aria-label={label}
     >
-      {photo ? (
+      {photo && (
         <Image
           key={photo.src}
           {...photo}
@@ -36,19 +44,25 @@ export const HomeHero = ({
           sizes="(max-width: 640px) 100vw, 1080px"
           className={styles.image}
         />
-      ) : (
+      )}
+      {!photo && emoji && (
         <span className={styles.emoji} aria-hidden="true">
-          {(recipe.emoji ?? "") || "🍲"}
+          {emoji}
         </span>
       )}
       <div className={styles.about}>
         <span className={styles.label}>{label}</span>
         <h2 className={styles.title}>
-          <Link href={href} className={styles.link}>
-            {title}
-          </Link>
+          {href ? (
+            <Link href={href} className={styles.link}>
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
         </h2>
-        <div className={styles.actions}>{children}</div>
+        {also && <span className={styles.also}>{also}</span>}
+        {children && <div className={styles.actions}>{children}</div>}
       </div>
     </section>
   );

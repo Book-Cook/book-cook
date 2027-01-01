@@ -9,27 +9,22 @@ import { HomeHero } from "./HomeHero";
 import { Button } from "../Button";
 import { ShelfSkeleton } from "../Community/RecipeShelf";
 import { cooksUnderway } from "../CookMode/useCookSession";
-import { isRecipeItem, type PlannedRecipe } from "../Plan/planApi";
+import { isRecipeItem, type PlannedRecipe, titleOf } from "../Plan/planApi";
 import { addDays, formatDay } from "../Plan/planDates";
-import { PlanDays } from "../Plan/PlanDays";
 import { usePlanRange } from "../Plan/usePlan";
 import { useToday } from "../Plan/useToday";
-import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { PageTitle } from "../Typography";
 
 import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
 
 const loadKitchen = () => import("./HomeKitchen");
-
-const DAYS = [0, 1, 2, 3, 4, 5, 6];
+const loadSheets = () => import("../Plan/PlanSheets");
 
 type Meal = {
-  recipeId: string;
+  id: string;
   recipe: PlannedRecipe;
   scale: number;
-  /** Left part-way through. */
-  isUnderway: boolean;
 };
 
 const greeting = (): string => {
@@ -40,7 +35,7 @@ const greeting = (): string => {
   return hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
 };
 
-/** What is planned, what to buy and what to use up, then recipes to add. */
+/** A glance at today: what to eat, what is coming up, then recipes. */
 export const Home = () => {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -50,36 +45,36 @@ export const Home = () => {
   const now = useToday();
   const plan = usePlanRange(now, addDays(now, 6), signedIn);
   const recipes = useQuery({ ...recipeTextsQueryOptions, enabled: signedIn });
-  // Today and tomorrow to add to, then only days with something planned.
-  const days = DAYS.map((offset) => addDays(now, offset)).filter(
-    (date, index) =>
-      index < 2 || plan.data?.find((day) => day.date === date)?.items.length,
-  );
   const [kitchen] = useIdleImport(loadKitchen);
   const [underway] = useState(cooksUnderway);
 
-  const planned = (
+  const [sheets, requestSheets] = useIdleImport(loadSheets);
+  const [isAdding, setIsAdding] = useState(false);
+
+  // One whose recipe was deleted has nothing to show.
+  const today = (
     plan.data?.find(({ date }) => date === now)?.items ?? []
-  ).flatMap<Meal>((item) =>
-    isRecipeItem(item) && item.recipe
-      ? [
-          {
-            recipeId: item.recipeId,
-            recipe: item.recipe,
-            scale: item.scale,
-            isUnderway: underway.some(({ id }) => id === item.recipeId),
-          },
-        ]
-      : [],
+  ).filter((item) => !isRecipeItem(item) || item.recipe);
+  const started = underway.flatMap<Meal>(({ id, scale }) => {
+    const recipe =
+      recipes.data?.find(({ _id }) => _id === id) ??
+      today.filter(isRecipeItem).find(({ recipeId }) => recipeId === id)
+        ?.recipe;
+    return recipe ? [{ id, recipe, scale }] : [];
+  })[0];
+  const first = today.find(isRecipeItem) ?? today.at(0);
+  const planned =
+    first && isRecipeItem(first) && first.recipe
+      ? { id: first.recipeId, recipe: first.recipe, scale: first.scale }
+      : undefined;
+  const meal = started ?? planned;
+  const others = today.filter((item) =>
+    started
+      ? !isRecipeItem(item) || item.recipeId !== started.id
+      : item !== first,
   );
-  const unplanned = underway.flatMap<Meal>(({ id, scale }) => {
-    const recipe = recipes.data?.find(({ _id }) => _id === id);
-    return recipe && !planned.some(({ recipeId }) => recipeId === id)
-      ? [{ recipeId: id, recipe, scale, isUnderway: true }]
-      : [];
-  });
-  const meals = [...unplanned, ...planned];
-  const meal = meals.find(({ isUnderway }) => isUnderway) ?? meals.at(0);
+  const also =
+    others.length > 0 ? `With ${others.map(titleOf).join(", ")}` : undefined;
 
   // Until then there may be a meal to show first, which would push the rest.
   const isReady =
@@ -107,39 +102,63 @@ export const Home = () => {
         <>
           {meal && (
             <HomeHero
-              recipe={meal.recipe}
-              label={meal.isUnderway ? "Still cooking" : "On the menu today"}
-              href={`/recipes/${meal.recipeId}`}
+              label={started ? "Still cooking" : "Today"}
+              title={meal.recipe.title || "Untitled Recipe"}
+              also={started ? undefined : also}
+              href={`/recipes/${meal.id}`}
+              imageURL={meal.recipe.imageURL}
+              emoji={(meal.recipe.emoji ?? "") || "🍲"}
             >
               <Button
                 variant="primary"
                 size="lg"
                 onClick={() =>
-                  void router.push(
-                    `/recipes/${meal.recipeId}?cook=${meal.scale}`,
-                  )
+                  void router.push(`/recipes/${meal.id}?cook=${meal.scale}`)
                 }
               >
-                {meal.isUnderway ? "Continue cooking" : "Start cooking"}
+                {started ? "Continue cooking" : "Start cooking"}
               </Button>
             </HomeHero>
           )}
-          <div className={styles.columns}>
-            <section>
-              <SectionHeader name="This week" moreHref="/plan" more="Plan">
-                {!plan.data && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void plan.refetch()}
-                  >
-                    Couldn&apos;t load. Retry
-                  </Button>
-                )}
-              </SectionHeader>
-              <PlanDays days={days} data={plan.data} isPending={!plan.data} />
-            </section>
-            <div className={styles.side}>{kitchen && <kitchen.HomeFood />}</div>
+          {!meal && first && (
+            <HomeHero
+              label="Today"
+              title={titleOf(first)}
+              also={also}
+              href="/plan"
+            />
+          )}
+          {!meal && !first && (
+            <HomeHero
+              label="Today"
+              title={
+                plan.data ? "Nothing planned yet" : "Couldn't load your plan"
+              }
+            >
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  if (plan.data) {
+                    requestSheets();
+                    setIsAdding(true);
+                  } else {
+                    void plan.refetch();
+                  }
+                }}
+              >
+                {plan.data ? "Plan a meal" : "Try again"}
+              </Button>
+            </HomeHero>
+          )}
+          {sheets && isAdding && (
+            <sheets.AddToDaySheet
+              date={now}
+              onClose={() => setIsAdding(false)}
+            />
+          )}
+          <div className={styles.glance}>
+            {kitchen && <kitchen.HomeGlance plan={plan.data} />}
           </div>
           {kitchen && !recipes.isPending ? (
             <kitchen.HomeShelves />

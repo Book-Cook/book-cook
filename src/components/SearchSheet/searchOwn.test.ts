@@ -1,4 +1,4 @@
-import { searchOwn } from "./searchOwn";
+import { eachOnce, searchOwn } from "./searchOwn";
 
 import type { Recipe } from "../../clientToServer/types";
 
@@ -29,5 +29,32 @@ describe("searchOwn", () => {
 
   it("shows the newest when nothing is typed", () => {
     expect(titles(" ")).toEqual(["Weeknight curry", "Chicken soup"]);
+  });
+});
+
+describe("eachOnce", () => {
+  const dish = (_id: string, owner: string, title: string, from?: string) =>
+    ({
+      _id,
+      owner,
+      title,
+      ...(from && { copiedFrom: { id: from } }),
+    }) as Recipe;
+
+  it("keeps the viewer's own of a dish saved twice, and renamed copies", () => {
+    const kept = eachOnce(
+      [
+        dish("original", "partner", "Chili"),
+        dish("mine", "me", "Chili", "original"),
+        dish("renamed", "me", "Hot chili", "original"),
+        dish("unrelated", "partner", "Chili"),
+      ],
+      "me",
+    );
+    expect(kept.map(({ _id }) => _id)).toEqual([
+      "mine",
+      "renamed",
+      "unrelated",
+    ]);
   });
 });

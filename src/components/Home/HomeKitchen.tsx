@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 
 import {
   communityFrontQueryOptions,
@@ -11,89 +11,55 @@ import { dayName } from "./dayName";
 import styles from "./Home.module.css";
 import { useRecipesUsing } from "./useRecipesUsing";
 import { RecipeShelf, ShelfSkeleton } from "../Community/RecipeShelf";
-import { AddItem } from "../Groceries/AddItem";
-import { AT_HOME, type GroceryRow } from "../Groceries/groceryList";
-import { GroceryRows } from "../Groceries/GroceryRows";
+import { AT_HOME } from "../Groceries/groceryList";
 import { useGroceryList } from "../Groceries/useGroceryList";
 import { useDueSoon } from "../Pantry/useDueSoon";
+import { type PlanDay, titleOf } from "../Plan/planApi";
 import { weekStartOf } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
-import { SectionHeader } from "../SectionHeader/SectionHeader";
 
 const SHELF_SIZE = 10;
-const MAX_SOON = 4;
-const MAX_TO_BUY = 5;
 
 const NONE: Recipe[] = [];
 
-/** The first few things to buy this week. */
-const ToBuy = () => {
-  const { isLoading, sections, add, toggle, remove } = useGroceryList(
-    weekStartOf(useToday()),
-    true,
-  );
-  // Those ticked here stay, so that a slip can be taken back.
-  const [ticked, setTicked] = useState<string[]>([]);
-  // Newest first. Shown at the top, where they were typed.
-  const [added, setAdded] = useState<string[]>([]);
-  const placeOf = ({ typed }: GroceryRow): number => {
-    const place = added.findIndex((id) => typed.includes(id));
-    return place === -1 ? added.length : place;
-  };
-  const rows = sections
-    .filter(({ aisle }) => aisle !== AT_HOME)
-    .flatMap((section) => section.rows)
-    .sort((a, b) => placeOf(a) - placeOf(b));
-  const left = rows.filter(({ done }) => !done).length;
-  return (
-    <section>
-      <SectionHeader
-        name="Groceries"
-        moreHref="/groceries"
-        more={left > MAX_TO_BUY ? `See all ${left}` : "See all"}
-      />
-      <AddItem onAdd={(items) => setAdded([...add(items), ...added])} />
-      <div className={styles.toBuy} aria-busy={isLoading}>
-        <GroceryRows
-          rows={rows
-            .filter(({ key, done }) => !done || ticked.includes(key))
-            .slice(0, MAX_TO_BUY)}
-          onToggle={(row) => {
-            setTicked([...ticked, row.key]);
-            toggle(row);
-          }}
-          onRemove={remove}
-        />
-      </div>
-    </section>
-  );
-};
+const Glance = ({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: React.ReactNode;
+}) => (
+  <Link href={href} shallow className={styles.fact}>
+    <span className={styles.factLabel}>{label}</span>
+    <span className={styles.factValue}>{children}</span>
+  </Link>
+);
 
-/** What to buy, and what at home to use up. */
-export const HomeFood = () => {
+/** The next meal, what to buy and what to use up: a line each. */
+export const HomeGlance = ({ plan }: { plan?: PlanDay[] }) => {
   const now = useToday();
   const soon = useDueSoon(true);
+  const { isLoading, sections } = useGroceryList(weekStartOf(now), true);
+  const next = plan?.find(({ date, items }) => date > now && items.length > 0);
+  const toBuy = sections
+    .filter(({ aisle }) => aisle !== AT_HOME)
+    .flatMap(({ rows }) => rows)
+    .filter(({ done }) => !done).length;
   return (
     <>
-      <ToBuy />
-      {soon.length > 0 && (
-        <section>
-          <SectionHeader name="Use soon" moreHref="/pantry" more="Pantry" />
-          <ul className={styles.foods}>
-            {soon.slice(0, MAX_SOON).map(({ item, useBy = now }) => (
-              <li key={item.food} className={styles.food}>
-                <span className={styles.foodName}>{item.name}</span>
-                <span
-                  className={styles.when}
-                  data-due={useBy === now || undefined}
-                >
-                  {dayName(useBy, now)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Glance href="/plan" label={next ? dayName(next.date, now) : "Next"}>
+        {next ? titleOf(next.items[0]) : "Nothing planned"}
+      </Glance>
+      <Glance href="/groceries" label="Groceries">
+        {!isLoading && (toBuy > 0 ? `${toBuy} to buy` : "Nothing to buy")}
+      </Glance>
+      <Glance href="/pantry" label="Use soon">
+        {soon.length > 0
+          ? [...new Set(soon.map(({ item }) => item.name))].join(", ")
+          : "Nothing"}
+      </Glance>
     </>
   );
 };
