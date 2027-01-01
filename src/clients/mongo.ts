@@ -216,14 +216,20 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("recipe_views")
       .createIndex({ at: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 }),
     db.collection("recipe_reports").createIndex({ userId: 1 }),
-    // Adding a shared recipe twice at once must not make two copies.
+    // Adding a shared recipe twice at once must not make two copies, unless
+    // it is duplicated on purpose.
     db.collection("recipes").createIndex(
-      { owner: 1, "copiedFrom.id": 1 },
+      { owner: 1, "copiedFrom.id": 1, "copiedFrom.duplicate": 1 },
       {
         unique: true,
         partialFilterExpression: { "copiedFrom.id": { $exists: true } },
       },
     ),
+    // What it was before, which allowed no duplicates.
+    db
+      .collection("recipes")
+      .dropIndex("owner_1_copiedFrom.id_1")
+      .catch(() => undefined),
     db
       .collection("recipe_reports")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),

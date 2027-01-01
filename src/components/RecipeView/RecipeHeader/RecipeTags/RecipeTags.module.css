@@ -72,3 +72,9 @@
     line-height: 32px;
   }
 }
+
+@media print {
+  .tagList {
+    display: none;
+  }
+}

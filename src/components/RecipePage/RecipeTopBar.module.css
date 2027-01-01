@@ -132,3 +132,9 @@
     margin-right: calc(-1 * var(--space-2));
   }
 }
+
+@media print {
+  .bar {
+    display: none;
+  }
+}

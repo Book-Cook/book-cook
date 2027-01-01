@@ -16,7 +16,12 @@ import type { Recipe } from "../RecipeView";
 import { SCALES } from "../ScaleControl/ScaleControl";
 import type { RecipeEditorHandle } from "../TextEditor/TextEditor.types";
 
-import { createRecipe, deleteRecipe, updateRecipe } from "../../clientToServer";
+import {
+  createRecipe,
+  deleteRecipe,
+  duplicateRecipe,
+  updateRecipe,
+} from "../../clientToServer";
 import {
   forgetCopy,
   sharedRecipeQueryOptions,
@@ -65,6 +70,11 @@ const createDraft = (): Recipe => ({
   isPublic: false,
   createdAt: new Date().toISOString(),
 });
+
+/** Once the menu has closed, as printing stops everything. */
+const printPage = (): void => {
+  setTimeout(() => window.print());
+};
 
 const isSameContent = (a: Recipe, b: Recipe) =>
   a.title === b.title &&
@@ -355,6 +365,27 @@ function RecipeDocument({
     },
   });
 
+  const { mutate: duplicate } = useMutation({
+    mutationFn: async (recipeId: string) => {
+      // With what was typed a moment ago.
+      await autosave.flush();
+      return duplicateRecipe(recipeId);
+    },
+    onSuccess: (copy) => {
+      storeRecipeText(queryClient, copy);
+      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
+      void router.push(`/recipes/${copy._id}`);
+      toast.success("Recipe duplicated");
+    },
+    onError: () => toast.error("Couldn't duplicate that recipe. Try again."),
+  });
+  const duplicateThis = (): void => {
+    if (savedId) {
+      duplicate(savedId);
+    }
+  };
+
   // The photo is saved on its own, so it follows the server, not the seed.
   const imageURL = recipe?.imageURL ?? initial.imageURL;
   const shown = useMemo(() => ({ ...initial, imageURL }), [initial, imageURL]);
@@ -377,6 +408,8 @@ function RecipeDocument({
             : undefined
         }
         onStopLink={hasLink ? stopLink : undefined}
+        onDuplicate={isOwn ? duplicateThis : undefined}
+        onPrint={savedId ? printPage : undefined}
         isPublic={isPublic}
         isCopy={isCopy}
         onDelete={isOwn ? askToDelete : undefined}

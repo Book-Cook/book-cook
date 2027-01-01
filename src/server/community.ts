@@ -1052,6 +1052,38 @@ export const addShared = async (
   }
 };
 
+/** A second copy of the cook's own recipe: private, with the same credit. */
+export const duplicateRecipe = async (
+  db: Db,
+  id: ObjectId,
+  owner: string,
+): Promise<RecipeDocument | null> => {
+  const recipe = await recipesIn(db).findOne({ _id: id, owner });
+  if (!recipe) {
+    return null;
+  }
+  const { title, data, tags, emoji, imageURL, sourceUrl, copiedFrom } = recipe;
+  const _id = new ObjectId();
+  const duplicate: RecipeDocument = {
+    _id,
+    owner,
+    isPublic: false,
+    title: `${title} (copy)`,
+    data,
+    tags,
+    createdAt: new Date(),
+    emoji,
+    imageURL: imageURL ? await copyPhoto(imageURL, owner) : "",
+    ...(recipe.autoTagged && { autoTagged: true }),
+    ...(sourceUrl && { sourceUrl }),
+    ...(copiedFrom && {
+      copiedFrom: { ...copiedFrom, duplicate: _id.toString() },
+    }),
+  };
+  await recipesIn(db).insertOne(duplicate);
+  return duplicate;
+};
+
 export const reportShared = async (
   db: Db,
   id: string,

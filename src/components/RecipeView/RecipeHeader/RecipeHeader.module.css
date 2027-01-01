@@ -99,3 +99,17 @@
     text-decoration-color: currentColor;
   }
 }
+
+@media print {
+  .main {
+    padding-top: var(--space-4);
+  }
+
+  .title {
+    font-size: var(--type-size-4xl);
+  }
+
+  .actions {
+    display: none;
+  }
+}

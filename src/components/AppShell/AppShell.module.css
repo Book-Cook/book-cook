@@ -104,3 +104,22 @@
     --page-y-padding: 16px;
   }
 }
+
+/* On paper the page is as long as it is, and there is no app around it. */
+@media print {
+  .shell {
+    display: block;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .shell.shell > :not(.main) {
+    display: none;
+  }
+
+  .main {
+    padding: 0;
+    overflow: visible;
+  }
+}
