@@ -21,7 +21,7 @@ const DISHES = `
 🍜 ramen, pho, udon, soba, noodle, lo mein, chow mein, pad thai, pad see ew, laksa, mazesoba, yakisoba, vermicelli
 🍛 curry, masala, korma, vindaloo, biryani, dal, daal, dahl, rogan josh, katsu, saag, palak, rendang
 🥘 paella, casserole, tagine, shakshuka, jambalaya, ratatouille, cassoulet, hotdish, etouffee
-🍲 stew, chili $, chilli $, chile $, chili con carne, gumbo, goulash, hot pot, hotpot, pozole, posole, stroganoff, bourguignon, pot of food
+🍲 stew, canned chili, chili $, chilli $, chile $, chili con carne, gumbo, goulash, hot pot, hotpot, pozole, posole, stroganoff, bourguignon, pot of food
 🥣 soup, chowder, bisque, broth, ramen broth, gazpacho, borscht, minestrone, pozole soup, oatmeal, porridge, granola, muesli, cereal, congee, overnight oat, stock $, sopa
 🍣 sushi, sashimi, nigiri, maki, poke, sushi roll, california roll
 🍙 onigiri, rice ball, musubi
@@ -172,6 +172,7 @@ const FLAVOURS = `
 🍰 frosting, icing, dessert
 🍹 drink
 🍳 breakfast, brunch
+🥡 leftover, takeout, takeaway
 - olive oil, butter lettuce, butter bean`;
 
 const singular = (word: string): string =>
@@ -259,6 +260,9 @@ export const dishEmoji = (title: string): string | undefined => {
     .trim();
   return readDish(text.split(ASIDE)[0]) ?? readDish(text);
 };
+
+/** The emoji for a meal written in the plan without a recipe. */
+export const mealEmoji = (meal: string): string => dishEmoji(meal) ?? "🍽️";
 
 export const DEFAULT_EMOJI = "🍲";
 

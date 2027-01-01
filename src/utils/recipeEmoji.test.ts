@@ -7,6 +7,7 @@ it.each([
   ["Beef and Cabbage Stir Fry", "🥩"],
   ["Sticky Chicken with Rice", "🍗"],
   ["Turkey Chili", "🍲"],
+  ["Canned chili and potatoes", "🍲"],
   ["Sweet Chili Shrimp", "🦐"],
   ["Nut-Free Granola", "🥣"],
   ["Crème Brûlée", "🍮"],

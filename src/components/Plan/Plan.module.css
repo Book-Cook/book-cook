@@ -297,10 +297,6 @@
   field-sizing: content;
 }
 
-.entryTitle[data-muted] {
-  color: var(--ui-TextSecondary);
-}
-
 .day[data-past] .entryTitle {
   color: var(--ui-TextSecondary);
 }
@@ -377,6 +373,13 @@
   color: var(--ui-TextLabel);
   font-size: 28px;
   line-height: 1;
+}
+
+.thumb[data-size="64"] {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  font-size: 44px;
 }
 
 .thumbImage {

@@ -11,6 +11,7 @@ import { Sheet } from "../Sheet/Sheet";
 
 import { fetchRecipesPaginated } from "../../clientToServer/fetch/fetchAllRecipes";
 import { recipeTextsQueryOptions } from "../../clientToServer/fetch/recipeTexts";
+import { mealEmoji } from "../../utils/recipeEmoji";
 
 const PICKER_LIMIT = 40;
 
@@ -121,7 +122,8 @@ export const AddToDaySheet = ({
     change({ type: "add", date, item });
     onClose();
   };
-  const addNote = (text: string) => add({ id: newItemId(), note: text });
+  const addNote = (text: string) =>
+    add({ id: newItemId(), note: text, emoji: mealEmoji(text) });
 
   return (
     <Sheet
@@ -153,8 +155,8 @@ export const AddToDaySheet = ({
         >
           <SearchBox
             ref={searchRef}
-            placeholder="Search recipes or write a note"
-            aria-label="Search recipes or write a note"
+            placeholder="Search recipes or type a meal"
+            aria-label="Search recipes or type a meal"
             value={search}
             onChange={(_event, value) => {
               setSearch(value);
@@ -172,9 +174,9 @@ export const AddToDaySheet = ({
             className={styles.pickRow}
             onClick={() => addNote(note)}
           >
-            <PlanThumb note />
+            <PlanThumb recipe={{ title: note, emoji: mealEmoji(note) }} />
             <span className={styles.pickTitle}>
-              Add note <q>{note}</q>
+              Add <q>{note}</q>
             </span>
           </button>
         ) : (

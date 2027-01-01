@@ -119,6 +119,6 @@ it("reads a range, leaving out empty days", async () => {
     query: { start: "2026-03-02", end: "2026-03-08" },
   });
   expect(body.days).toEqual([
-    { date: "2026-03-03", items: [{ id: "1", note: "Out" }] },
+    { date: "2026-03-03", items: [{ id: "1", note: "Out", emoji: "🍽️" }] },
   ]);
 });
