@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRecipePhoto } from "src/hooks/useRecipePhoto";
 import styles from "./HomeHero.module.css";
 
-/** The one thing that matters today, shown large. */
+/** Something planned for today, shown large. */
 export const HomeHero = ({
   label,
   title,
-  also,
   href,
   imageURL,
   emoji,
@@ -16,8 +15,6 @@ export const HomeHero = ({
 }: {
   label: string;
   title: string;
-  /** What else is planned with it. */
-  also?: string;
   /** Opened from anywhere on it. */
   href?: string;
   imageURL?: string;
@@ -61,7 +58,6 @@ export const HomeHero = ({
             title
           )}
         </h2>
-        {also && <span className={styles.also}>{also}</span>}
         {children && <div className={styles.actions}>{children}</div>}
       </div>
     </section>

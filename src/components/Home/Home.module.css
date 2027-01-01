@@ -28,6 +28,31 @@
   height: 100vh;
 }
 
+/* One fills the row; several share it, then scroll sideways. */
+.today {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  border-radius: 24px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.today::-webkit-scrollbar {
+  display: none;
+}
+
+.today > * {
+  flex: 1 0 min(86%, 300px);
+  scroll-snap-align: start;
+}
+
+.notes {
+  margin: calc(-1 * var(--space-4)) 0 0;
+  color: var(--ui-TextSecondary);
+  overflow-wrap: anywhere;
+}
+
 /* Three lines side by side; one under another on a phone. */
 .glance {
   display: grid;
@@ -77,6 +102,23 @@
 @media (max-width: 640px) {
   .page {
     gap: var(--space-6);
+  }
+
+  /* Edge to edge, the next one showing. */
+  .today {
+    gap: var(--space-3);
+    margin-inline: calc(-1 * var(--page-x-padding));
+    padding-inline: var(--page-x-padding);
+    border-radius: 0;
+    scroll-padding-inline: var(--page-x-padding);
+  }
+
+  .today > * {
+    flex-basis: 86%;
+  }
+
+  .notes {
+    margin-top: calc(-1 * var(--space-3));
   }
 
   .glance {
