@@ -1,5 +1,6 @@
 import type { NextApiResponse } from "next";
 
+import { inBatches } from "../utils/inBatches";
 import { publicRecipePath } from "../utils/publicSite";
 
 /**
@@ -16,3 +17,13 @@ export const refreshPublicPage = async (
     console.error("Failed to refresh a public recipe page:", error);
   }
 };
+
+const REFRESHED_AT_ONCE = 20;
+
+export const refreshPublicPages = (
+  res: NextApiResponse,
+  ids: string[],
+): Promise<void> =>
+  inBatches(ids, REFRESHED_AT_ONCE, (batch) =>
+    Promise.all(batch.map((id) => refreshPublicPage(res, id))),
+  );

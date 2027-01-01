@@ -43,6 +43,7 @@ export type CommunityFront = {
   tags: string[];
   /** Some the viewer does not follow yet. */
   cooks: Cook[];
+  canAddCookbooks: boolean;
 };
 
 export type SharedRecipe = Pick<
@@ -306,9 +307,11 @@ export type CookPage = Cook & {
   followers: number;
   isFollowing: boolean;
   isYou: boolean;
+  /** It is a cookbook, and the viewer may take it out of Community. */
+  canRemove: boolean;
 };
 
-const cookUrl = (id: string) => `/api/cooks/${encodeURIComponent(id)}`;
+export const cookUrl = (id: string) => `/api/cooks/${encodeURIComponent(id)}`;
 
 export const cookQueryOptions = (id: string) =>
   queryOptions({

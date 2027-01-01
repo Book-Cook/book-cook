@@ -53,7 +53,7 @@ Run `yarn dev` and open [localhost:3200](http://localhost:3200).
 
 - **Cover uploads:** Configure [Cloudflare R2](src/lib/r2.ts) with `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`.
 - **Crash reporting:** Set `NEXT_PUBLIC_SENTRY_DSN` to send errors to [Sentry](https://sentry.io), and `SENTRY_AUTH_TOKEN` at build time for readable stack traces. [Private data is left out](src/utils/sentryPrivacy.ts).
-- **Featured recipes:** List the emails of those who may feature recipes in Community in `CURATOR_EMAILS`, separated by commas.
+- **Curators:** List the emails of those who may feature recipes and [add cookbooks](#cookbooks) in Community in `CURATOR_EMAILS`, separated by commas.
 - **Timer alerts:** Timers work while the app is open. For background alerts, configure `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, and `QSTASH_URL` from the same Upstash region. Run `npx web-push generate-vapid-keys` for `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. On iPhone, install the app first.
 
 </details>
@@ -76,3 +76,27 @@ Use the [design tokens](src/styles/global.css) in CSS Modules. Inter is availabl
 Pair [BookCookMark](src/components/BookCookMark.tsx) with visible text or a labeled control. It draws the [favicon’s silhouette](public/icons/favicon.svg) inline in the app’s text color, without a network request.
 
 </details>
+
+## Cookbooks
+
+A cookbook puts a whole book of recipes in Community under its own name. Curators choose **Add cookbook** there and pick a Markdown or text file. Each recipe starts with `# ` and its name:
+
+```md
+# Apple Pie
+
+Serves 8
+
+## Ingredients
+
+- 6 apples
+- 1 cup sugar
+
+## Steps
+
+1. Slice the apples.
+2. Bake for 40 minutes.
+
+# Baked Custard
+```
+
+Add the same cookbook again to correct its recipes or add more: those with the same name are updated, and the rest stay. To take a cookbook out, open its page and choose **Remove**. Only add books in the public domain, or that you have permission to share.

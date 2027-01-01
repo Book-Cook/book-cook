@@ -17,6 +17,7 @@ import { Unauthorized } from "../../components";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { FollowButton } from "../../components/Community/FollowButton";
+import { RemoveCookbook } from "../../components/Community/RemoveCookbook";
 import { ErrorScreen } from "../../components/FallbackScreens";
 import { PageTitle } from "../../components/Typography";
 import { VirtualizedRecipeList } from "../../components/VirtualizedRecipeList/VirtualizedRecipeList";
@@ -85,6 +86,7 @@ export default function CookPage() {
             {!cook.isYou && (
               <FollowButton cook={cook.id} isFollowing={cook.isFollowing} />
             )}
+            {cook.canRemove && <RemoveCookbook id={cook.id} name={cook.name} />}
           </>
         )}
       </div>
