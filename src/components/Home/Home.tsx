@@ -25,6 +25,8 @@ type Meal = {
   id: string;
   recipe: PlannedRecipe;
   scale: number;
+  /** Left part-way through. */
+  isStarted?: boolean;
 };
 
 const greeting = (): string => {
@@ -55,26 +57,22 @@ export const Home = () => {
   const today = (
     plan.data?.find(({ date }) => date === now)?.items ?? []
   ).filter((item) => !isRecipeItem(item) || item.recipe);
+  const planned = today.flatMap<Meal>((item) =>
+    isRecipeItem(item) && item.recipe
+      ? [{ id: item.recipeId, recipe: item.recipe, scale: item.scale }]
+      : [],
+  );
   const started = underway.flatMap<Meal>(({ id, scale }) => {
     const recipe =
       recipes.data?.find(({ _id }) => _id === id) ??
-      today.filter(isRecipeItem).find(({ recipeId }) => recipeId === id)
-        ?.recipe;
-    return recipe ? [{ id, recipe, scale }] : [];
-  })[0];
-  const first = today.find(isRecipeItem) ?? today.at(0);
-  const planned =
-    first && isRecipeItem(first) && first.recipe
-      ? { id: first.recipeId, recipe: first.recipe, scale: first.scale }
-      : undefined;
-  const meal = started ?? planned;
-  const others = today.filter((item) =>
-    started
-      ? !isRecipeItem(item) || item.recipeId !== started.id
-      : item !== first,
+      planned.find((meal) => meal.id === id)?.recipe;
+    return recipe ? [{ id, recipe, scale, isStarted: true }] : [];
+  });
+  // Each recipe once, those being cooked first.
+  const meals = [...started, ...planned].filter(
+    ({ id }, index, all) => all.findIndex((meal) => meal.id === id) === index,
   );
-  const also =
-    others.length > 0 ? `With ${others.map(titleOf).join(", ")}` : undefined;
+  const notes = today.filter((item) => !isRecipeItem(item)).map(titleOf);
 
   // Until then there may be a meal to show first, which would push the rest.
   const isReady =
@@ -100,35 +98,37 @@ export const Home = () => {
       )}
       {isReady && (
         <>
-          {meal && (
-            <HomeHero
-              label={started ? "Still cooking" : "Today"}
-              title={meal.recipe.title || "Untitled Recipe"}
-              also={started ? undefined : also}
-              href={`/recipes/${meal.id}`}
-              imageURL={meal.recipe.imageURL}
-              emoji={(meal.recipe.emoji ?? "") || "🍲"}
-            >
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() =>
-                  void router.push(`/recipes/${meal.id}?cook=${meal.scale}`)
-                }
-              >
-                {started ? "Continue cooking" : "Start cooking"}
-              </Button>
-            </HomeHero>
+          {meals.length > 0 && (
+            <div className={styles.today}>
+              {meals.map(({ id, recipe, scale, isStarted }) => (
+                <HomeHero
+                  key={id}
+                  label={isStarted ? "Still cooking" : "Today"}
+                  title={recipe.title || "Untitled Recipe"}
+                  href={`/recipes/${id}`}
+                  imageURL={recipe.imageURL}
+                  emoji={(recipe.emoji ?? "") || "🍲"}
+                >
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={() =>
+                      void router.push(`/recipes/${id}?cook=${scale}`)
+                    }
+                  >
+                    {isStarted ? "Continue cooking" : "Start cooking"}
+                  </Button>
+                </HomeHero>
+              ))}
+            </div>
           )}
-          {!meal && first && (
-            <HomeHero
-              label="Today"
-              title={titleOf(first)}
-              also={also}
-              href="/plan"
-            />
+          {meals.length > 0 && notes.length > 0 && (
+            <p className={styles.notes}>Also today: {notes.join(", ")}</p>
           )}
-          {!meal && !first && (
+          {meals.length === 0 && notes.length > 0 && (
+            <HomeHero label="Today" title={notes.join(", ")} href="/plan" />
+          )}
+          {meals.length === 0 && notes.length === 0 && (
             <HomeHero
               label="Today"
               title={
