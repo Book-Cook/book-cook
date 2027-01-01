@@ -1,10 +1,19 @@
+.start,
 .empty,
 .slash {
   position: relative;
 }
 
+.start::before {
+  content: "Write or paste your recipe";
+}
+
 .empty::before {
   content: "Press '/' for commands...";
+}
+
+.start::before,
+.empty::before {
   position: absolute;
   left: 0;
   top: 0;

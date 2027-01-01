@@ -14,6 +14,9 @@ jest.mock("@aws-sdk/client-s3", () => ({
   HeadObjectCommand: jest
     .fn()
     .mockImplementation((i) => ({ _type: "HeadObject", ...i })),
+  GetObjectCommand: jest
+    .fn()
+    .mockImplementation((i) => ({ _type: "GetObject", ...i })),
   CopyObjectCommand: jest
     .fn()
     .mockImplementation((i) => ({ _type: "CopyObject", ...i })),
@@ -52,8 +55,16 @@ function makeRes() {
   return { res: { status, json } as unknown as NextApiResponse, json, status };
 }
 
+const stored = (start: string): object => ({
+  Body: {
+    transformToByteArray: () =>
+      Promise.resolve(Buffer.from(start.padEnd(32, "\0"), "latin1")),
+  },
+});
+
 function makeDb(matchedCount = 1) {
   const collection = {
+    findOne: jest.fn().mockResolvedValue(matchedCount ? {} : null),
     updateOne: jest.fn().mockResolvedValue({ matchedCount }),
   };
   return { collection: jest.fn().mockReturnValue(collection) };
@@ -63,7 +74,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockGetServerSession.mockResolvedValue(mockSession);
   mockGetDb.mockResolvedValue(makeDb());
-  mockR2Send.mockResolvedValue({}); // All R2 calls succeed by default
+  mockR2Send.mockResolvedValue(stored("\xff\xd8\xff\xe0"));
 });
 
 describe("POST /api/upload/confirm", () => {
@@ -132,6 +143,18 @@ describe("POST /api/upload/confirm", () => {
     const { res, status } = makeRes();
     await handler(makeReq(), res);
     expect(status).toHaveBeenCalledWith(404);
+  });
+
+  it("deletes a page posing as a photo", async () => {
+    mockR2Send.mockResolvedValue(stored("<html><script>"));
+    const { res, status } = makeRes();
+    await handler(makeReq(), res);
+    expect(status).toHaveBeenCalledWith(400);
+    expect(mockR2Send.mock.calls.map((c) => c[0]._type)).toEqual([
+      "HeadObject",
+      "GetObject",
+      "DeleteObject",
+    ]);
   });
 
   it("copies file from pending to public in R2", async () => {

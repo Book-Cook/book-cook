@@ -7,21 +7,18 @@ import { z } from "zod";
 import type { Recipe } from "src/clientToServer";
 import { isChangedCopy } from "src/server/forks";
 import { refreshPublicPage } from "src/server/publicPages";
+import { recipeFields } from "src/server/recipeFields";
 import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
 
-const putBodySchema = z.object({
-  title: z.string().max(500).optional(),
-  data: z.string().optional(),
-  tags: z.array(z.string().max(200)).optional(),
+const putBodySchema = recipeFields.extend({
   imageURL: z.string().max(2000).optional(),
-  emoji: z.string().max(MAX_EMOJI_LENGTH).optional(),
   isPublic: z.boolean().optional(),
   hasLink: z.boolean().optional(),
 });
 
 import { getDb } from "../../../utils/db";
-import { MAX_EMOJI_LENGTH, withDishEmoji } from "../../../utils/recipeEmoji";
+import { withDishEmoji } from "../../../utils/recipeEmoji";
 
 type UpdateFields = {
   title?: string;

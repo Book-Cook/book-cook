@@ -1,21 +1,6 @@
-import { $isListItemNode, $isListNode, type ListNode } from "@lexical/list";
-import { $isHeadingNode } from "@lexical/rich-text";
-import { $isTableNode, type TableNode } from "@lexical/table";
-import {
-  $getRoot,
-  $isElementNode,
-  $isTextNode,
-  createEditor,
-  type LexicalNode,
-} from "lexical";
-
 import { endsRecipe, isClutter, isTickBox, resumesRecipe } from "./clutter";
 import { readQuantity } from "./quantity";
 import { splitRun } from "./runs";
-import {
-  importRecipeMarkdown,
-  recipeEditorNodes,
-} from "../components/TextEditor/textEditorConfig";
 
 export type Block =
   | { type: "heading"; level: number; text: string }
@@ -39,52 +24,50 @@ const clean = (text: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-const isAllBold = (nodes: LexicalNode[]): boolean => {
-  const texts = nodes
-    .flatMap((node) => ($isElementNode(node) ? node.getAllTextNodes() : [node]))
-    .filter((node) => clean(node.getTextContent()));
-  return (
-    texts.length > 0 &&
-    texts.every((node) => $isTextNode(node) && node.hasFormat("bold"))
-  );
-};
+type Line = { text: string; bold: boolean };
 
-const listBlocks = (list: ListNode, depth: number, out: Block[]): void => {
-  for (const item of list.getChildren()) {
-    if (!$isListItemNode(item)) {
-      continue;
-    }
-    const content = item.getChildren().filter((child) => !$isListNode(child));
-    const own = clean(content.map((child) => child.getTextContent()).join(""));
-    if (own) {
-      out.push({
-        type: "item",
-        ordered: list.getListType() === "number",
-        depth,
-        text: own,
-        bold: isAllBold(content),
-      });
-    }
-    for (const child of item.getChildren()) {
-      if ($isListNode(child)) {
-        listBlocks(child, depth + 1, out);
-      }
-    }
-  }
+const BOLD = "\uE000";
+const BOLD_END = "\uE001";
+const ESCAPED = 0xe100;
+const MARKS: [RegExp, isBold: boolean][] = [
+  [/(?<!`)`([^`]+)`(?!`)/g, false],
+  [/\*{2,3}(?=[^\s*])(.+?)(?<=\S)\*{2,3}/g, true],
+  [/(?<![\p{L}\p{N}])_{2,3}(?=\S)(.+?)(?<=\S)_{2,3}(?![\p{L}\p{N}])/gu, true],
+  [/==(?=\S)(.+?)(?<=\S)==/g, false],
+  [/~~(?=\S)(.+?)(?<=\S)~~/g, false],
+  [/(?<!\*)\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?!\*)/g, false],
+  [/(?<![\p{L}\p{N}])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}])/gu, false],
+];
+
+/** The words of a line without the marks that style them. */
+const readLine = (markdown: string): Line => {
+  const marked = MARKS.reduce(
+    (text, [mark, isBold]) =>
+      text.replace(mark, isBold ? `${BOLD}$1${BOLD_END}` : "$1"),
+    markdown.replace(/\\([*_`~\\])/g, (_, char: string) =>
+      String.fromCharCode(ESCAPED + char.charCodeAt(0)),
+    ),
+  );
+  const text = clean(
+    marked
+      .replace(/[\uE000\uE001]/g, "")
+      .replace(/[\uE100-\uE17F]/g, (char) =>
+        String.fromCharCode(char.charCodeAt(0) - ESCAPED),
+      )
+      .replace(/&#(\d{1,6});/g, (_, code: string) =>
+        String.fromCodePoint(Number(code)),
+      ),
+  );
+  const notBold = clean(marked.replace(/\uE000[^\uE001]*\uE001/g, ""));
+  return { text, bold: text !== "" && notBold === "" };
 };
 
 /** One line per row, amount first whichever column it is in. */
-const tableBlocks = (table: TableNode): Block[] => {
-  const rows = table
-    .getChildren()
-    .filter($isElementNode)
-    .map((row) =>
-      row
-        .getChildren()
-        .map((cell) => clean(cell.getTextContent()))
-        .filter(Boolean),
-    )
-    .filter((cells) => cells.length > 0);
+const tableBlocks = (lines: string[]): Block[] => {
+  const rows = lines
+    .map((line) => line.split("|").slice(1, -1).map(clean))
+    .filter((cells) => !cells.every((cell) => /^[\s\-:]*$/.test(cell)))
+    .map((cells) => cells.filter(Boolean));
   const hasAmount = (cells: string[]) =>
     cells.some((cell) => readQuantity(cell) !== null);
   const body = rows.length > 1 && !hasAmount(rows[0]) ? rows.slice(1) : rows;
@@ -151,25 +134,67 @@ const lineBlocks = (text: string, bold: boolean, isFirst: boolean): Block[] => {
   ];
 };
 
-const toBlocks = (nodes: LexicalNode[]): Block[] => {
+const TABLE_ROW = /^\|.+\|/;
+const RULE = /^(?:---|\*\*\*|___)\s*$/;
+const HEADING = /^(#{1,6})\s(.*)/;
+const QUOTE = /^>\s/;
+const LIST_ITEM = /^(\s*)(?:(\d+)\.|[-*+])\s(.*)/;
+
+/** A tab or four spaces, as the editor nests them. */
+const depthOf = (indent: string): number =>
+  (indent.match(/\t/g)?.length ?? 0) +
+  Math.floor((indent.match(/ /g)?.length ?? 0) / 4);
+
+/**
+ * Far past any real recipe. The readers compare the words of a line with each
+ * other, so without a limit one endless line would hold up the server.
+ */
+const MAX_LINE = 2000;
+const MAX_TEXT = 60_000;
+
+/** False when the limits would leave some of it out. */
+export const isReadWhole = (markdown: string): boolean =>
+  markdown.length <= MAX_TEXT &&
+  markdown.split("\n").every((line) => line.length <= MAX_LINE);
+
+const toBlocks = (markdown: string): Block[] => {
   const out: Block[] = [];
-  for (const node of nodes) {
-    if ($isHeadingNode(node)) {
-      out.push({
-        type: "heading",
-        level: Number(node.getTag().slice(1)),
-        text: clean(node.getTextContent()),
-      });
-    } else if ($isListNode(node)) {
-      listBlocks(node, 0, out);
-    } else if ($isTableNode(node)) {
-      out.push(...tableBlocks(node));
-    } else if ($isElementNode(node) && !node.isInline()) {
-      const bold = isAllBold(node.getChildren());
-      for (const line of node.getTextContent().split("\n")) {
-        if (clean(line)) {
-          out.push(...lineBlocks(clean(line), bold, out.length === 0));
-        }
+  const lines = markdown
+    .slice(0, MAX_TEXT)
+    .split("\n")
+    .map((line) => line.slice(0, MAX_LINE));
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at];
+    if (TABLE_ROW.test(line) && lines[at + 1]?.startsWith("|")) {
+      const after = lines.findIndex((l, i) => i > at && !l.startsWith("|"));
+      const end = after === -1 ? lines.length : after;
+      out.push(...tableBlocks(lines.slice(at, end)));
+      at = end - 1;
+      continue;
+    }
+    if (RULE.test(line)) {
+      continue;
+    }
+    const heading = HEADING.exec(line);
+    const item = heading ? null : LIST_ITEM.exec(line);
+    if (heading) {
+      const { text } = readLine(heading[2]);
+      out.push({ type: "heading", level: heading[1].length, text });
+    } else if (item) {
+      const { text, bold } = readLine(item[3]);
+      if (text) {
+        out.push({
+          type: "item",
+          ordered: item[2] !== undefined,
+          depth: depthOf(item[1]),
+          text,
+          bold,
+        });
+      }
+    } else {
+      const { text, bold } = readLine(line.replace(QUOTE, ""));
+      if (text) {
+        out.push(...lineBlocks(text, bold, out.length === 0));
       }
     }
   }
@@ -207,15 +232,9 @@ const withoutClutter = (blocks: Block[]): Block[] => {
   return out;
 };
 
-/** Reads the markdown exactly as the editor does, so both see the same document. */
-export const readBlocks = (markdown: string): Block[] => {
-  const editor = createEditor({
-    namespace: "RecipeReader",
-    nodes: recipeEditorNodes,
-    onError: (error: Error) => {
-      throw error;
-    },
-  });
-  editor.update(() => importRecipeMarkdown(markdown), { discrete: true });
-  return withoutClutter(editor.read(() => toBlocks($getRoot().getChildren())));
-};
+/**
+ * Reads the markdown the editor saves. Written out here because the editor's
+ * own reader is large, and groceries and plans need this on every page.
+ */
+export const readBlocks = (markdown: string): Block[] =>
+  withoutClutter(toBlocks(markdown));

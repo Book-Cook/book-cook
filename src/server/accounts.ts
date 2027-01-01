@@ -6,7 +6,7 @@ import { getDb } from "../utils/db";
 
 /**
  * Deletes someone and everything of theirs but photos. Returns the recipes they
- * had published, whose public pages are then to be refreshed.
+ * had shared, whose public pages are then to be refreshed.
  */
 export const deleteUser = async (id: string): Promise<string[]> => {
   const client = await getMongoClient();
@@ -22,18 +22,20 @@ export const deleteUser = async (id: string): Promise<string[]> => {
       }
 
       // Copies others made stay theirs, but no longer name this person.
-      const shared = await db
+      const own = await db
         .collection("recipes")
         .find(
-          { owner: id, publishedAt: { $exists: true } },
-          { projection: { _id: 1 }, session },
+          { owner: id },
+          {
+            projection: { publishedAt: 1, isPublic: 1, hasLink: 1 },
+            session,
+          },
         )
-        .map(({ _id }) => _id.toString())
         .toArray();
       await db
         .collection("recipes")
         .updateMany(
-          { "copiedFrom.id": { $in: shared } },
+          { "copiedFrom.id": { $in: own.map(({ _id }) => _id.toString()) } },
           { $unset: { "copiedFrom.name": "" } },
           { session },
         );
@@ -67,7 +69,13 @@ export const deleteUser = async (id: string): Promise<string[]> => {
           { $pull: { sharedWithUsers: user.email } },
           { session },
         );
-      return shared;
+      // The rest have no public page: unsharing one removes it.
+      return own
+        .filter(
+          ({ publishedAt, isPublic, hasLink }) =>
+            Boolean(publishedAt) || isPublic === true || hasLink === true,
+        )
+        .map(({ _id }) => _id.toString());
     });
   } finally {
     await session.endSession();

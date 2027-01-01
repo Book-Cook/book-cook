@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
@@ -392,6 +393,9 @@ function RecipeDocument({
 
   return (
     <>
+      <Head>
+        <title>{`${title.trim() || "New recipe"} · Book Cook`}</title>
+      </Head>
       <RecipeTopBar
         title={title}
         emoji={emoji}
@@ -519,7 +523,7 @@ export const RecipePage = () => {
     [],
   );
 
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     ...recipeQueryOptions(queryClient, routeId),
     enabled: Boolean(routeId) && !isDraft,
   });
@@ -553,7 +557,20 @@ export const RecipePage = () => {
   // (deleted, or no longer shared).
   const refused = error instanceof HttpError && error.status < 500;
   if (!isDraft && (refused || !data)) {
-    return <ErrorScreen />;
+    return refused && error.status !== 401 ? (
+      <ErrorScreen
+        title="Recipe not found"
+        message="It may have been deleted, or is no longer shared with you."
+        action={{
+          label: "Your recipes",
+          onClick: () => void router.push("/recipes"),
+        }}
+      />
+    ) : (
+      <ErrorScreen
+        action={{ label: "Try again", onClick: () => void refetch() }}
+      />
+    );
   }
 
   if (isReadOnly && !refused) {

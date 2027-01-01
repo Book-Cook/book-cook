@@ -1,4 +1,4 @@
-import { readBlocks, type Block } from "./blocks";
+import { isReadWhole, readBlocks, type Block } from "./blocks";
 import { isFact, startsWithAmount } from "./lines";
 import { readSections, sectionLabel } from "./readRecipeText";
 import { findFormattedName, findName, withoutMarkup } from "./recipeName";
@@ -130,6 +130,9 @@ const readFormatted = (pasted: string): TidyRecipe | null => {
  * paste can be left exactly as it was.
  */
 export const tidyRecipeText = (text: string): TidyRecipe | null => {
+  if (!isReadWhole(text)) {
+    return null;
+  }
   if (isFormatted(text)) {
     return readFormatted(text.replace(/\r\n?/g, "\n").replace(INVISIBLE, ""));
   }

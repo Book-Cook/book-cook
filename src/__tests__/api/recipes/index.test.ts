@@ -258,7 +258,7 @@ describe("/api/recipes", () => {
   test("POST with session inserts recipe", async () => {
     const req = {
       method: "POST",
-      body: { title: "Title", data: {}, tags: [] },
+      body: { title: "Title", data: "", tags: [] },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
     const res = mockRes();
