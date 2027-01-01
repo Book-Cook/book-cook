@@ -15,6 +15,8 @@ export interface SearchBoxProps extends Omit<
    * Shows a clear button that resets the input to empty.
    */
   allowClear?: boolean;
+  /** For the top of a palette: the panel is its frame. */
+  plain?: boolean;
 }
 
 export type SearchButtonProps = {

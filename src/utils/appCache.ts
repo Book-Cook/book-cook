@@ -5,6 +5,7 @@ import type {
 import { del, get, set } from "idb-keyval";
 import { signOut } from "next-auth/react";
 
+import { RECENT_RECIPES_KEY } from "./recentRecipes";
 import { SIGNED_IN_HINT_KEY } from "./signedInHint";
 import { PLAN_SNAPSHOT_KEY } from "../components/Plan/planSnapshot";
 import { RECIPES_SNAPSHOT_KEY } from "../components/VirtualizedRecipeList/recipesSnapshot";
@@ -83,6 +84,7 @@ export const clearSignedInState = async (): Promise<void> => {
     localStorage.removeItem(SIGNED_IN_HINT_KEY);
     localStorage.removeItem(PLAN_SNAPSHOT_KEY);
     localStorage.removeItem(RECIPES_SNAPSHOT_KEY);
+    localStorage.removeItem(RECENT_RECIPES_KEY);
   } catch {
     // See setSignedInHint
   }

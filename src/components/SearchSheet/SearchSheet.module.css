@@ -1,49 +1,111 @@
-/* On a wide screen the panel keeps its size while results come and go. */
 .results {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  min-height: 344px;
+  gap: var(--space-3);
 }
 
 .heading {
-  margin: 0 0 var(--space-1);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
   color: var(--ui-TextLabel);
   font-size: var(--type-size-xs);
   font-weight: var(--type-weight-medium);
 }
 
 .row {
-  composes: row from "../Sheet/rows.module.css";
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One highlight, whether the pointer or the arrow keys put it there. */
+@media (hover: hover) {
+  .row[aria-selected="true"] {
+    background: var(--ui-ControlHover);
+  }
+}
+
+@media (hover: none) {
+  .row {
+    font-size: var(--type-size-md);
+  }
+
+  .row:active {
+    background: var(--ui-ControlHover);
+  }
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ui-TextLabel);
 }
 
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
+.title,
+.caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .title {
-  composes: title from "../Sheet/rows.module.css";
+  font-weight: var(--type-weight-medium);
 }
 
-.creator {
-  color: var(--ui-TextLabel);
-  font-size: var(--type-size-xs);
-}
-
-/* A quiet figure at the row's end. */
+.caption,
 .score {
   color: var(--ui-TextLabel);
   font-size: var(--type-size-xs);
 }
 
-/* Its label lines up with the rows above. */
-.more.more {
-  margin: 0 -12px;
+/* Holds the place of what is being looked up. */
+.waiting::before,
+.waiting::after {
+  border-radius: var(--radius-md);
+  background: var(--ui-ControlHover);
+  content: "";
+}
+
+.waiting::before {
+  width: 40px;
+  height: 40px;
+}
+
+.waiting::after {
+  width: 40%;
+  height: 12px;
 }
 
 .empty {
-  composes: empty from "../Sheet/rows.module.css";
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
 }

@@ -20,6 +20,11 @@ export type SheetProps = {
    * height on a phone, so the field stays put as results come and go.
    */
   search?: React.ReactNode;
+  /**
+   * The search is the whole header, and the panel never changes size. Fills a
+   * phone's screen.
+   */
+  palette?: boolean;
   bodyRef?: React.RefObject<HTMLDivElement | null>;
 };
 
@@ -65,6 +70,7 @@ export const Sheet = ({
   initialFocus,
   hideHeader = false,
   search,
+  palette = false,
   bodyRef,
 }: SheetProps) => {
   const popupRef = useRef<HTMLDivElement>(null);
@@ -83,20 +89,33 @@ export const Sheet = ({
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.overlay} />
         <Dialog.Popup
-          className={cx(styles.sheet, search && styles.searchable)}
+          className={cx(
+            styles.sheet,
+            search && styles.searchable,
+            palette && styles.palette,
+          )}
           ref={popupRef}
           initialFocus={initialFocus ?? popupRef}
         >
-          <SheetHandle onClose={() => onOpenChange(false)} />
-          <div className={hideHeader ? styles.hiddenHeader : styles.header}>
+          {!palette && <SheetHandle onClose={() => onOpenChange(false)} />}
+          <div
+            className={
+              hideHeader || palette ? styles.hiddenHeader : styles.header
+            }
+          >
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-            <Dialog.Close className={styles.close} aria-label="Close">
-              <XIcon size={18} />
-            </Dialog.Close>
+            {!palette && (
+              <Dialog.Close className={styles.close} aria-label="Close">
+                <XIcon size={18} />
+              </Dialog.Close>
+            )}
           </div>
           {search && (
             <div ref={searchAreaRef} className={styles.search}>
               {search}
+              {palette && (
+                <Dialog.Close className={styles.cancel}>Cancel</Dialog.Close>
+              )}
             </div>
           )}
           <div

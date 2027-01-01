@@ -19,7 +19,15 @@ const ClearButton = ({ onClick }: { onClick: () => void }) => (
 /** The one search field: every place that searches uses this. */
 export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
   (
-    { allowClear = true, className, onChange, value, defaultValue, ...rest },
+    {
+      allowClear = true,
+      plain = false,
+      className,
+      onChange,
+      value,
+      defaultValue,
+      ...rest
+    },
     ref,
   ) => {
     const [internalValue, setInternalValue] = React.useState<string>(
@@ -47,7 +55,7 @@ export const SearchBox = React.forwardRef<HTMLInputElement, SearchBoxProps>(
     };
 
     return (
-      <div className={styles.root}>
+      <div className={cx(styles.root, plain && styles.plain)}>
         <MagnifyingGlassIcon className={styles.icon} aria-hidden />
         <input
           ref={ref}

@@ -14,21 +14,28 @@ const recipes = [
   recipe("Chicken soup", "Ingredients\n- 1 carrot", "2024-01-01"),
 ];
 const titles = (query: string) =>
-  searchOwn(recipes, query).map(({ title }) => title);
+  searchOwn(recipes, query).map(({ recipe: { title } }) => title);
 
 describe("searchOwn", () => {
   it("finds by title first, then by ingredient, needing every word", () => {
     expect(titles("chicken")).toEqual(["Chicken soup", "Weeknight curry"]);
     expect(titles("curry COCONUT")).toEqual(["Weeknight curry"]);
     expect(titles("chicken tofu")).toEqual([]);
+    expect(searchOwn(recipes, "thigh")[0].ingredient).toBe("2 chicken thighs");
   });
 
   it("ignores words that are only in the steps", () => {
     expect(titles("pan")).toEqual([]);
   });
 
-  it("shows the newest when nothing is typed", () => {
-    expect(titles(" ")).toEqual(["Weeknight curry", "Chicken soup"]);
+  it("puts names starting so first, and ignores accents", () => {
+    const named = ["Rice", "Spiced Ice", "Ice cream", "Jalapeño dip"].map(
+      (title) => recipe(title, "Ingredients\n- 1 cup rice", "2024-01-01"),
+    );
+    const found = (query: string) =>
+      searchOwn(named, query).map(({ recipe: { title } }) => title);
+    expect(found("ice")).toEqual(["Ice cream", "Spiced Ice", "Rice"]);
+    expect(found("jalapeno")).toEqual(["Jalapeño dip"]);
   });
 });
 
