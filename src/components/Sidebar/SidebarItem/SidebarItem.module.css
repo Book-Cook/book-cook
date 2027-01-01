@@ -12,6 +12,7 @@
   color: var(--ui-TextSecondary);
   font-family: var(--font-sans);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background var(--sidebar-motion, var(--motion-fast)),

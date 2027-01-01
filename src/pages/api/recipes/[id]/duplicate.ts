@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 
 import { duplicateRecipe } from "src/server/community";
+import { isRateLimited } from "src/server/rateLimit";
 import { getDb } from "src/utils/db";
 
 import { authOptions } from "../../auth/[...nextauth]";
@@ -25,6 +26,11 @@ export default async function handler(
     return res.status(401).json({ message: "Unauthorized" });
   }
   try {
+    if (await isRateLimited("create", session.user.id)) {
+      return res
+        .status(429)
+        .json({ message: "Too many new recipes. Try again in an hour." });
+    }
     const recipe = await duplicateRecipe(
       await getDb(),
       new ObjectId(id),

@@ -46,7 +46,7 @@ const recipeSummaries = async (
       _id: { $in: recipeIds.map((id) => new ObjectId(id)) },
       $or: [
         { owner: viewer.id },
-        { isPublic: true },
+        { isPublic: true, hidden: { $ne: true } },
         { owner: { $in: sharers } },
       ],
     })

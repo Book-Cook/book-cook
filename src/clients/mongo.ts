@@ -2,6 +2,8 @@ import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import type { MongoClientOptions } from "mongodb";
 import { MongoClient } from "mongodb";
 
+import { HOURLY_LIMITS } from "../server/hourlyLimits";
+
 // Check for MongoDB URI in environment variables
 if (
   !process.env.MONGODB_USER ||
@@ -243,6 +245,14 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("recipe_reports")
       .createIndex({ recipeId: 1, userId: 1 }, { unique: true }),
     db.collection("users").createIndex({ sharedWithUsers: 1 }),
+    db.collection("users").createIndex({ email: 1 }),
+    ...Object.keys(HOURLY_LIMITS).flatMap((action) => {
+      const attempts = db.collection(`${action}_attempts`);
+      return [
+        attempts.createIndex({ userId: 1, createdAt: 1 }),
+        attempts.createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 }),
+      ];
+    }),
     db
       .collection("mealPlans")
       .createIndex({ userId: 1, date: 1 }, { unique: true }),

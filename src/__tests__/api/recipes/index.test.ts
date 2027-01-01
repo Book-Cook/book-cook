@@ -264,7 +264,10 @@ describe("/api/recipes", () => {
     const res = mockRes();
 
     const insertOne = jest.fn().mockResolvedValue({ insertedId: "123" });
-    const db = { collection: jest.fn().mockReturnValue({ insertOne }) };
+    const countDocuments = jest.fn().mockResolvedValue(0);
+    const db = {
+      collection: jest.fn().mockReturnValue({ insertOne, countDocuments }),
+    };
     (getDb as jest.Mock).mockResolvedValue(db);
     (getServerSession as jest.Mock).mockResolvedValue({
       user: { id: "user1" },
@@ -278,5 +281,26 @@ describe("/api/recipes", () => {
       message: "Recipe uploaded successfully.",
       recipeId: "123",
     });
+  });
+
+  test("POST is refused once too many were made this hour", async () => {
+    const res = mockRes();
+    const insertOne = jest.fn();
+    const countDocuments = jest.fn().mockResolvedValue(300);
+    (getDb as jest.Mock).mockResolvedValue({
+      collection: jest.fn().mockReturnValue({ insertOne, countDocuments }),
+    });
+    (getServerSession as jest.Mock).mockResolvedValue({
+      user: { id: "user1" },
+    });
+
+    await handler(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { method: "POST", body: { title: "Title", data: "", tags: [] } } as any,
+      res,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(insertOne).not.toHaveBeenCalled();
   });
 });

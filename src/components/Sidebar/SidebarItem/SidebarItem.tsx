@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { forwardRef } from "react";
 import { clsx } from "clsx";
+import Link from "next/link";
 
 import styles from "./SidebarItem.module.css";
 import type { SidebarItemProps } from "./SidebarItem.types";
@@ -14,6 +15,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
     {
       icon,
       label,
+      href,
       active,
       depth = 0,
       endAdornment,
@@ -47,10 +49,12 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
           } as CSSProperties)
         : undefined;
 
+    // A link takes every prop passed here, so it is typed as the button.
+    const Row = (href ? Link : "button") as "button";
     return (
-      <button
+      <Row
         ref={ref}
-        type={type ?? "button"}
+        {...(href ? { href, prefetch: false } : { type: type ?? "button" })}
         className={clsx(styles.item, className)}
         style={indentStyle}
         data-collapsed={collapsed ? "true" : "false"}
@@ -101,7 +105,7 @@ export const SidebarItem = forwardRef<HTMLButtonElement, SidebarItemProps>(
           </>
         )}
         {tooltip.content}
-      </button>
+      </Row>
     );
   },
 );

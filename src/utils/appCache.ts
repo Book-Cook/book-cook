@@ -12,6 +12,14 @@ import { RECIPES_SNAPSHOT_KEY } from "../components/VirtualizedRecipeList/recipe
 
 const QUERY_CACHE_KEY = "book-cook-query-cache";
 
+/** What the service worker keeps of one person: see next.config. */
+const PERSONAL_CACHES = [
+  "auth-session",
+  "next-image",
+  "recipe-photos",
+  "static-image-assets",
+];
+
 const PERSIST_DELAY_MS = 1000;
 const UNSENT_DELAY_MS = 50;
 
@@ -63,7 +71,15 @@ export const queryCachePersister: Persister = {
       persistTimer ??= window.setTimeout(persistNow, PERSIST_DELAY_MS);
     }
   },
-  restoreClient: () => get<PersistedClient>(QUERY_CACHE_KEY),
+  // Shown at once but always fetched again: it can lack what was changed just
+  // before the app closed, or since then on another device.
+  restoreClient: async () => {
+    const client = await get<PersistedClient>(QUERY_CACHE_KEY);
+    client?.clientState.queries.forEach(({ state }) => {
+      state.isInvalidated = true;
+    });
+    return client;
+  },
   removeClient: () => {
     cancelPersist();
     return del(QUERY_CACHE_KEY);
@@ -92,6 +108,11 @@ export const clearSignedInState = async (): Promise<void> => {
     await queryCachePersister.removeClient();
   } catch {
     // IndexedDB can be unavailable; nothing was persisted then either
+  }
+  if ("caches" in window) {
+    await Promise.all(PERSONAL_CACHES.map((name) => caches.delete(name))).catch(
+      () => undefined,
+    );
   }
 };
 

@@ -3,11 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { SidebarContent } from "./SidebarContent";
 
-const push = jest.fn();
-jest.mock("next/router", () => ({
-  useRouter: () => ({ push }),
-}));
-
 // It reads the pantry, which these tests have none of.
 jest.mock("../Pantry/PantryDue", () => ({ PantryDue: () => null }));
 
@@ -27,10 +22,6 @@ const renderContent = (currentPath = "/") => {
 };
 
 describe("SidebarContent", () => {
-  beforeEach(() => {
-    push.mockClear();
-  });
-
   it("offers search and every page", () => {
     const { onSearch } = renderContent("/recipes");
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
@@ -39,20 +30,20 @@ describe("SidebarContent", () => {
     expect(
       screen.getByRole("button", { name: "New recipe" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Your recipes" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(
-      screen.getByRole("button", { name: "Your recipes" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Plan" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Community" }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(8);
-  });
-
-  it("navigates from the nav items", () => {
-    renderContent();
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(push).toHaveBeenCalledWith("/home");
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/home",
+      "/recipes",
+      "/community",
+      "/plan",
+      "/groceries",
+      "/pantry",
+    ]);
   });
 
   it.each([

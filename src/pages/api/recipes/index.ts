@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { tagUntagged } from "src/server/autoTags";
+import { isRateLimited } from "src/server/rateLimit";
 import { recipeFields } from "src/server/recipeFields";
 import { getDb } from "src/utils/db";
 import { isBlankRecipe } from "src/utils/isBlankRecipe";
@@ -196,6 +197,11 @@ const handlePostRequest = async (
     const { title = "", data, tags = [], emoji } = parsed.data;
     if (isBlankRecipe({ title, data, tags })) {
       return res.status(400).json({ message: "The recipe is empty." });
+    }
+    if (await isRateLimited("create", session.user.id)) {
+      return res
+        .status(429)
+        .json({ message: "Too many new recipes. Try again in an hour." });
     }
 
     const newRecipe = {
