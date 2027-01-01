@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth";
 
 import { readFrontPage } from "src/server/community";
+import { isCurator } from "src/server/signals";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
 
@@ -22,7 +23,9 @@ export default async function handler(
     const page = await readFrontPage(await getDb(), session.user.id);
     // A recipe must be gone the moment its cook stops sharing it.
     res.setHeader("Cache-Control", "private, no-cache");
-    return res.status(200).json(page);
+    return res
+      .status(200)
+      .json({ ...page, canAddCookbooks: isCurator(session.user.email) });
   } catch (error) {
     console.error("Failed to read Community's front page:", error);
     return res.status(500).json({ message: "Internal Server Error" });

@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 
 import type { Cook } from "./community";
+import { isCookbook } from "./cookbooks";
 import { recipesIn } from "./shelves";
 
 const followsIn = (db: Db) =>
@@ -12,8 +13,11 @@ export const readCook = async (db: Db, id: string, viewer: string) => {
   const isYou = id === viewer;
   const [user, recipes, followers, follow] = await Promise.all([
     db
-      .collection<{ name?: string }>("users")
-      .findOne({ _id: new ObjectId(id) }, { projection: { name: 1 } }),
+      .collection<{ name?: string; email?: string }>("users")
+      .findOne(
+        { _id: new ObjectId(id) },
+        { projection: { name: 1, email: 1 } },
+      ),
     recipesIn(db).countDocuments({
       owner: id,
       isPublic: true,
@@ -27,7 +31,14 @@ export const readCook = async (db: Db, id: string, viewer: string) => {
     return null;
   }
   const cook: Cook = { id, name: user.name };
-  return { ...cook, recipes, followers, isFollowing: follow !== null, isYou };
+  return {
+    ...cook,
+    recipes,
+    followers,
+    isFollowing: follow !== null,
+    isYou,
+    isCookbook: isCookbook(user.email),
+  };
 };
 
 export const setFollow = async (
