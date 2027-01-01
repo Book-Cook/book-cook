@@ -12,7 +12,9 @@ import { SHAREABLE, shelve } from "src/server/shelves";
 import { authOptions } from "../auth/[...nextauth]";
 
 const putBodySchema = recipeFields.extend({
-  imageURL: z.string().max(2000).optional(),
+  // Only to remove it: a cover is uploaded, never linked to, so that opening
+  // a recipe tells no other site who is reading.
+  imageURL: z.literal("").optional(),
   isPublic: z.boolean().optional(),
   hasLink: z.boolean().optional(),
 });

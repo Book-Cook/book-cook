@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import { isIP, type LookupFunction } from "node:net";
-import type { Readable } from "node:stream";
+import { pipeline, type Readable, type Transform } from "node:stream";
 import zlib from "node:zlib";
 
 export type Fetched =
@@ -23,6 +23,8 @@ export type FetchOptions = {
 };
 
 const TIMEOUT_MS = 10_000;
+/** For everything, so a site can't hold on by answering a byte at a time. */
+const TOTAL_TIMEOUT_MS = 25_000;
 const MAX_REDIRECTS = 5;
 
 // Some sites let a named bot in but block a browser that fails their
@@ -33,7 +35,7 @@ const USER_AGENTS = [
 ];
 
 const isPrivateIPv4 = (ip: string) => {
-  const [a, b] = ip.split(".").map(Number);
+  const [a, b, c] = ip.split(".").map(Number);
   return (
     a === 0 ||
     a === 10 ||
@@ -41,7 +43,9 @@ const isPrivateIPv4 = (ip: string) => {
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
+    (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) ||
+    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+    (a === 203 && b === 0 && c === 113) ||
     a >= 224
   );
 };
@@ -115,7 +119,16 @@ type RawResponse = {
   body: Readable;
 };
 
-const request = (url: URL, userAgent: string, options: FetchOptions) =>
+/** Unpacks a body, ending when the connection does. */
+const unpack = (body: Readable, decoder: Transform): Readable =>
+  pipeline(body, decoder, () => undefined);
+
+const request = (
+  url: URL,
+  userAgent: string,
+  options: FetchOptions,
+  signal: AbortSignal,
+) =>
   new Promise<RawResponse>((resolve, reject) => {
     const client = url.protocol === "https:" ? https : http;
     const req = client.get(
@@ -123,6 +136,7 @@ const request = (url: URL, userAgent: string, options: FetchOptions) =>
       {
         lookup: publicOnlyLookup,
         timeout: TIMEOUT_MS,
+        signal,
         headers: {
           "user-agent": userAgent,
           accept: options.accept,
@@ -135,11 +149,11 @@ const request = (url: URL, userAgent: string, options: FetchOptions) =>
         const encoding = String(res.headers["content-encoding"] ?? "");
         const body: Readable =
           encoding === "gzip"
-            ? res.pipe(zlib.createGunzip())
+            ? unpack(res, zlib.createGunzip())
             : encoding === "deflate"
-              ? res.pipe(zlib.createInflate())
+              ? unpack(res, zlib.createInflate())
               : encoding === "br"
-                ? res.pipe(zlib.createBrotliDecompress())
+                ? unpack(res, zlib.createBrotliDecompress())
                 : res;
         resolve({
           status: res.statusCode ?? 0,
@@ -172,6 +186,7 @@ const fetchAs = async (
   start: string,
   userAgent: string,
   options: FetchOptions,
+  signal: AbortSignal,
 ): Promise<Fetched | { ok: false; reason: "retry" }> => {
   let current = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -179,7 +194,7 @@ const fetchAs = async (
     if (!url) {
       return { ok: false, reason: "unreachable" };
     }
-    const response = await request(url, userAgent, options);
+    const response = await request(url, userAgent, options, signal);
     if (response.status >= 300 && response.status < 400 && response.location) {
       response.body.destroy();
       current = new URL(response.location, url).href;
@@ -209,9 +224,10 @@ export const fetchPublic = async (
   url: string,
   options: FetchOptions,
 ): Promise<Fetched> => {
+  const signal = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
   try {
     for (const userAgent of USER_AGENTS) {
-      const fetched = await fetchAs(url, userAgent, options);
+      const fetched = await fetchAs(url, userAgent, options, signal);
       if (fetched.ok || fetched.reason !== "retry") {
         return fetched;
       }

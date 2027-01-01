@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useRouter } from "next/router";
 
 import styles from "./AppSidebar.module.css";
 import { LazyMenuRow } from "./LazyMenuRow";
@@ -19,7 +18,6 @@ type NavItem = {
   href: string;
   label: string;
   icon: React.ReactElement;
-  disabled?: boolean;
   end?: React.ReactElement;
   /** Set apart from the one above. */
   startsGroup?: boolean;
@@ -70,8 +68,6 @@ export const SidebarContent = ({
   onNewRecipe,
   onImportRecipe,
 }: SidebarContentProps) => {
-  const router = useRouter();
-
   const { collapsed } = useSidebarContext();
   const page = /^\/(?:cooks|community)\//.test(currentPath)
     ? "/community"
@@ -107,12 +103,7 @@ export const SidebarContent = ({
           label={item.label}
           active={page === item.href}
           className={item.startsGroup ? styles.groupStart : undefined}
-          disabled={item.disabled}
-          onClick={item.disabled ? undefined : () => router.push(item.href)}
-          // Covers a tap that lands before the idle warm-up.
-          onPointerEnter={() => {
-            router.prefetch?.(item.href)?.catch(() => undefined);
-          }}
+          href={item.href}
         />
       ))}
     </nav>
