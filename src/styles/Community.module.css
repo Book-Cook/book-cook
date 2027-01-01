@@ -62,18 +62,22 @@
 /* A cook's page. */
 .cook {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
 }
 
 .cookAbout {
-  flex: 1;
+  flex: 1 1 100px;
   min-width: 0;
 }
 
-.cookAbout .title {
+/* A book's name can be long. */
+.cookAbout .title.title {
   line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .cookCounts {

@@ -23,6 +23,7 @@ import { isTagName, narrowingTags } from "src/utils/communityTags";
 
 import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
+import { AddCookbook } from "../../components/Community/AddCookbook";
 import {
   communityUrl,
   shelfTitle,
@@ -211,6 +212,7 @@ export default function Community() {
             </PageTitle>
           </div>
         )}
+        {isFront && front.data?.canAddCookbooks && <AddCookbook />}
         {!isFront && !from && (
           <RecipeSortDropdown
             options={search ? SEARCH_SORTS : SORTS}
