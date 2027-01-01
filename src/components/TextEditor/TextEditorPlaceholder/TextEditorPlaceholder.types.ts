@@ -1,4 +1,4 @@
 export type PlaceholderState = {
   key: string;
-  type: "empty" | "slash";
+  type: "start" | "empty" | "slash";
 };

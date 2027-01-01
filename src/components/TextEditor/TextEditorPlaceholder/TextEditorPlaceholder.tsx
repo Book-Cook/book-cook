@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { $getSelection, $isRangeSelection } from "lexical";
+import { mergeRegister } from "@lexical/utils";
+import type { EditorState } from "lexical";
+import { $getRoot, $getSelection, $isRangeSelection } from "lexical";
 
 import styles from "./TextEditorPlaceholder.module.css";
 import type { PlaceholderState } from "./TextEditorPlaceholder.types";
@@ -10,7 +12,7 @@ export function TextEditorPlaceholder() {
   const state = useRef<PlaceholderState | null>(null);
 
   useEffect(() => {
-    return editor.registerUpdateListener(({ editorState }) => {
+    const show = (editorState: EditorState): void =>
       editorState.read(() => {
         const selection = $getSelection();
         let current: PlaceholderState | null = null;
@@ -28,6 +30,16 @@ export function TextEditorPlaceholder() {
           }
         }
 
+        // Nothing written yet: show where to start before it is tapped.
+        const first = $getRoot().getFirstChild();
+        if (
+          $getRoot().getChildrenSize() === 1 &&
+          first?.getType() === "paragraph" &&
+          first.getTextContent() === ""
+        ) {
+          current = { key: first.getKey(), type: "start" };
+        }
+
         const prev = state.current;
         if (current?.key === prev?.key && current?.type === prev?.type) {
           return;
@@ -36,18 +48,23 @@ export function TextEditorPlaceholder() {
         if (prev) {
           editor
             .getElementByKey(prev.key)
-            ?.classList.remove(styles.empty, styles.slash);
+            ?.classList.remove(styles.start, styles.empty, styles.slash);
         }
         if (current) {
           editor
             .getElementByKey(current.key)
-            ?.classList.add(
-              current.type === "empty" ? styles.empty : styles.slash,
-            );
+            ?.classList.add(styles[current.type]);
         }
         state.current = current;
       });
-    });
+    // The page is drawn before the first update, and again in a new root.
+    return mergeRegister(
+      editor.registerUpdateListener(({ editorState }) => show(editorState)),
+      editor.registerRootListener(() => {
+        state.current = null;
+        show(editor.getEditorState());
+      }),
+    );
   }, [editor]);
 
   return null;

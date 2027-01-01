@@ -29,6 +29,8 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    // Sharing goes by email, so nobody can be here without one.
+    signIn: ({ user }) => Boolean(user.email),
     // Resolve the user id once and cache it on the JWT. `getServerSession` runs
     // these callbacks on every authenticated API request, so looking the user up
     // here instead of in `session` removes a MongoDB round trip from each one.

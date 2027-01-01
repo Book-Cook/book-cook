@@ -64,18 +64,27 @@ export default async function handler(
     try {
       await mongoSession.withTransaction(async () => {
         // Copies others made stay theirs, but no longer name this person.
-        shared = await db
+        const own = await db
           .collection("recipes")
           .find(
-            { owner: session.user.id, publishedAt: { $exists: true } },
-            { projection: { _id: 1 }, session: mongoSession },
+            { owner: session.user.id },
+            {
+              projection: { publishedAt: 1, isPublic: 1, hasLink: 1 },
+              session: mongoSession,
+            },
           )
-          .map(({ _id }) => _id.toString())
           .toArray();
+        // The rest have no public page: unsharing one removes it.
+        shared = own
+          .filter(
+            ({ publishedAt, isPublic, hasLink }) =>
+              Boolean(publishedAt) || isPublic === true || hasLink === true,
+          )
+          .map(({ _id }) => _id.toString());
         await db
           .collection("recipes")
           .updateMany(
-            { "copiedFrom.id": { $in: shared } },
+            { "copiedFrom.id": { $in: own.map(({ _id }) => _id.toString()) } },
             { $unset: { "copiedFrom.name": "" } },
             { session: mongoSession },
           );

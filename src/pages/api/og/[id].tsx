@@ -57,6 +57,7 @@ export default async function handler(
   );
   const body = Buffer.from(await image.arrayBuffer());
   res.setHeader("Content-Type", "image/png");
-  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+  // Short, as a recipe that is no longer shared must not stay visible.
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
   return res.status(200).send(body);
 }

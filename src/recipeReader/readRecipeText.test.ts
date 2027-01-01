@@ -345,3 +345,9 @@ describe("splitAmount", () => {
     expect(splitAmount(line)).toEqual({ amount, alt, rest });
   });
 });
+
+it("is not held up by one endless line", () => {
+  const from = performance.now();
+  readRecipeText(`## Ingredients\n- ${"1 to ".repeat(10_000)}`);
+  expect(performance.now() - from).toBeLessThan(2000);
+});

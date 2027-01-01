@@ -48,19 +48,25 @@ const decodeEntities = (text: string) =>
         code[1].toLowerCase() === "x"
           ? parseInt(code.slice(2), 16)
           : parseInt(code.slice(1), 10);
-      return Number.isFinite(point) ? String.fromCodePoint(point) : match;
+      return point <= 0x10ffff ? String.fromCodePoint(point) : match;
     }
     return NAMED_ENTITIES[code.toLowerCase()] ?? match;
   });
 
-const stripTags = (html: string) => {
-  let text = html.replace(/<br\s*\/?>/gi, " ");
-  // Repeat so nested leftovers such as "<scr<b>ipt>" cannot reassemble.
-  for (let previous = ""; previous !== text; ) {
-    previous = text;
-    text = text.replace(/<[^<>]*>/g, "");
+/** In one pass, tags within tags included: "<scr<b>ipt>" leaves nothing. */
+const stripTags = (html: string): string => {
+  const kept: string[] = [];
+  const opened: number[] = [];
+  for (const piece of html.replace(/<br\s*\/?>/gi, " ").split(/([<>])/)) {
+    if (piece === "<") {
+      opened.push(kept.length);
+    } else if (piece === ">") {
+      kept.length = opened.pop() ?? kept.length;
+    } else {
+      kept.push(piece);
+    }
   }
-  return text.replace(/[<>]/g, "");
+  return kept.join("");
 };
 
 /** Sites put HTML and entities inside JSON-LD strings; keep only the text. */
@@ -94,12 +100,30 @@ const hasType = (node: JsonObject, type: string) =>
   asArray(node["@type"]).some((t) => t === type);
 
 /** Pulls the raw JSON-LD script bodies out of an HTML page. */
-export const extractJsonLdBlocks = (html: string): string[] =>
-  [
-    ...html.matchAll(
-      /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi,
-    ),
-  ].map((match) => match[1]);
+export const extractJsonLdBlocks = (html: string): string[] => {
+  const blocks: string[] = [];
+  // Only ever moves forward, so no page can make it slow.
+  const open = /<script\b/gi;
+  const close = /<\/script>/gi;
+  while (open.exec(html)) {
+    const body = html.indexOf(">", open.lastIndex) + 1;
+    if (body === 0) {
+      break;
+    }
+    const tag = html.slice(open.lastIndex, body);
+    open.lastIndex = body;
+    if (/type\s*=\s*["']?application\/ld\+json/i.test(tag)) {
+      close.lastIndex = body;
+      const end = close.exec(html);
+      if (!end) {
+        break;
+      }
+      blocks.push(html.slice(body, end.index));
+      open.lastIndex = close.lastIndex;
+    }
+  }
+  return blocks;
+};
 
 /** Finds the first Recipe, wherever a site nests it (arrays, @graph, mainEntity). */
 const findRecipeNode = (blocks: string[]): JsonObject | null => {
@@ -122,7 +146,9 @@ const findRecipeNode = (blocks: string[]): JsonObject | null => {
     if (hasType(node, "Recipe")) {
       return node;
     }
-    return visit(node["@graph"], depth + 1) ?? visit(node.mainEntity, depth + 1);
+    return (
+      visit(node["@graph"], depth + 1) ?? visit(node.mainEntity, depth + 1)
+    );
   };
 
   for (const block of blocks) {

@@ -76,9 +76,10 @@ export default async function handler(
     new PutObjectCommand({
       Bucket: R2_BUCKET,
       Key: key,
-      ContentType: fileType, // Locks Content-Type — R2 rejects mismatches
+      ContentType: fileType,
     }),
-    { expiresIn: 60 }, // 60 seconds — short window, not the tutorial default of 3600
+    // Signed, so a page can't be stored where a photo was promised.
+    { expiresIn: 60, signableHeaders: new Set(["content-type"]) }, // 60 seconds — short window, not the tutorial default of 3600
   );
 
   return res.status(200).json({ uploadUrl, key });

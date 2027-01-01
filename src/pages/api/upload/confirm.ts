@@ -1,6 +1,7 @@
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 import { ObjectId } from "mongodb";
@@ -9,6 +10,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { r2, R2_BUCKET, R2_PUBLIC_URL } from "src/lib/r2";
+import { sniffImage } from "src/server/recipeImport/rehostImage";
 import { MAX_UPLOAD_BYTES } from "src/server/uploadLimits";
 import { getDb } from "src/utils/db";
 import { authOptions } from "../auth/[...nextauth]";
@@ -46,6 +48,15 @@ export default async function handler(
     return res.status(403).json({ error: "Forbidden" });
   }
 
+  const db = await getDb();
+  const own = { _id: new ObjectId(recipeId), owner: session.user.id };
+  const notFound = { error: "Recipe not found or you are not the owner." };
+  if (
+    !(await db.collection("recipes").findOne(own, { projection: { _id: 1 } }))
+  ) {
+    return res.status(404).json(notFound);
+  }
+
   // Verify the file actually landed in R2 before moving it
   let size: number;
   try {
@@ -65,35 +76,45 @@ export default async function handler(
     return res.status(400).json({ error: "File too large (max 10 MB)" });
   }
 
+  // So are its name and type; what it starts with is not.
+  const start = await r2.send(
+    new GetObjectCommand({ Bucket: R2_BUCKET, Key: key, Range: "bytes=0-31" }),
+  );
+  const image = sniffImage(
+    Buffer.from((await start.Body?.transformToByteArray()) ?? []),
+  );
+  if (!image) {
+    await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    return res.status(400).json({ error: "That file isn't a photo." });
+  }
+
   // Move pending → public (copy then delete)
-  const publicKey = key.replace("uploads/pending/", "uploads/public/");
+  const publicKey = `${key
+    .replace("uploads/pending/", "uploads/public/")
+    .replace(/\.[^./]*$/, "")}.${image.extension}`;
 
   await r2.send(
     new CopyObjectCommand({
       Bucket: R2_BUCKET,
       CopySource: `${R2_BUCKET}/${key}`,
       Key: publicKey,
+      ContentType: image.type,
+      MetadataDirective: "REPLACE",
     }),
   );
 
   await r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
 
   // Update the recipe in MongoDB — only the recipe owner may change the cover
-  const db = await getDb();
   const imageURL = `${R2_PUBLIC_URL}/${publicKey}`;
 
   const result = await db
     .collection("recipes")
-    .updateOne(
-      { _id: new ObjectId(recipeId), owner: session.user.id },
-      { $set: { imageURL } },
-    );
+    .updateOne(own, { $set: { imageURL } });
 
   if (result.matchedCount === 0) {
     // File already moved to public/ — log for manual cleanup if needed
-    return res
-      .status(404)
-      .json({ error: "Recipe not found or you are not the owner." });
+    return res.status(404).json(notFound);
   }
 
   return res.status(200).json({ url: imageURL });

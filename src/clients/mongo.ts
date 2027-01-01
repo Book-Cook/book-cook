@@ -1,3 +1,4 @@
+import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import type { MongoClientOptions } from "mongodb";
 import { MongoClient } from "mongodb";
 
@@ -47,6 +48,9 @@ const baseOptions: MongoClientOptions = {
   // Serverless runs many short-lived instances; a large pool per instance
   // multiplies into a connection storm against the cluster.
   maxPoolSize: 10,
+  // Closed before the instance is paused (see `attachDatabasePool` below);
+  // one left open is dead by the time the instance wakes.
+  maxIdleTimeMS: 10000,
   // Without this the driver waits out its 30s default before surfacing a
   // transient cluster blip, which is the difference between a slow page and a
   // hung one.
@@ -130,11 +134,16 @@ async function createMongoConnection(): Promise<MongoClient> {
 }
 
 /**
- * Creates the indexes the app's queries rely on; does nothing once they exist.
- * The unique one stops two tabs saving the same day from creating it twice.
+ * Creates the indexes the app's queries rely on, once per release: asking for
+ * them all on every cold start would hold up the request that started it.
  */
 async function ensureIndexes(client: MongoClient): Promise<void> {
   const db = client.db(dbName);
+  const release = process.env.VERCEL_GIT_COMMIT_SHA;
+  const setup = db.collection<{ _id: string; release?: string }>("setup");
+  if (release && (await setup.findOne({ _id: "indexes", release }))) {
+    return;
+  }
   await Promise.all([
     db.collection("recipes").createIndex({ owner: 1 }),
     // What keeps Community quick at any size: it lists straight from these.
@@ -238,6 +247,13 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("mealPlans")
       .createIndex({ userId: 1, date: 1 }, { unique: true }),
   ]);
+  if (release) {
+    await setup.updateOne(
+      { _id: "indexes" },
+      { $set: { release } },
+      { upsert: true },
+    );
+  }
 }
 
 function connect(): Promise<MongoClient> {
@@ -249,9 +265,14 @@ function connect(): Promise<MongoClient> {
     }
     throw error;
   });
-  void pending
-    .then(ensureIndexes)
-    .catch((error) => console.error("Failed to create indexes:", error));
+  waitUntil(
+    pending
+      .then((client) => {
+        attachDatabasePool(client);
+        return ensureIndexes(client);
+      })
+      .catch((error) => console.error("Failed to set up MongoDB:", error)),
+  );
   return pending;
 }
 
@@ -266,10 +287,3 @@ export function getMongoClient(): Promise<MongoClient> {
   global._mongoClientPromise ??= connect();
   return global._mongoClientPromise;
 }
-
-// Start connecting at import time so the handshake overlaps with module
-// evaluation rather than blocking the first query.
-void getMongoClient().catch(() => {
-  // Swallowed here; callers surface the failure. Prevents an unhandled
-  // rejection when nothing has awaited the client yet.
-});

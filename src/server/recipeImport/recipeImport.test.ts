@@ -1,6 +1,7 @@
 /** @jest-environment node */
 
 import {
+  extractJsonLdBlocks,
   formatDuration,
   parseRecipeJsonLd,
   toRecipeMarkdown,
@@ -133,6 +134,23 @@ describe("parseRecipeJsonLd", () => {
       parse(recipeNode({ recipeIngredient: [], recipeInstructions: [] })),
     ).toBeNull();
   });
+});
+
+it("reads hostile pages without slowing down", () => {
+  const from = performance.now();
+  expect(extractJsonLdBlocks("<script ".repeat(100_000))).toEqual([]);
+  parseRecipeJsonLd(
+    [
+      JSON.stringify({
+        "@type": "Recipe",
+        name: "Soup",
+        recipeIngredient: ["<".repeat(50_000) + ">".repeat(50_000)],
+        recipeInstructions: ["Stir"],
+      }),
+    ],
+    "https://example.com/soup",
+  );
+  expect(performance.now() - from).toBeLessThan(2000);
 });
 
 describe("formatDuration", () => {

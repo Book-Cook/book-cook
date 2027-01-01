@@ -291,6 +291,13 @@ export const shelveOlder = async (db: Db): Promise<void> => {
     )
     .limit(SHELVES_PER_REQUEST)
     .toArray();
-  await Promise.all(older.map(({ _id }) => shelve(db, _id)));
+  await Promise.all(
+    older.map(({ _id }) =>
+      // One that can't be filed must not keep Community from everyone.
+      shelve(db, _id).catch((error) =>
+        console.error("Failed to file an older recipe:", error),
+      ),
+    ),
+  );
   isEveryRecipeShelved = older.length < SHELVES_PER_REQUEST;
 };

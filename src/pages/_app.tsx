@@ -15,6 +15,18 @@ import "../styles/global.css";
 
 const DESCRIPTION = "Save recipes, plan meals, and cook step by step.";
 
+/** Pages about one recipe or cook name themselves. */
+const PAGE_NAMES: Record<string, string> = {
+  "/home": "Home",
+  "/recipes": "Recipes",
+  "/community": "Community",
+  "/plan": "Plan",
+  "/groceries": "Groceries",
+  "/pantry": "Pantry",
+  "/settings": "Settings",
+  "/import": "Import a recipe",
+};
+
 // Self-hosted Inter, exposed as --font-inter on :root so portalled
 // content (menus, dialogs) outside the React tree also picks it up.
 const inter = Inter({ subsets: ["latin"], display: "swap" });
@@ -53,7 +65,8 @@ const queryClientOptions = {
 };
 
 export default function App(props: AppProps): React.ReactElement {
-  const { Component, pageProps } = props;
+  const { Component, pageProps, router } = props;
+  const pageName = PAGE_NAMES[router.pathname];
   const [queryClient] = React.useState(() => {
     const client = new QueryClient(queryClientOptions);
     seedEarlyQueries(client);
@@ -64,7 +77,7 @@ export default function App(props: AppProps): React.ReactElement {
   return (
     <>
       <Head>
-        <title>Book Cook</title>
+        <title>{pageName ? `${pageName} · Book Cook` : "Book Cook"}</title>
         {/* Reaches under the notch and home bar, where the insets are known. */}
         <meta
           name="viewport"

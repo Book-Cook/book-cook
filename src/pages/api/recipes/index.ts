@@ -5,9 +5,10 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 
 import { tagUntagged } from "src/server/autoTags";
+import { recipeFields } from "src/server/recipeFields";
 import { getDb } from "src/utils/db";
 import { isBlankRecipe } from "src/utils/isBlankRecipe";
-import { MAX_EMOJI_LENGTH, withDishEmoji } from "src/utils/recipeEmoji";
+import { withDishEmoji } from "src/utils/recipeEmoji";
 import { authOptions } from "../auth/[...nextauth]";
 
 const getQuerySchema = z.object({
@@ -77,11 +78,11 @@ const handleGetRequest = async (
     const visibilityConditions: VisibilityCondition[] = [];
 
     if (session?.user?.id) {
-      if (offsetNum === 0) {
-        await tagUntagged(db, session.user.id).catch((error) =>
+      const tagged =
+        offsetNum === 0 &&
+        tagUntagged(db, session.user.id).catch((error) =>
           console.error("Failed to tag older recipes:", error),
         );
-      }
       // Always include the user's own recipes, even if the shared-owners
       // lookup below fails.
       visibilityConditions.push({ owner: session.user.id });
@@ -105,6 +106,7 @@ const handleGetRequest = async (
         console.error("Error fetching shared owners:", dbError);
         // Own recipes already added above; shared ones are skipped on error.
       }
+      await tagged;
     }
 
     // Unauthenticated users have no visibility — return empty rather than
@@ -187,7 +189,11 @@ const handlePostRequest = async (
         .json({ message: "Unauthorized. Please log in to create a recipe." });
     }
 
-    const { title, data, tags, emoji } = req.body;
+    const parsed = recipeFields.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid request body." });
+    }
+    const { title = "", data, tags = [], emoji } = parsed.data;
     if (isBlankRecipe({ title, data, tags })) {
       return res.status(400).json({ message: "The recipe is empty." });
     }
@@ -195,16 +201,11 @@ const handlePostRequest = async (
     const newRecipe = {
       owner: session.user.id,
       isPublic: false,
-      title: typeof title === "string" ? title.trim() : "",
+      title: title.trim(),
       data: data ?? null,
-      tags: Array.isArray(tags)
-        ? tags.filter((t) => typeof t === "string")
-        : [],
+      tags,
       createdAt: new Date(),
-      emoji:
-        typeof emoji === "string" && emoji
-          ? emoji.slice(0, MAX_EMOJI_LENGTH)
-          : "🍽️",
+      emoji: emoji === undefined || emoji === "" ? "🍽️" : emoji,
       imageURL: "",
     };
 
