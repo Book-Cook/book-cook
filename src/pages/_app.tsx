@@ -25,6 +25,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/pantry": "Pantry",
   "/settings": "Settings",
   "/import": "Import a recipe",
+  "/stats": "Stats",
 };
 
 // Self-hosted Inter, exposed as --font-inter on :root so portalled

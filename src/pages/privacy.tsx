@@ -31,9 +31,9 @@ export default function Privacy() {
           groceries, ratings, reviews and the cooks you follow.
         </li>
         <li>
-          <strong>What you open and cook.</strong> Used to count views and
-          suggest recipes. Views are deleted after 30 days, and cooking history
-          after 120 days.
+          <strong>What you open and cook.</strong> Used to count views, suggest
+          recipes and see how much the app is used. Views are deleted after 30
+          days, and cooking history after 120 days.
         </li>
       </ul>
 
@@ -50,7 +50,12 @@ export default function Privacy() {
       <h2>Who helps us run it</h2>
       <ul>
         <li>Google signs you in.</li>
-        <li>Vercel hosts the app, and MongoDB stores the data.</li>
+        <li>
+          Vercel hosts the app and counts visits, by kind of page, country and
+          device. It uses no cookies, and we leave out which recipe you opened
+          and what you searched for.
+        </li>
+        <li>MongoDB stores the data.</li>
         <li>Cloudflare stores photos.</li>
         <li>
           Upstash times cooking alerts, and your browser’s maker delivers them.
@@ -89,7 +94,7 @@ export default function Privacy() {
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. If this page changes in a way
         that matters, we’ll say so here.
       </p>
-      <p className={styles.updated}>Updated December 31, 2026</p>
+      <p className={styles.updated}>Updated January 1, 2027</p>
     </article>
   );
   // Signed in, the app is already around it.
