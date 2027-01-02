@@ -50,18 +50,20 @@ export const useScrollMemory = (
 
   useIsomorphicLayoutEffect(() => {
     const main = mainRef.current;
-    const { path: lastPath, isShallow } = shown.current;
-    if (lastPath === path) {
-      return;
-    }
+    const last = shown.current;
     const key = entryKey();
-    shown.current = { key, path };
-    // A new recipe getting its address is still the same page.
-    if (!main || isShallow) {
+    // Replacing the query, as sorting does, is still the same page.
+    if (last.path === path && (last.key ?? key) === key) {
       return;
     }
+    shown.current = { key, path };
     const place = key ? places.current.get(key) : undefined;
-    const top = place?.path === path ? place.top : 0;
+    const isBack = place?.path === path;
+    // A new recipe getting its address is still the same page.
+    if (!main || (last.isShallow && !isBack)) {
+      return;
+    }
+    const top = isBack ? place.top : 0;
     main.scrollTop = top;
 
     let frame = 0;
@@ -81,5 +83,5 @@ export const useScrollMemory = (
       main.removeEventListener("touchstart", stop);
       main.removeEventListener("wheel", stop);
     };
-  }, [path, mainRef]);
+  }, [router.asPath, path, mainRef]);
 };

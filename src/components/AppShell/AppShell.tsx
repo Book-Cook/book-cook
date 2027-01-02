@@ -17,7 +17,10 @@ import { SidebarIcon } from "../Sidebar/SidebarIcon";
 import { useIdleImport } from "../../hooks/useIdleImport";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useScrollMemory } from "../../hooks/useScrollMemory";
-import { rememberFirstEntry } from "../../utils/appHistory";
+import {
+  closeOverlaysOnBack,
+  rememberFirstEntry,
+} from "../../utils/appHistory";
 import { findUrl, isSingleUrl } from "../../utils/recipeImportLinks";
 
 const loadImportDialog = () =>
@@ -71,6 +74,7 @@ export const AppShell = ({ children }: AppShellProps) => {
   };
 
   useEffect(rememberFirstEntry, []);
+  useEffect(closeOverlaysOnBack, []);
   const mainRef = useRef<HTMLElement>(null);
   useScrollMemory(mainRef);
 

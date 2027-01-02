@@ -12,6 +12,8 @@ jest.mock("next-auth/react", () => ({
   useSession: () => mockSession,
 }));
 jest.mock("next/router", () => ({
+  __esModule: true,
+  default: { beforePopState: jest.fn() },
   useRouter: () => ({
     pathname: mockPathname,
     asPath: mockPathname,

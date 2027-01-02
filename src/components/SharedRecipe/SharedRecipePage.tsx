@@ -34,6 +34,7 @@ import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
 import styles from "./SharedRecipePage.module.css";
 import { Avatar } from "../Avatar";
+import { BackLink } from "../BackLink";
 import { Button } from "../Button";
 import { communityUrl } from "../Community/communityUrl";
 import { FollowButton } from "../Community/FollowButton";
@@ -253,7 +254,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
       await postShared(id, { action: "report" });
       toast.success("Thanks. You won't see it again.");
       void queryClient.invalidateQueries({ queryKey: [COMMUNITY_KEY, "list"] });
-      void router.push("/community");
+      goBack(router, "/community");
     } catch {
       toast.error("Couldn't report that recipe. Try again.");
     }
@@ -375,20 +376,10 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
   return (
     <div data-immersive>
       <div className={`${bar.bar} ${styles.bar}`}>
-        <Link
-          href="/community"
-          className={styles.back}
-          onClick={(event) => {
-            // Back to where they were in the list, not to the top of it.
-            if (!event.metaKey && !event.ctrlKey) {
-              event.preventDefault();
-              goBack(router, "/community");
-            }
-          }}
-        >
+        <BackLink fallback="/community" className={styles.back}>
           <CaretLeftIcon size={16} />
-          <span className={styles.backLabel}>Community</span>
-        </Link>
+          <span className={styles.backLabel}>Back</span>
+        </BackLink>
         {recipe && !isGone && (
           <div className={bar.actions}>
             <ShareButton

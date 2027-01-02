@@ -341,6 +341,7 @@ export const CookMode = ({
       <Dialog.Portal>
         <Dialog.Popup
           className={styles.root}
+          data-page
           ref={rootRef}
           onKeyDown={onKeyDown}
           initialFocus={rootRef}

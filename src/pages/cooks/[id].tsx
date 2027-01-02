@@ -1,7 +1,6 @@
 import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Head from "next/head";
-import Link from "next/link";
 import { useRouter } from "next/router";
 
 import {
@@ -13,6 +12,7 @@ import { countOf } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 
 import { Avatar } from "../../components/Avatar";
+import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { FollowButton } from "../../components/Community/FollowButton";
 import { RemoveCookbook } from "../../components/Community/RemoveCookbook";
@@ -58,13 +58,9 @@ export default function CookPage() {
         <title>{cook ? `${cook.name} · Book Cook` : "Book Cook"}</title>
       </Head>
       <div className={styles.cook}>
-        <Link
-          href="/community"
-          className={styles.back}
-          aria-label="Back to Community"
-        >
+        <BackLink fallback="/community" className={styles.back}>
           <CaretLeftIcon size={20} />
-        </Link>
+        </BackLink>
         {cook && (
           <>
             <Avatar name={cook.name} size="lg" />
