@@ -196,6 +196,9 @@ const pageAfter = async (
     : level;
 };
 
+/** Who a visitor without an account is: nobody has this id. */
+export const VISITOR = "";
+
 /** What this viewer may be shown. */
 export const visibleTo = async (
   db: Db,
@@ -401,7 +404,7 @@ const rarestFirst = (tags: string[], sizes: Map<string, number>): string[] =>
 
 export const listCommunity = async (
   db: Db,
-  viewer: string,
+  viewer: string = VISITOR,
   {
     search: typed,
     tags: chosen,
@@ -761,7 +764,7 @@ const bestFor = (
  */
 export const readFrontPage = async (
   db: Db,
-  viewer: string,
+  viewer: string = VISITOR,
   now = Date.now(),
 ) => {
   await shelveOlder(db);

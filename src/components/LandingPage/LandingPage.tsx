@@ -50,6 +50,9 @@ const LandingPage = () => {
         </p>
         <div className={styles.actions}>
           <GoogleSignInButton onClick={handleGoogle} />
+          <Link href="/community" className={styles.browse}>
+            Browse recipes
+          </Link>
         </div>
         <Link href="/privacy" className={styles.privacy}>
           Privacy

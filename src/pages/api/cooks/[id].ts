@@ -38,18 +38,18 @@ export default async function handler(
   try {
     const session = await getServerSession(req, res, authOptions);
     const viewer = session?.user?.id;
-    if (!viewer) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
     const db = await getDb();
     const cook = await readCook(db, id, viewer);
     if (!cook) {
       return res.status(404).json({ message: "Cook not found" });
     }
-    const canRemove = cook.isCookbook && isCurator(session.user.email);
+    const canRemove = cook.isCookbook && isCurator(session?.user?.email);
     if (req.method === "GET") {
       res.setHeader("Cache-Control", "private, no-cache");
       return res.status(200).json({ ...cook, canRemove });
+    }
+    if (!viewer) {
+      return res.status(401).json({ message: "Unauthorized" });
     }
     if (req.method === "DELETE") {
       if (!canRemove) {

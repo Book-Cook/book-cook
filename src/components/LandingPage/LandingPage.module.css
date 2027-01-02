@@ -45,6 +45,17 @@
   height: var(--control-height-lg);
 }
 
+.browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-medium);
+  text-decoration: none;
+}
+
 .privacy {
   display: inline-flex;
   align-items: center;

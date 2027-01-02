@@ -17,17 +17,45 @@
   background: var(--ui-PageBackground);
 }
 
-.mobileHeader {
+.mobileHeader,
+.visitorHeader {
   display: none;
+}
+
+.logo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-TextPrimary);
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-tight);
+  text-decoration: none;
 }
 
 /* Someone new, most likely: no app around the page while that is checked. */
 :global([data-visitor]) .shell[data-unconfirmed] {
   --tab-bar-height: 0px;
+  flex-direction: column;
 }
 
 :global([data-visitor]) .shell[data-unconfirmed] > :not(.main) {
   display: none;
+}
+
+@media screen {
+  :global([data-visitor]) .shell[data-unconfirmed] > .visitorHeader {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 56px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ui-Divider);
+    background: var(--ui-PageBackground);
+  }
 }
 
 @media (max-width: 900px) {
@@ -63,20 +91,6 @@
   .shell[data-own-bar] .mobileHeader,
   .shell:has([data-immersive]) .mobileHeader {
     display: none;
-  }
-
-  .mobileLogo {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    align-self: stretch;
-    gap: 8px;
-    min-width: 0;
-    color: var(--ui-TextPrimary);
-    font-size: var(--type-size-sm);
-    font-weight: var(--type-weight-semibold);
-    letter-spacing: var(--type-tracking-tight);
-    text-decoration: none;
   }
 
   .headerButton.headerButton.headerButton {

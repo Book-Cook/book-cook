@@ -150,11 +150,15 @@ export const SearchSheet = ({
   const typed = text.trim();
   const canAsk = typed.length > 1;
 
-  const { data: downloaded, isPending: isDownloading } = useQuery({
+  const { data: session, status } = useSession();
+  const viewer = session?.user?.id;
+  const isVisitor = status === "unauthenticated";
+  const { data: downloaded, isPending } = useQuery({
     ...recipeTextsQueryOptions,
+    enabled: !isVisitor,
     staleTime: Infinity,
   });
-  const viewer = useSession().data?.user?.id;
+  const isDownloading = isPending && !isVisitor;
   const library = useMemo(
     () =>
       eachOnce(downloaded ?? [], viewer).sort((a, b) =>

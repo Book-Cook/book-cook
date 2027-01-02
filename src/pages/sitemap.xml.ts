@@ -14,10 +14,11 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       { projection: { title: 1, publishedAt: 1, editedAt: 1 } },
     )
     .sort({ _id: -1 })
-    .limit(MAX_URLS - 1)
+    .limit(MAX_URLS - 2)
     .toArray();
   const urls = [
     `<url><loc>${SITE_URL}</loc></url>`,
+    `<url><loc>${SITE_URL}/community</loc></url>`,
     ...recipes.map(({ _id, title, publishedAt, editedAt }) => {
       const changed = Math.max(
         ...[_id.getTimestamp(), publishedAt, editedAt].map((date) =>

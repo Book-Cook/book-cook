@@ -10,7 +10,7 @@ import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 import {
   COMMUNITY_KEY,
@@ -27,14 +27,13 @@ import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 import { isOwnImage } from "src/utils/isOwnImage";
-import { publicRecipePath, publicRecipeUrl } from "src/utils/publicSite";
+import { publicRecipeUrl } from "src/utils/publicSite";
 import { sendLink } from "src/utils/sendLink";
 import { toast } from "src/utils/toast";
 import { Reviews } from "./Reviews";
 import type { SharedRecipeActions } from "./SharedRecipeMenu";
 import styles from "./SharedRecipePage.module.css";
 import { Avatar } from "../Avatar";
-import { BookCookMark } from "../BookCookMark";
 import { Button } from "../Button";
 import { communityUrl } from "../Community/communityUrl";
 import { FollowButton } from "../Community/FollowButton";
@@ -57,44 +56,30 @@ const loadMenu = () =>
 const recipeTitle = (title: string): string =>
   /\brecipe\b/i.test(title) ? title : `${title} Recipe`;
 
-const CreditName = ({
-  credit: { id, name },
-  isSignedIn,
-}: {
-  credit: Credit;
-  isSignedIn: boolean;
-}) =>
-  id ? (
-    <Link href={isSignedIn ? `/community/${id}` : publicRecipePath(id)}>
-      {name}
-    </Link>
-  ) : (
-    <span>{name}</span>
-  );
+const CreditName = ({ credit: { id, name } }: { credit: Credit }) =>
+  id ? <Link href={`/community/${id}`}>{name}</Link> : <span>{name}</span>;
 
 /** Whose recipe this is a version of. */
 const Credits = ({
   recipe: { basedOn, original },
   isLoading,
-  isSignedIn,
 }: {
   recipe: SharedRecipe;
   isLoading: boolean;
-  isSignedIn: boolean;
 }) => (
   <p className={styles.credits}>
     <GitForkIcon size={14} aria-hidden="true" />
     <span>
       Adapted from{" "}
       {basedOn ? (
-        <CreditName credit={basedOn} isSignedIn={isSignedIn} />
+        <CreditName credit={basedOn} />
       ) : (
         !isLoading && "another recipe"
       )}
       {original && (
         <>
           {" · Original by "}
-          <CreditName credit={original} isSignedIn={isSignedIn} />
+          <CreditName credit={original} />
         </>
       )}
     </span>
@@ -128,18 +113,13 @@ const Actions = ({
   recipe: SharedRecipe;
   canReview: boolean;
 }) => {
-  const { status } = useSession();
   const save = useAddShared();
   return (
     <div className={styles.actions}>
       <SaveButton
         recipe={recipe}
         className={styles.action}
-        onSave={() =>
-          void (status === "authenticated"
-            ? save(recipe._id)
-            : signIn("google", { callbackUrl: `/community/${recipe._id}` }))
-        }
+        onSave={() => void save(recipe._id)}
       />
       {canReview && (
         <Button
@@ -244,7 +224,6 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
     placeholderData: () => listedRecipe(queryClient, id),
   });
 
-  const isSignedOut = status === "unauthenticated";
   const isSignedIn = status === "authenticated";
   const isViewed =
     isSignedIn &&
@@ -300,7 +279,8 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
     const isUnknown = isSignedIn && !isPlaceholderData && dataUpdatedAt === 0;
     const canReview = !recipe.isOwn && !recipe.isUnlisted && !isUnknown;
     const likeness = mainTag(recipe.tags);
-    const canTell = isSignedIn && !isPlaceholderData && !recipe.isOwn;
+    const canFollow =
+      status !== "loading" && !isPlaceholderData && !recipe.isOwn;
     const byline = (
       <>
         <Avatar name={creatorName ?? "Cook"} size="sm" />
@@ -311,6 +291,11 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
       <article className={styles.page}>
         <Head>
           <title>{`${recipeTitle(recipe.title)} · Book Cook`}</title>
+          <link
+            key="canonical"
+            rel="canonical"
+            href={publicRecipeUrl(id, recipe.title)}
+          />
         </Head>
         <div className={styles.columns}>
           <div className={styles.photo}>
@@ -337,14 +322,14 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
             <Facts recipe={recipe} isLoading={isPlaceholderData} />
             {creatorName && (
               <div className={styles.creator}>
-                {cook && isSignedIn ? (
+                {cook ? (
                   <Link href={`/cooks/${cook.id}`} className={styles.cook}>
                     {byline}
                   </Link>
                 ) : (
                   <span className={styles.cook}>{byline}</span>
                 )}
-                {cook && canTell && (
+                {cook && canFollow && (
                   <FollowButton
                     isQuiet
                     cook={cook.id}
@@ -354,11 +339,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
               </div>
             )}
             {recipe.isFork && (
-              <Credits
-                recipe={recipe}
-                isLoading={isPlaceholderData}
-                isSignedIn={isSignedIn}
-              />
+              <Credits recipe={recipe} isLoading={isPlaceholderData} />
             )}
             <Actions recipe={recipe} canReview={canReview} />
             <div className={styles.text}>
@@ -368,7 +349,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
                 <MarkdownPreview text={recipe.data} />
               )}
             </div>
-            {isSignedIn && recipe.tags.length > 0 && (
+            {recipe.tags.length > 0 && (
               <div className={styles.tags}>
                 {recipe.tags.map((tag) => (
                   <Link
@@ -386,33 +367,27 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
         {!isPlaceholderData && !recipe.isUnlisted && !isUnknown && (
           <Reviews key={id} recipe={recipe} />
         )}
-        {isSignedIn && likeness && <MoreLikeThis id={id} tag={likeness} />}
+        {likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );
   };
 
   return (
-    <div data-immersive className={isSignedOut ? styles.standalone : undefined}>
+    <div data-immersive>
       <div className={`${bar.bar} ${styles.bar}`}>
         <Link
-          href={isSignedOut ? "/" : "/community"}
+          href="/community"
           className={styles.back}
           onClick={(event) => {
             // Back to where they were in the list, not to the top of it.
-            if (!isSignedOut && !event.metaKey && !event.ctrlKey) {
+            if (!event.metaKey && !event.ctrlKey) {
               event.preventDefault();
               goBack(router, "/community");
             }
           }}
         >
-          {isSignedOut ? (
-            <BookCookMark size={22} />
-          ) : (
-            <CaretLeftIcon size={16} />
-          )}
-          <span className={isSignedOut ? undefined : styles.backLabel}>
-            {isSignedOut ? "Book Cook" : "Community"}
-          </span>
+          <CaretLeftIcon size={16} />
+          <span className={styles.backLabel}>Community</span>
         </Link>
         {recipe && !isGone && (
           <div className={bar.actions}>

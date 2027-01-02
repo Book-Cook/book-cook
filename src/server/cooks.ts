@@ -1,7 +1,7 @@
 import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 
-import type { Cook } from "./community";
+import { type Cook, VISITOR } from "./community";
 import { isCookbook } from "./cookbooks";
 import { recipesIn } from "./shelves";
 
@@ -9,7 +9,7 @@ const followsIn = (db: Db) =>
   db.collection<{ userId: string; cook: string }>("follows");
 
 /** Only someone sharing recipes under their name has a page others can open. */
-export const readCook = async (db: Db, id: string, viewer: string) => {
+export const readCook = async (db: Db, id: string, viewer = VISITOR) => {
   const isYou = id === viewer;
   const [user, recipes, followers, follow] = await Promise.all([
     db
