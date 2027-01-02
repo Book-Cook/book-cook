@@ -1,10 +1,9 @@
 import { useState } from "react";
 
-import { isOwnImage } from "../utils/isOwnImage";
+import { photoSource } from "../utils/photos";
 
-type PhotoProps = {
+type PhotoProps = ReturnType<typeof photoSource> & {
   src: string;
-  unoptimized: boolean;
   referrerPolicy: "no-referrer";
   onError: () => void;
 };
@@ -16,7 +15,7 @@ export const useRecipePhoto = (src?: string): PhotoProps | undefined => {
   return src && src !== broken
     ? {
         src,
-        unoptimized: !isOwnImage(src),
+        ...photoSource(src),
         referrerPolicy: "no-referrer",
         onError: () => setBroken(src),
       }

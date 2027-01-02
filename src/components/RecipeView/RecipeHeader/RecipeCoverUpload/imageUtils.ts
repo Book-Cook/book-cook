@@ -1,92 +1,71 @@
-export const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+import { LARGE_PHOTO_SIDE } from "src/utils/photos";
 
-export const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
-
-export const MAGIC_SIGNATURES: { type: string; bytes: number[] }[] = [
-  { type: "image/jpeg", bytes: [0xff, 0xd8, 0xff] },
-  { type: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47] },
-  { type: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46] },
-  { type: "image/gif", bytes: [0x47, 0x49, 0x46, 0x38] },
-];
-
-export async function validateMagicBytes(file: File): Promise<boolean> {
-  const buffer = await file.slice(0, 8).arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  return MAGIC_SIGNATURES.some(({ bytes: sig }) =>
-    sig.every((byte, i) => bytes[i] === byte),
-  );
-}
-
-export async function compressToWebP(file: File): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      const MAX_WIDTH = 1920;
-      const scale = Math.min(1, MAX_WIDTH / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas context unavailable"));
-        return;
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve(blob);
-          } else {
-            reject(new Error("Image compression failed"));
-          }
-        },
-        "image/webp",
-        0.85,
-      );
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Failed to load image for compression"));
-    };
-
-    img.src = objectUrl;
-  });
-}
-
-export function uploadWithProgress(
-  blob: Blob,
-  url: string,
-  onProgress: (pct: number) => void,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.upload.addEventListener("progress", (e) => {
-      if (e.lengthComputable) {
-        onProgress(Math.round((e.loaded / e.total) * 100));
-      }
+/**
+ * Shrinks a photo before it is sent, to upload fast on a phone. JPEG, as Safari
+ * can't write WebP and quietly makes a huge PNG instead.
+ */
+export const shrinkPhoto = async (file: File): Promise<Blob> => {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () =>
+        reject(new Error("Couldn't open that photo. Try a JPEG or PNG."));
+      img.src = objectUrl;
     });
-    xhr.addEventListener("load", () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-      } else {
-        reject(new Error(`Upload failed with status ${xhr.status}`));
-      }
-    });
-    xhr.addEventListener("error", () =>
-      reject(new Error("Network error during upload")),
+    const scale = Math.min(
+      1,
+      LARGE_PHOTO_SIDE / Math.max(image.width, image.height),
     );
-    xhr.addEventListener("abort", () => reject(new Error("Upload cancelled")));
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", "image/webp");
-    xhr.send(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const context = canvas.getContext("2d");
+    if (context) {
+      // JPEG has no transparency, which would turn black.
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    }
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (blob) =>
+          blob ? resolve(blob) : reject(new Error("Couldn't read that photo.")),
+        "image/jpeg",
+        0.85,
+      ),
+    );
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
+/** Stores the photo as the recipe's cover and returns its address. */
+export const sendPhoto = (
+  photo: Blob,
+  recipeId: string,
+  onProgress: (percent: number) => void,
+): Promise<string> =>
+  new Promise((resolve, reject) => {
+    // Not fetch, which can't report progress.
+    const request = new XMLHttpRequest();
+    request.responseType = "json";
+    request.upload.onprogress = ({ loaded, total }) =>
+      onProgress(Math.round((loaded / total) * 100));
+    request.onload = () => {
+      const reply = request.response as { url?: string; error?: string } | null;
+      if (reply?.url) {
+        resolve(reply.url);
+      } else {
+        reject(
+          new Error(reply?.error ?? "Couldn't save the photo. Try again."),
+        );
+      }
+    };
+    request.onerror = () =>
+      reject(new Error("Couldn't send the photo. Check your connection."));
+    request.open("POST", `/api/upload?recipeId=${recipeId}`);
+    request.setRequestHeader("Content-Type", "image/jpeg");
+    request.send(photo);
   });
-}

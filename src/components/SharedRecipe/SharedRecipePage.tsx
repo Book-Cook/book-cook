@@ -26,7 +26,7 @@ import { collectionTitle } from "src/utils/collections";
 import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
-import { isOwnImage } from "src/utils/isOwnImage";
+import { photoSource } from "src/utils/photos";
 import { publicRecipeUrl } from "src/utils/publicSite";
 import { sendLink } from "src/utils/sendLink";
 import { toast } from "src/utils/toast";
@@ -307,7 +307,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
                 priority
                 sizes="(max-width: 860px) 100vw, 520px"
                 className={styles.image}
-                unoptimized={!isOwnImage(imageURL)}
+                {...photoSource(imageURL)}
                 referrerPolicy="no-referrer"
                 onError={() => setBrokenImage(imageURL)}
               />

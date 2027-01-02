@@ -11,13 +11,7 @@ import type { Recipe } from "src/clientToServer";
 import { storeRecipeText } from "src/clientToServer/fetch/recipeTexts";
 import { PLAN_KEY } from "src/components/Plan/planApi";
 import { toast } from "src/utils/toast";
-import {
-  ALLOWED_TYPES,
-  MAX_SIZE_BYTES,
-  compressToWebP,
-  uploadWithProgress,
-  validateMagicBytes,
-} from "./imageUtils";
+import { sendPhoto, shrinkPhoto } from "./imageUtils";
 import type { UploadState } from "./RecipeCoverUpload.types";
 
 interface UseCoverUploadProps {
@@ -83,78 +77,26 @@ export function useCoverUpload({
   };
 
   const handleFileSelect = async (file: File) => {
-    setUploadState({ status: "idle" });
-    setPreviewUrl(null);
-
-    if (!ALLOWED_TYPES.has(file.type)) {
-      toast.error("Only JPEG, PNG, WebP, and GIF images are allowed.");
-      return;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      toast.error("Image must be under 10 MB.");
-      return;
-    }
-    if (!(await validateMagicBytes(file))) {
-      toast.error("File does not appear to be a valid image.");
-      return;
-    }
-
+    setUploadState({ status: "working" });
+    let preview = "";
     try {
-      setUploadState({ status: "compressing" });
-      const compressed = await compressToWebP(file);
-      const preview = URL.createObjectURL(compressed);
+      const photo = await shrinkPhoto(file);
+      preview = URL.createObjectURL(photo);
       setPreviewUrl(preview);
-
-      setUploadState({ status: "requesting" });
-      const presignRes = await fetch("/api/upload/presign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: "image/webp",
-          fileSize: compressed.size,
-        }),
-      });
-      if (!presignRes.ok) {
-        const { error } = (await presignRes.json()) as { error: string };
-        throw new Error(error ?? "Failed to get upload URL");
-      }
-      const { uploadUrl, key } = (await presignRes.json()) as {
-        uploadUrl: string;
-        key: string;
-      };
-
-      setUploadState({ status: "uploading", progress: 0 });
-      await uploadWithProgress(compressed, uploadUrl, (pct) =>
-        setUploadState({ status: "uploading", progress: pct }),
+      const url = await sendPhoto(photo, recipeId, (progress) =>
+        setUploadState({ status: "uploading", progress }),
       );
-
-      setUploadState({ status: "confirming" });
-      const confirmRes = await fetch("/api/upload/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, recipeId }),
-      });
-      if (!confirmRes.ok) {
-        const { error } = (await confirmRes.json()) as { error: string };
-        throw new Error(error ?? "Failed to save image");
-      }
-      const { url } = (await confirmRes.json()) as { url: string };
-
       showPhoto(url);
-
-      URL.revokeObjectURL(preview);
-      setPreviewUrl(null);
-      setUploadState({ status: "idle" });
     } catch (err) {
-      setPreviewUrl(null);
-      setUploadState({ status: "idle" });
       toast.error(err instanceof Error ? err.message : "Upload failed");
     }
+    setPreviewUrl(null);
+    URL.revokeObjectURL(preview);
+    setUploadState({ status: "idle" });
   };
 
   const handleDeleteCover = async () => {
-    setUploadState({ status: "confirming" });
+    setUploadState({ status: "working" });
     try {
       const res = await fetch(`/api/recipes/${recipeId}`, {
         method: "PUT",

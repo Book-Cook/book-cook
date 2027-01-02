@@ -85,17 +85,29 @@ const withPWA = enablePWA
             },
           },
           {
-            // Optimised cover photos. The query string defeats the extension
+            // Resized profile pictures. The query string defeats the extension
             // rule below, so these were downloaded again on every visit.
             urlPattern: /\/_next\/image\?url=.+$/i,
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "next-image",
-              expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: 40, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
           {
-            // Covers and imported photos, straight from their own host. A
+            // Our recipe photos, which never change. Asked for with CORS, as a
+            // reply the app can't read counts as megabytes of storage.
+            urlPattern: ({ url }) =>
+              url.origin === "https://photos.book-cook.workers.dev",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "our-photos",
+              fetchOptions: { mode: "cors", credentials: "omit" },
+              expiration: { maxEntries: 300, purgeOnQuotaError: true },
+            },
+          },
+          {
+            // Photos linked from other sites, straight from their own host. A
             // pattern only matches other hosts from the start of the address,
             // so the extension rule below never applied to them.
             urlPattern: ({ request, sameOrigin }) =>
@@ -182,14 +194,11 @@ const nextConfig = {
     },
   },
   images: {
-    // Every upload gets a new address, so a resized cover never goes stale.
+    // Only for profile pictures; recipe photos are resized when stored.
     minimumCacheTTL: 31 * 24 * 60 * 60,
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
-      // Cloudflare R2 public bucket (recipe photos). Photos on other hosts
-      // render unoptimised, see src/utils/isOwnImage.ts.
-      { protocol: "https", hostname: "pub-*.r2.dev" },
     ],
   },
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],

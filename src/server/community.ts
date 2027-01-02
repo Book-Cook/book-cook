@@ -1,4 +1,3 @@
-import { CopyObjectCommand } from "@aws-sdk/client-s3";
 import type { Db, Filter, FindOptions } from "mongodb";
 import { MongoServerError, ObjectId } from "mongodb";
 
@@ -18,12 +17,9 @@ import { raiseTrend, ratingBy } from "./signals";
 import { plainName, START_LENGTH } from "./tagStarts";
 import { likesToday, luckOf, type Taste, TASTE_GROUPS, tasteOf } from "./taste";
 import { FAN_FOR_MS, FANS_TO_TREND, trendAt, WORTH } from "./trend";
-import { r2, R2_BUCKET, R2_PUBLIC_URL } from "../lib/r2";
 import { searchedWords } from "../recipeReader";
 import { groupOf, mainTags } from "../utils/communityTags";
 import { withDishEmoji } from "../utils/recipeEmoji";
-
-import { randomUUID } from "node:crypto";
 
 /** Someone who shares recipes, as strangers see them. */
 export type Cook = { id: string; name: string };
@@ -965,34 +961,6 @@ export const readShared = async (db: Db, id: string, viewer?: string) => {
   };
 };
 
-/**
- * Gives the copy its own photo, as closing an account deletes every photo
- * that person stored. Keeps the link when it can't be copied.
- */
-const copyPhoto = async (url: string, owner: string): Promise<string> => {
-  const key = url.startsWith(`${R2_PUBLIC_URL}/`)
-    ? url.slice(R2_PUBLIC_URL.length + 1)
-    : "";
-  const extension = /^uploads\/public\/[\w/-]+\.(\w{1,5})$/.exec(key)?.[1];
-  if (!extension) {
-    return url;
-  }
-  const copy = `uploads/public/${owner}/${randomUUID()}.${extension}`;
-  try {
-    await r2.send(
-      new CopyObjectCommand({
-        Bucket: R2_BUCKET,
-        CopySource: `${R2_BUCKET}/${key}`,
-        Key: copy,
-      }),
-    );
-    return `${R2_PUBLIC_URL}/${copy}`;
-  } catch (error) {
-    console.error("Failed to copy a shared recipe's photo:", error);
-    return url;
-  }
-};
-
 /** The copy's id, and its tags. */
 type Added = { recipeId: string; tags: string[] };
 
@@ -1032,7 +1000,7 @@ export const addShared = async (
       autoTagged: true,
       createdAt: new Date(),
       emoji: recipe.emoji,
-      imageURL: recipe.imageURL ? await copyPhoto(recipe.imageURL, owner) : "",
+      imageURL: recipe.imageURL ?? "",
       ...(recipe.sourceUrl && { sourceUrl: recipe.sourceUrl }),
       copiedFrom: {
         id,
@@ -1076,7 +1044,7 @@ export const duplicateRecipe = async (
     tags,
     createdAt: new Date(),
     emoji,
-    imageURL: imageURL ? await copyPhoto(imageURL, owner) : "",
+    imageURL: imageURL ?? "",
     ...(recipe.autoTagged && { autoTagged: true }),
     ...(sourceUrl && { sourceUrl }),
     ...(copiedFrom && {
