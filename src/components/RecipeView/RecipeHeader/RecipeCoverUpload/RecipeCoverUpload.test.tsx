@@ -50,28 +50,15 @@ jest.mock("src/components/Menu", () => ({
   ),
 }));
 
-// Polyfill Blob.prototype.arrayBuffer for jsdom — returns JPEG magic bytes.
-Object.defineProperty(Blob.prototype, "arrayBuffer", {
-  configurable: true,
-  writable: true,
-  value(): Promise<ArrayBuffer> {
-    const buf = new ArrayBuffer(8);
-    const view = new Uint8Array(buf);
-    view[0] = 0xff;
-    view[1] = 0xd8;
-    view[2] = 0xff; // JPEG magic bytes
-    return Promise.resolve(buf);
-  },
-});
-
 // Mock canvas — jsdom doesn't implement it
 HTMLCanvasElement.prototype.getContext = jest.fn().mockReturnValue({
   drawImage: jest.fn(),
+  fillRect: jest.fn(),
 });
 HTMLCanvasElement.prototype.toBlob = jest
   .fn()
   .mockImplementation((callback: BlobCallback) =>
-    callback(new Blob(["fake-webp-data"], { type: "image/webp" })),
+    callback(new Blob(["photo"], { type: "image/jpeg" })),
   );
 
 // Mock URL.createObjectURL / revokeObjectURL
@@ -85,17 +72,17 @@ class MockImage {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
 
+  static opens = true;
+
   set src(_val: string) {
-    setTimeout(() => this.onload?.(), 0);
+    setTimeout(() => (MockImage.opens ? this.onload : this.onerror)?.(), 0);
   }
 }
 global.Image = MockImage as unknown as typeof Image;
 
 // ----- constants -----
 const RECIPE_ID = "6507a5a5a5a5a5a5a5a5a5a5";
-const PRESIGN_URL = "https://r2-test.example.com/signed-put";
-const PENDING_KEY = `uploads/pending/user123/abc-test.jpg`;
-const PUBLIC_URL = `https://pub-abc.r2.dev/uploads/public/user123/abc-test.jpg`;
+const PHOTO_URL = "https://photos.book-cook.workers.dev/user123/abc.webp";
 
 // ----- helpers -----
 function makeWrapper() {
@@ -109,13 +96,11 @@ function makeWrapper() {
   return Wrapper;
 }
 
-function makeJpegFile(sizeBytes = 500 * 1024): File {
-  const data = new Uint8Array(sizeBytes);
-  data[0] = 0xff;
-  data[1] = 0xd8;
-  data[2] = 0xff;
-  return new File([data], "photo.jpg", { type: "image/jpeg" });
-}
+const choosePhoto = (): void => {
+  fireEvent.change(document.querySelector("input[type='file']")!, {
+    target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] },
+  });
+};
 
 // ----- tests -----
 describe("RecipeCoverUpload", () => {
@@ -168,108 +153,51 @@ describe("RecipeCoverUpload", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows error for disallowed file types", async () => {
+  it("says so when a file can't be opened as a photo", async () => {
+    MockImage.opens = false;
     render(<RecipeCoverUpload recipeId={RECIPE_ID} imageURL="" />, {
       wrapper: makeWrapper(),
     });
-
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
-    const badFile = new File(["pdf content"], "doc.pdf", {
-      type: "application/pdf",
-    });
-
-    fireEvent.change(input, { target: { files: [badFile] } });
-
-    await waitFor(() => {
+    choosePhoto();
+    await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringMatching(/only jpeg, png, webp, and gif/i),
-      );
-    });
+        expect.stringMatching(/couldn't open that photo/i),
+      ),
+    );
+    MockImage.opens = true;
   });
 
-  it("shows error for files over 10 MB", async () => {
-    render(<RecipeCoverUpload recipeId={RECIPE_ID} imageURL="" />, {
-      wrapper: makeWrapper(),
-    });
-
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
-    const bigBlob = new Blob([new Uint8Array(11 * 1024 * 1024)], {
-      type: "image/jpeg",
-    });
-    const bigFile = new File([bigBlob], "huge.jpg", { type: "image/jpeg" });
-
-    fireEvent.change(input, { target: { files: [bigFile] } });
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringMatching(/under 10 mb/i),
-      );
-    });
-  });
-
-  it("completes the upload flow without calling toast.error", async () => {
+  it("sends the photo for its recipe", async () => {
+    const sent = jest.fn();
     server.use(
-      http.post("/api/upload/presign", () =>
-        HttpResponse.json({ uploadUrl: PRESIGN_URL, key: PENDING_KEY }),
-      ),
-      http.put(PRESIGN_URL, () => new HttpResponse(null, { status: 200 })),
-      http.post("/api/upload/confirm", () =>
-        HttpResponse.json({ url: PUBLIC_URL }),
-      ),
+      http.post("/api/upload", ({ request }) => {
+        sent(new URL(request.url).searchParams.get("recipeId"));
+        return HttpResponse.json({ url: PHOTO_URL });
+      }),
     );
-
     render(<RecipeCoverUpload recipeId={RECIPE_ID} imageURL="" />, {
       wrapper: makeWrapper(),
     });
-
-    const input = document.querySelector(
-      "input[type='file']",
-    ) as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [makeJpegFile()] } });
-
-    // Upload completes: no error toast, no loading button visible
-    await waitFor(
-      () => {
-        expect(toast.error).not.toHaveBeenCalled();
-        expect(
-          screen.queryByRole("button", { name: /uploading/i }),
-        ).not.toBeInTheDocument();
-      },
-      { timeout: 5000 },
+    choosePhoto();
+    await waitFor(() => expect(sent).toHaveBeenCalledWith(RECIPE_ID));
+    await waitFor(() =>
+      expect(screen.queryByRole("button")).not.toBeInTheDocument(),
     );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("shows error when presign request returns an error", async () => {
+  it("shows why the server refused a photo", async () => {
     server.use(
-      http.post("/api/upload/presign", () =>
-        HttpResponse.json(
-          { error: "Too many uploads. Please wait before trying again." },
-          { status: 429 },
-        ),
+      http.post("/api/upload", () =>
+        HttpResponse.json({ error: "Too many uploads." }, { status: 429 }),
       ),
     );
-
     render(<RecipeCoverUpload recipeId={RECIPE_ID} imageURL="" />, {
       wrapper: makeWrapper(),
     });
-
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
-
-    fireEvent.change(input, { target: { files: [makeJpegFile()] } });
-
-    await waitFor(
-      () => {
-        expect(toast.error).toHaveBeenCalledWith(
-          expect.stringMatching(/too many uploads/i),
-        );
-      },
-      { timeout: 5000 },
+    choosePhoto();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Too many uploads."),
     );
   });
 

@@ -1,3 +1,5 @@
+import { PHOTOS_URL, SMALL_PHOTO_SIDE } from "./photos";
+
 /**
  * An empty element a page leaves for the inline script in `_document`, which
  * draws the page's content in it before React loads. The attribute holds the
@@ -7,8 +9,8 @@ export const EARLY_SLOT_ATTRIBUTE = "data-early-slot";
 
 /**
  * Defines what the pages draw with: `slot`, `el(tag, name, text)`,
- * `img(name, onFail)`, `isOwn(url)` (as `isOwnImage`),
- * `resized(url, width)` (as Next's image loader) and
+ * `img(name, onFail)`, `isOwn(url)` and
+ * `resized(url, width)` (as `photoSource`), and
  * `drawReply(response, draw)`.
  */
 export const earlySlotScript = `
@@ -27,9 +29,9 @@ export const earlySlotScript = `
       image.onerror = function(){ image.remove(); onFail(); };
       return image;
     };
-    var isOwn = function(url){ return /^https:\\/\\/[^/]+\\.r2\\.dev\\//.test(url); };
+    var isOwn = function(url){ return url.indexOf('${PHOTOS_URL}/') === 0; };
     var resized = function(url, width){
-      return '/_next/image?url=' + encodeURIComponent(url) + '&w=' + width + '&q=75';
+      return width > ${SMALL_PHOTO_SIDE} ? url : url.replace(/\\.webp$/, '-small.webp');
     };
     var drawReply = function(response, draw){
       response.then(function(reply){
