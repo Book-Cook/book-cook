@@ -1,6 +1,14 @@
 /** @jest-environment node */
 
 jest.mock("./recipeImport/publicFetch", () => ({ fetchPublic: jest.fn() }));
+const mockStored = {
+  insertOne: jest.fn().mockResolvedValue({ insertedId: "new" }),
+  countDocuments: jest.fn().mockResolvedValue(1),
+  deleteOne: jest.fn(),
+};
+jest.mock("../utils/db", () => ({
+  getDb: () => Promise.resolve({ collection: () => mockStored }),
+}));
 
 import type { Db } from "mongodb";
 import sharp from "sharp";
@@ -58,6 +66,14 @@ it("leaves the link alone when it isn't a whole photo or storage is down", async
   serve(await jpeg());
   mockFetch.mockResolvedValue(new Response(null, { status: 503 }));
   expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
+});
+
+it("stores nothing more for someone over the daily limit", async () => {
+  serve(await jpeg());
+  mockStored.countDocuments.mockResolvedValueOnce(51);
+  expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
+  expect(mockStored.deleteOne).toHaveBeenCalledWith({ _id: "new" });
+  expect(mockFetch).not.toHaveBeenCalled();
 });
 
 it("keeps a closed account's photos that other people's copies show", async () => {

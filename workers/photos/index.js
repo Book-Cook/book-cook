@@ -8,7 +8,10 @@ const photos = {
     const key = decodeURIComponent(pathname.slice(1));
 
     if (["GET", "HEAD"].includes(request.method)) {
-      const photo = key && (await PHOTOS.get(key, "stream"));
+      // Made-up addresses don't use up the day's reads.
+      const photo =
+        /^[a-f\d]{24}\/[a-f\d-]{36}(-small)?\.webp$/.test(key) &&
+        (await PHOTOS.get(key, "stream"));
       return photo
         ? new Response(photo, {
             headers: {

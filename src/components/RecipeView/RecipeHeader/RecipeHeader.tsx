@@ -1,5 +1,9 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { CalendarPlusIcon, CookingPotIcon } from "@phosphor-icons/react";
+import {
+  CalendarPlusIcon,
+  CameraIcon,
+  CookingPotIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { RecipeCoverUpload } from "./RecipeCoverUpload";
@@ -48,6 +52,7 @@ export const RecipeHeader = ({
   const [tags, setTags] = useState(recipe.tags ?? []);
   // The emoji is the fallback for a missing or unloadable photo.
   const [photoShown, setPhotoShown] = useState(Boolean(recipe.imageURL));
+  const photoInput = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const sourceHost = hostnameOf(recipe.sourceUrl);
 
@@ -117,6 +122,7 @@ export const RecipeHeader = ({
     <header className={styles.header}>
       {recipeId && (
         <RecipeCoverUpload
+          ref={photoInput}
           recipeId={recipeId}
           imageURL={recipe.imageURL}
           onPhotoShownChange={setPhotoShown}
@@ -124,14 +130,27 @@ export const RecipeHeader = ({
       )}
       <div className={styles.main}>
         {!(recipeId && photoShown) && (
-          <RecipeEmoji
-            emoji={emoji}
-            getTitle={() => titleRef.current?.textContent ?? ""}
-            onEmojiChange={(next) => {
-              isEmojiPicked.current = true;
-              changeEmoji(asPicked(next));
-            }}
-          />
+          <div className={styles.top}>
+            <RecipeEmoji
+              emoji={emoji}
+              getTitle={() => titleRef.current?.textContent ?? ""}
+              onEmojiChange={(next) => {
+                isEmojiPicked.current = true;
+                changeEmoji(asPicked(next));
+              }}
+            />
+            {recipeId && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className={styles.addPhoto}
+                startIcon={<CameraIcon size={16} />}
+                onClick={() => photoInput.current?.click()}
+              >
+                Add photo
+              </Button>
+            )}
+          </div>
         )}
         <h1
           ref={titleRef}

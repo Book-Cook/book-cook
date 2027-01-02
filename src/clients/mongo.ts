@@ -227,6 +227,7 @@ async function ensureIndexes(client: MongoClient): Promise<void> {
       .collection("recipe_views")
       .createIndex({ at: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 }),
     db.collection("recipe_reports").createIndex({ userId: 1 }),
+    db.collection("stored_photos").createIndex({ userId: 1, createdAt: 1 }),
     // Adding a shared recipe twice at once must not make two copies, unless
     // it is duplicated on purpose.
     db.collection("recipes").createIndex(

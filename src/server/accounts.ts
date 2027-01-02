@@ -48,6 +48,7 @@ export const deleteUser = async (id: string): Promise<string[]> => {
         "collections",
         "savedRecipes",
         "recipe_reports",
+        "stored_photos",
         "recipe_views",
         "recipe_ratings",
         "recipe_cooks",

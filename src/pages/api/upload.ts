@@ -68,6 +68,11 @@ export default async function handler(
 
   try {
     const url = await storePhoto(photo, owner);
+    if (!url) {
+      return res
+        .status(429)
+        .json({ error: "You've reached the photo limit for now." });
+    }
     await recipes.updateOne(own, { $set: { imageURL: url } });
     return res.status(200).json({ url });
   } catch (error) {
