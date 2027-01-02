@@ -1,6 +1,7 @@
 import type { Db } from "mongodb";
 import sharp from "sharp";
 
+import { getDb } from "../utils/db";
 import {
   LARGE_PHOTO_SIDE,
   PHOTOS_URL,
@@ -9,6 +10,17 @@ import {
 } from "../utils/photos";
 
 import { randomUUID } from "node:crypto";
+
+/**
+ * What one person may store. Everyone shares the free plan's 500 photos a day
+ * and 1 GB, so nobody can use it all up.
+ */
+const PHOTOS_PER_DAY = 50;
+const PHOTOS_IN_ALL = 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Larger than any phone's photo, and short of what could exhaust the server. */
+const MAX_PIXELS = 60_000_000;
 
 const PHOTO_STARTS = [
   /^\xff\xd8\xff/, // JPEG
@@ -39,21 +51,46 @@ const send = async (url: string, init: RequestInit): Promise<Response> => {
   return reply;
 };
 
+/** Recorded before counting, so photos sent at once can't all slip through. */
+const takeTurn = async (userId: string): Promise<boolean> => {
+  const stored = (await getDb()).collection("stored_photos");
+  const { insertedId } = await stored.insertOne({
+    userId,
+    createdAt: new Date(),
+  });
+  const [today, inAll] = await Promise.all([
+    stored.countDocuments({
+      userId,
+      createdAt: { $gt: new Date(Date.now() - DAY_MS) },
+    }),
+    stored.countDocuments({ userId }),
+  ]);
+  if (today <= PHOTOS_PER_DAY && inAll <= PHOTOS_IN_ALL) {
+    return true;
+  }
+  await stored.deleteOne({ _id: insertedId });
+  return false;
+};
+
 /**
- * Stores a photo in both sizes and returns its address. Re-encoding also drops
+ * Stores a photo in both sizes and returns its address, or null for someone
+ * who has stored too many. Re-encoding also drops
  * what a camera adds, such as where the photo was taken.
  */
 export const storePhoto = async (
   bytes: Buffer,
   owner: string,
-): Promise<string> => {
+): Promise<string | null> => {
+  if (!(await takeTurn(owner))) {
+    return null;
+  }
   const url = `${PHOTOS_URL}/${owner}/${randomUUID()}.webp`;
   await Promise.all(
     [
       { to: url, side: LARGE_PHOTO_SIDE },
       { to: smallPhoto(url), side: SMALL_PHOTO_SIDE },
     ].map(async ({ to, side }) => {
-      const body = await sharp(bytes)
+      const body = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
         .rotate()
         .resize(side, side, { fit: "inside", withoutEnlargement: true })
         .webp({ quality: 75 })

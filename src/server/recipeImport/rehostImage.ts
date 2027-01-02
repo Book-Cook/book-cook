@@ -20,7 +20,7 @@ export const rehostImage = async (
       referer: pageUrl,
     });
     return fetched.ok && !fetched.truncated && isPhoto(fetched.bytes)
-      ? await storePhoto(fetched.bytes, owner)
+      ? ((await storePhoto(fetched.bytes, owner)) ?? undefined)
       : undefined;
   } catch (error) {
     console.error("[recipe import] couldn't copy image", error);

@@ -12,6 +12,12 @@
   padding: var(--space-8) var(--recipe-x-padding) 0;
 }
 
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
   margin: var(--space-3) 0 var(--space-2);
   font-family: var(--font-sans);
@@ -109,7 +115,8 @@
     font-size: var(--type-size-4xl);
   }
 
-  .actions {
+  .actions,
+  .addPhoto {
     display: none;
   }
 }
