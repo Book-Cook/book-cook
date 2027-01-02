@@ -9,6 +9,7 @@ import {
   toggleRow,
 } from "./groceryList";
 import { useGroceries } from "./useGroceries";
+import { freshFood } from "../Pantry/pantryRows";
 import { isRecipeItem, newItemId, type PlanRecipeItem } from "../Plan/planApi";
 import { addDays, fromIsoDate } from "../Plan/planDates";
 import { usePlanRange } from "../Plan/usePlan";
@@ -32,26 +33,26 @@ type GroceryList = {
   missing: PlanRecipeItem[];
   bare: PlanRecipeItem[];
   add: (items: string[]) => void;
-  toggle: (row: GroceryRow) => void;
+  /** `before` is the row as it was before it was first tapped. */
+  toggle: (row: GroceryRow, before?: GroceryRow) => void;
   remove: (row: GroceryRow) => void;
   retry: () => void;
 };
 
-/** What to buy for a week's plan, worked out as the plan changes. */
+/** What to buy for seven days of the plan, worked out as it changes. */
 export const useGroceryList = (
-  week: string,
+  start: string,
   signedIn: boolean,
 ): GroceryList => {
   const queryClient = useQueryClient();
   const hydrated = useHydrated();
   const now = useToday();
-  const plan = usePlanRange(week, addDays(week, 6), signedIn);
+  const plan = usePlanRange(start, addDays(start, 6), signedIn);
   const groceries = useGroceries(signedIn);
 
-  // Days gone by were shopped for already.
-  const planned = (plan.data ?? [])
-    .filter(({ date }) => date >= now)
-    .flatMap(({ items }) => items.filter(isRecipeItem));
+  const planned = (plan.data ?? []).flatMap(({ items }) =>
+    items.filter(isRecipeItem),
+  );
   const recipeIds = [
     ...new Set(
       planned.filter(({ recipe }) => recipe).map(({ recipeId }) => recipeId),
@@ -84,6 +85,7 @@ export const useGroceryList = (
         isPending && !isError && fetchStatus !== "paused",
     );
   const { change, data: state = NO_GROCERIES } = groceries;
+  const pantry = freshFood(state, now);
 
   return {
     isLoading,
@@ -95,7 +97,7 @@ export const useGroceryList = (
             scale,
             text: textOf(recipeId) ?? "",
           })),
-          state,
+          { ...state, pantry },
           fromIsoDate(now).setHours(0, 0, 0, 0),
         ),
     planFailed: !isLoading && !plan.data,
@@ -119,7 +121,16 @@ export const useGroceryList = (
           text,
         })),
       ),
-    toggle: (row) => change(...toggleRow(row, state.pantry)),
+    toggle: (row, before) => {
+      const isPast =
+        state.pantry.some(({ food }) => food === row.key) &&
+        !pantry.some(({ food }) => food === row.key);
+      change(
+        // The new one takes its place, rather than adding to it.
+        ...(isPast ? [{ type: "use" as const, foods: [row.key] }] : []),
+        ...toggleRow(row, pantry, before),
+      );
+    },
     remove: ({ typed }) =>
       change(...typed.map((id) => ({ type: "remove" as const, id }))),
     retry: () => {

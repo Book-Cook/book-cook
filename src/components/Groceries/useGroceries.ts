@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { purchaseTyped } from "src/recipeReader";
 import { fetchJson } from "src/utils";
 import { HttpError } from "src/utils/fetchJson";
 import {
@@ -33,6 +34,68 @@ const complete = (data?: Partial<SavedGroceries>): SavedGroceries => ({
   ...EMPTY,
   ...data,
 });
+
+/**
+ * A food saved in a recipe's own words, by the name it has now that it is
+ * recognised. Otherwise what was ticked off would be back on the list.
+ */
+const nameNow = (food: string): string =>
+  food.startsWith("other:")
+    ? purchaseTyped(food.slice("other:".length)).key
+    : food;
+
+const withNamesNow = (data: SavedGroceries): SavedGroceries => {
+  const { ticks, pantry, places, ...rest } = complete(data);
+  const renamed = <T extends { food: string }>(items: T[]): T[] =>
+    items.map((item) => ({ ...item, food: nameNow(item.food) }));
+  return {
+    ...rest,
+    ticks: renamed(ticks),
+    places: renamed(places),
+    pantry: [
+      ...new Map(renamed(pantry).map((item) => [item.food, item])).values(),
+    ],
+  };
+};
+
+/** Takes away what was saved under an older name along with the new one. */
+const withOldNames = (
+  op: GroceryOp,
+  { ticks, pantry }: GroceryState,
+): GroceryOp => {
+  const isOld = ({ food }: { food: string }) => nameNow(food) !== food;
+  switch (op.type) {
+    case "untick":
+      return {
+        ...op,
+        items: [
+          ...op.items,
+          ...ticks
+            .filter(isOld)
+            .flatMap(({ entry, food }) =>
+              op.items.some(
+                (item) => item.entry === entry && item.food === nameNow(food),
+              )
+                ? [{ entry, food }]
+                : [],
+            ),
+        ],
+      };
+    case "use":
+      return {
+        ...op,
+        foods: [
+          ...op.foods,
+          ...pantry
+            .filter(isOld)
+            .map(({ food }) => food)
+            .filter((food) => op.foods.includes(nameNow(food))),
+        ],
+      };
+    default:
+      return op;
+  }
+};
 
 const saved = (queryClient: QueryClient): SavedGroceries =>
   complete(queryClient.getQueryData<SavedGroceries>(KEY));
@@ -96,15 +159,16 @@ export const useGroceries = (enabled: boolean) => {
   const query = useQuery({
     ...groceriesQueryOptions(queryClient),
     enabled,
-    select: complete,
+    select: withNamesNow,
     refetchOnWindowFocus: true,
     refetchInterval: ({ state }) =>
       state.data && state.data.unsent.length > 0 ? RETRY_MS : false,
   });
-  const change = (...ops: GroceryOp[]): void => {
+  const change = (...changes: GroceryOp[]): void => {
     const now = Date.now();
     queryClient.setQueryData<SavedGroceries>(KEY, (data) => {
       const old = complete(data);
+      const ops = changes.map((op) => withOldNames(op, old));
       return {
         ...ops.reduce<GroceryState>(
           (state, op) => applyGroceryOp(state, op, now),

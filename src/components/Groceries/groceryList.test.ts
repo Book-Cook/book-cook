@@ -3,12 +3,7 @@ import {
   type GroceryState,
   NO_GROCERIES as none,
 } from "src/utils/groceryOps";
-import {
-  AT_HOME,
-  groceryList,
-  type GroceryRow,
-  toggleRow,
-} from "./groceryList";
+import { groceryList, type GroceryRow, partOf, toggleRow } from "./groceryList";
 
 const recipe = (...lines: string[]): string =>
   `## Ingredients\n${lines.map((line) => `- ${line}`).join("\n")}\n\n## Steps\n1. Cook it.`;
@@ -56,8 +51,12 @@ it("drops a typed item the day after it was bought", () => {
   expect(rows([], bought, 6)).toEqual([]);
 });
 
-const toggle = (state: GroceryState, row: GroceryRow): GroceryState =>
-  toggleRow(row, state.pantry).reduce(
+const toggle = (
+  state: GroceryState,
+  row: GroceryRow,
+  before?: GroceryRow,
+): GroceryState =>
+  toggleRow(row, state.pantry, before).reduce(
     (next, op) => applyGroceryOp(next, op, 1),
     state,
   );
@@ -82,12 +81,24 @@ it("keeps what was already at home when a purchase is taken back", () => {
 
 it("sets food at home apart, unless more of it is wanted", () => {
   const home = toggle(none, rows([pancakes], none, 0)[0]);
-  const aisleOfEggs = (...args: Parameters<typeof groceryList>) =>
-    groceryList(...args).find(({ rows: [{ key }] }) => key === "Eggs")?.aisle;
-  expect(aisleOfEggs([omelette], home, 0)).toBe(AT_HOME);
-  expect(aisleOfEggs([pancakes, omelette], home, 0)).toBe("Dairy & eggs");
+  const partOfEggs = (...args: Parameters<typeof groceryList>) =>
+    partOf(rows(...args)[0]);
+  expect(partOfEggs([omelette], home, 0)).toBe("home");
+  expect(partOfEggs([pancakes, omelette], home, 0)).toBe("buy");
   const typed = { ...home, extras: [{ id: "x", text: "eggs" }] };
-  expect(aisleOfEggs([omelette], typed, 0)).toBe("Dairy & eggs");
+  expect(partOfEggs([omelette], typed, 0)).toBe("buy");
+});
+
+it("puts food at home back on the list, and back at home just as it was", () => {
+  const home = {
+    ...none,
+    pantry: [{ food: "Eggs", name: "Eggs", at: 1, useBy: "2027-01-09" }],
+  };
+  const [before] = rows([omelette], home, 0);
+  const needed = toggle(home, before);
+  const [row] = rows([omelette], needed, 0);
+  expect(partOf(row)).toBe("buy");
+  expect(toggle(needed, row, before)).toEqual(home);
 });
 
 it("keeps paper towels out of the pantry", () => {
@@ -99,6 +110,9 @@ it("keeps paper towels out of the pantry", () => {
       { id: "z", text: "Gyoza" },
     ],
   };
-  const after = rows([], state, 0).reduce(toggle, state);
+  const after = rows([], state, 0).reduce(
+    (next, row) => toggle(next, row),
+    state,
+  );
   expect(foods(after)).toEqual(["Limes", "other:gyoza"]);
 });

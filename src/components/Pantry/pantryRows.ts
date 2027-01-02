@@ -44,6 +44,15 @@ export const pantryRows = ({
   );
 };
 
+/** What is at home and still good. */
+export const freshFood = (
+  state: Pick<GroceryState, "pantry" | "places">,
+  now: string,
+): PantryItem[] =>
+  pantryRows(state)
+    .filter(({ useBy }) => useBy === undefined || useBy >= now)
+    .map(({ item }) => item);
+
 /**
  * What needs using in the next days and is in no meal planned by then. Food
  * past its date is left out: it is too late to use it up.

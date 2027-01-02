@@ -1,7 +1,7 @@
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import styles from "./Groceries.module.css";
-import type { GroceryRow } from "./groceryList";
+import { type GroceryRow, partOf } from "./groceryList";
 
 /** Things to buy, each ticked off with a tap. */
 export const GroceryRows = ({
@@ -19,12 +19,12 @@ export const GroceryRows = ({
         <button
           type="button"
           role="checkbox"
-          aria-checked={row.done}
+          aria-checked={partOf(row) !== "buy"}
           className={styles.row}
           onClick={() => onToggle(row)}
         >
           <span className={styles.check} aria-hidden="true">
-            {row.done && <CheckIcon size={14} weight="bold" />}
+            {partOf(row) !== "buy" && <CheckIcon size={14} weight="bold" />}
           </span>
           <span className={styles.name}>{row.name}</span>
           {row.amount && <span className={styles.amount}>{row.amount}</span>}

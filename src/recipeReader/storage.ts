@@ -24,7 +24,7 @@ const EXCEPTIONS: Record<Place, string> = {
   Fridge: `
     Giardiniera, Pizza sauce, Shrimp paste, Thai chili paste, Lard,
     Oyster sauce, Hoisin sauce, Teriyaki sauce, Ponzu, Chili garlic sauce,
-    Sweet chili sauce, Sambal oelek, Gochujang, Doubanjiang, Miso paste,
+    Sweet chili sauce, Yuzu juice, Yuzu kosho, Sambal oelek, Gochujang, Doubanjiang, Miso paste,
     White miso, Red miso, Harissa, Red curry paste, Green curry paste,
     Tamarind paste, Taco sauce, BBQ sauce, Peanut sauce, Ketchup, Mayonnaise,
     Vegan mayonnaise, Dijon mustard, Whole grain mustard, Yellow mustard,

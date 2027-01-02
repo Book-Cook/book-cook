@@ -33,6 +33,11 @@ it.each([
   [["kimichi, cilantro and lime, to serve"], ["Kimichi, cilantro and lime: "]],
   [["For the sauce:"], []],
   [["2 cups leftover rice"], ["Rice: 2 cups"]],
+  [["1 or 2 garlic cloves"], ["Garlic: 2 cloves"]],
+  [["2 dozen littleneck clams"], ["Clams: 24"]],
+  [["165 grams (3 large) eggs"], ["Eggs: 3"]],
+  [["¾ cup fresh or frozen peas"], ["Peas: ¾ cup"]],
+  [["2 tsp light or dark brown sugar"], ["Brown sugar: 2 tsp"]],
 ])("%j is %j", (lines, bought) => expect(buy(...lines)).toEqual(bought));
 
 it("keeps what someone typed, in the aisle it belongs to", () => {

@@ -19,15 +19,17 @@ export const useWeek = (): string => {
 };
 
 type WeekNavProps = {
+  /** The first of the seven days shown. */
   week: string;
-  /** Starts today, where the past is of no use. */
+  /** Where the page opens, and what tapping the dates goes back to. */
+  home: string;
+  /** Nothing before `home` is of use. */
   futureOnly?: boolean;
 };
 
-export const WeekNav = ({ week, futureOnly = false }: WeekNavProps) => {
+export const WeekNav = ({ week, home, futureOnly = false }: WeekNavProps) => {
   const router = useRouter();
-  const now = useToday();
-  const thisWeek = weekStartOf(now);
+  const previous = addDays(week, -7);
   // The page's HTML is made at build time, so its dates belong to that week.
   const hydrated = useHydrated();
 
@@ -35,7 +37,7 @@ export const WeekNav = ({ week, futureOnly = false }: WeekNavProps) => {
     void router.replace(
       {
         pathname: router.pathname,
-        query: start === thisWeek ? {} : { week: start },
+        query: start === home ? {} : { week: start },
       },
       undefined,
       { shallow: true, scroll: false },
@@ -47,21 +49,21 @@ export const WeekNav = ({ week, futureOnly = false }: WeekNavProps) => {
         type="button"
         className={styles.iconButton}
         aria-label="Previous week"
-        disabled={futureOnly && hydrated && week <= thisWeek}
-        onClick={() => goTo(addDays(week, -7))}
+        disabled={futureOnly && hydrated && week <= home}
+        onClick={() => goTo(futureOnly && previous < home ? home : previous)}
       >
         <CaretLeftIcon size={18} />
       </button>
       <span className={styles.weekLabel} aria-live="polite">
         {hydrated &&
-          (week === thisWeek ? (
-            formatWeek(futureOnly ? now : week, addDays(week, 6))
+          (week === home ? (
+            formatWeek(week)
           ) : (
             <button
               type="button"
               className={styles.weekReset}
               title="Back to this week"
-              onClick={() => goTo(thisWeek)}
+              onClick={() => goTo(home)}
             >
               <ArrowUUpLeftIcon size={14} aria-hidden="true" />
               {formatWeek(week)}

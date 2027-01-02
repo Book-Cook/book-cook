@@ -149,13 +149,15 @@ const pointsUnder = (blocks: Block[], at: number): number => {
 
 /** "1. Make the dough" over several sub-points titles them. */
 const isListTitle = (blocks: Block[], at: number): boolean => {
-  const { text } = blocks[at];
+  const block = blocks[at];
+  const { text } = block;
   const points = pointsUnder(blocks, at);
+  const isBold = block.type === "item" && block.bold && block.ordered;
   return (
     points > 0 &&
     !startsWithAmount(text) &&
     !/[.!?]$/.test(text) &&
-    (/:$/.test(text) || (points > 1 && wordsIn(text).length <= 6))
+    (/:$/.test(text) || ((points > 1 || isBold) && wordsIn(text).length <= 6))
   );
 };
 

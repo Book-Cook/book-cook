@@ -15,12 +15,19 @@ export type Quantity = {
 const APPROXIMATE =
   /^\s*(?:[~≈]|(?:about|around|roughly|approx\.?|approximately)\s)\s*/i;
 
+/** "6-year aged vinegar", "70% dark chocolate" and "00 flour": which one. */
+const IN_NAME = /^\s*(?:\d+-(?:year|month|week|day)s?\b|\d+ ?%|00\b)/i;
+
 /** Read leading amounts only; a number later in the line ("a 400g can") is not how much to use. */
 export const readQuantity = (line: string): Quantity | null => {
   const from = APPROXIMATE.exec(line)?.[0].length ?? 0;
   const tokens = tokenize(line).filter(({ start }) => start >= from);
   const first = tokens[0];
-  if (first?.type !== "number" || !touching(line, from, first.start)) {
+  if (
+    first?.type !== "number" ||
+    !touching(line, from, first.start) ||
+    IN_NAME.test(line)
+  ) {
     return null;
   }
   let last = first;
@@ -28,7 +35,8 @@ export const readQuantity = (line: string): Quantity | null => {
   const dash = tokens[1];
   const second = tokens[2];
   const isRange =
-    (dash?.type === "dash" || (dash?.type === "word" && dash.text === "to")) &&
+    (dash?.type === "dash" ||
+      (dash?.type === "word" && /^(?:to|or)$/.test(dash.text))) &&
     second?.type === "number";
   if (isRange) {
     max = second.value;
@@ -319,7 +327,7 @@ export const splitAmount = (line: string) => {
 };
 
 const TRAILING =
-  /^(\D[^:]{0,80}?)(?:\s*[:—]|\s+[–-])\s*(?=[~≈\d½⅓⅔¼¾⅛]|about\s|approx)(.+)$/iu;
+  /^([^:]{1,80}?)(?:\s*[:—]|\s+[–-])\s*(?=[~≈\d½⅓⅔¼¾⅛]|about\s|approx)(.+)$/iu;
 
 /** Numbers that are settings, not amounts: "175°F", "2:30", "35%". */
 const SETTING = /^\s*(?:[°%:]|[CF]\b|deg)/;
@@ -335,6 +343,10 @@ export const amountFirst = (line: string): string => {
     return line;
   }
   const name = found[1].trim();
+  // "[T-4:00] Roast the wings" is a time.
+  if (/[[(][^\])]*$/.test(name)) {
+    return line;
+  }
   if (/^optional$/i.test(name)) {
     return `${found[2].trim()}, optional`;
   }
@@ -374,19 +386,20 @@ export const measuresIn = (text: string): Span[] => {
   let at = 0;
   while (at < tokens.length) {
     const first = tokens[at];
-    if (first.type !== "number") {
+    const quantity =
+      first.type === "number" ? readQuantity(text.slice(first.start)) : null;
+    if (!quantity) {
       at += 1;
       continue;
     }
-    const quantity = readQuantity(text.slice(first.start));
-    const end = first.start + (quantity?.end ?? 0);
+    const end = first.start + quantity.end;
     const unit = tokens.find(({ start }) => start >= end);
-    const name = quantity?.unit ?? "";
+    const name = quantity.unit ?? "";
     const isMeasure =
       (MEASURES.has(name) || name === "fl") &&
       !CONTAINERS.has(name) &&
       // "200 C" is an oven, "2 c" is cups.
-      !(name === "c" && first.value >= 20);
+      !(name === "c" && quantity.value >= 20);
     if (unit && isMeasure) {
       found.push({ start: first.start, end: unit.end });
     }
