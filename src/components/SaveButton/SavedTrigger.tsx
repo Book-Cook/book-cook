@@ -29,7 +29,6 @@ export const SavedTrigger = forwardRef<HTMLButtonElement, SavedTriggerProps>(
         ref={ref}
         variant="secondary"
         size="lg"
-        shape="pill"
         aria-haspopup="menu"
         className={clsx(styles.button, className)}
         startIcon={
