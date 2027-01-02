@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 
 import styles from "./AppShell.module.css";
 import { TabBar } from "./TabBar";
 import { Avatar } from "../Avatar";
 import { BookCookMark } from "../BookCookMark";
+import { Button } from "../Button";
 import { AppSidebar } from "../Sidebar";
 import { loadProfileMenu } from "../Sidebar/AppSidebar";
 import { LazyMenuRow } from "../Sidebar/LazyMenuRow";
@@ -27,6 +28,14 @@ const loadSearchSheet = () =>
 
 /** The share sheet target: the shared link is imported over the recipe list. */
 export const IMPORT_PATH = "/import";
+
+/** Open to visitors, with a way to sign in where the app's navigation goes. */
+const PUBLIC_PATHS = [
+  "/community",
+  "/community/[id]",
+  "/cooks/[id]",
+  "/r/[id]",
+];
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -138,7 +147,9 @@ export const AppShell = ({ children }: AppShellProps) => {
   // afterwards remounted the whole page (losing its state and refetching)
   // and shifted the layout by the sidebar's width on every cold open.
   const isLandingRoute = router.pathname === "/";
-  if (!session && (status !== "loading" || isLandingRoute)) {
+  const isPublicRoute = PUBLIC_PATHS.includes(router.pathname);
+  const isVisitor = status === "unauthenticated";
+  if (!session && (isVisitor ? !isPublicRoute : isLandingRoute)) {
     return children as React.ReactElement;
   }
 
@@ -148,54 +159,77 @@ export const AppShell = ({ children }: AppShellProps) => {
       data-unconfirmed={!signedIn || undefined}
       data-own-bar={router.pathname === "/recipes/[recipes]" || undefined}
     >
-      {/* Phones only: the sidebar's place is taken by this and the tabs. */}
-      <header className={styles.mobileHeader}>
-        <Link href="/home" className={styles.mobileLogo}>
-          <BookCookMark size={24} />
-          Book Cook
-        </Link>
-        <button
-          type="button"
-          className={styles.headerButton}
-          aria-label="Search"
-          onClick={openSearch}
-        >
-          <SidebarIcon name="search" size={20} />
-        </button>
-        <LazyMenuRow
-          loader={loadNewRecipeMenu}
-          menuProps={{
-            onNewRecipe: handleNewRecipe,
-            onImportRecipe: () => openImport(),
-          }}
-          icon={<SidebarIcon name="newRecipe" size={20} />}
-          label="New recipe"
-          iconOnly
-          className={styles.headerButton}
-        />
-        <LazyMenuRow
-          loader={loadProfileMenu}
-          menuProps={{ profileName, profileImage }}
-          icon={<Avatar name={profileName} imageURL={profileImage} size="sm" />}
-          label={profileName}
-          iconOnly
-          className={styles.headerButton}
-        />
-      </header>
+      {!signedIn && isPublicRoute && (
+        <header className={styles.visitorHeader}>
+          <Link href="/" className={styles.logo}>
+            <BookCookMark size={24} />
+            Book Cook
+          </Link>
+          <Button
+            variant="primary"
+            onClick={() =>
+              void signIn("google", { callbackUrl: router.asPath })
+            }
+          >
+            Sign in
+          </Button>
+        </header>
+      )}
 
-      <div className={styles.sidebarWrap}>
-        <AppSidebar
-          onSearch={openSearch}
-          onNewRecipe={handleNewRecipe}
-          onImportRecipe={() => openImport()}
-        />
-      </div>
+      {/* Phones only: the sidebar's place is taken by this and the tabs. */}
+      {!isVisitor && (
+        <header className={styles.mobileHeader}>
+          <Link href="/home" className={styles.logo}>
+            <BookCookMark size={24} />
+            Book Cook
+          </Link>
+          <button
+            type="button"
+            className={styles.headerButton}
+            aria-label="Search"
+            onClick={openSearch}
+          >
+            <SidebarIcon name="search" size={20} />
+          </button>
+          <LazyMenuRow
+            loader={loadNewRecipeMenu}
+            menuProps={{
+              onNewRecipe: handleNewRecipe,
+              onImportRecipe: () => openImport(),
+            }}
+            icon={<SidebarIcon name="newRecipe" size={20} />}
+            label="New recipe"
+            iconOnly
+            className={styles.headerButton}
+          />
+          <LazyMenuRow
+            loader={loadProfileMenu}
+            menuProps={{ profileName, profileImage }}
+            icon={
+              <Avatar name={profileName} imageURL={profileImage} size="sm" />
+            }
+            label={profileName}
+            iconOnly
+            className={styles.headerButton}
+          />
+        </header>
+      )}
+
+      {!isVisitor && (
+        <div className={styles.sidebarWrap}>
+          <AppSidebar
+            onSearch={openSearch}
+            onNewRecipe={handleNewRecipe}
+            onImportRecipe={() => openImport()}
+          />
+        </div>
+      )}
 
       <main ref={mainRef} className={styles.main}>
         {children}
       </main>
 
-      <TabBar markPantry={isMobile} />
+      {!isVisitor && <TabBar markPantry={isMobile} />}
 
       {searchOpen && SearchSheet && (
         <SearchSheet onClose={() => setSearchOpen(false)} />

@@ -1,10 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getServerSession } from "next-auth";
 
 import { findTags } from "src/server/community";
 import { isTagName } from "src/utils/communityTags";
 import { getDb } from "src/utils/db";
-import { authOptions } from "../auth/[...nextauth]";
 
 /** Tags for what is being typed, to open or to narrow a list by. */
 export default async function handler(
@@ -14,10 +12,6 @@ export default async function handler(
   if (req.method !== "GET") {
     res.setHeader("Allow", ["GET"]);
     return res.status(405).json({ message: "Method not allowed" });
-  }
-  const session = await getServerSession(req, res, authOptions);
-  if (!session?.user?.id) {
-    return res.status(401).json({ message: "Unauthorized" });
   }
   try {
     const read = (name: string, length: number): string => {

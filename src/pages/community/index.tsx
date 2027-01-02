@@ -7,7 +7,6 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useSession } from "next-auth/react";
 
 import {
   communityFrontQueryOptions,
@@ -21,7 +20,6 @@ import {
 import { collectionTitle } from "src/utils/collections";
 import { isTagName, narrowingTags } from "src/utils/communityTags";
 
-import { Unauthorized } from "../../components";
 import { Button } from "../../components/Button";
 import { AddCookbook } from "../../components/Community/AddCookbook";
 import {
@@ -83,7 +81,6 @@ const loadSearch = () =>
  */
 export default function Community() {
   const router = useRouter();
-  const { status } = useSession();
   const typed = withTagTyped({
     search: read(router.query.search),
     tags: read(router.query.tags).split(",").filter(isTagName),
@@ -94,9 +91,11 @@ export default function Community() {
   const from = isSource(askedSource) ? askedSource : undefined;
   const asked: Shown = { ...typed, sort, from };
   const isFront = !typed.search && typed.tags.length === 0 && !sort && !from;
-  const isReady = status === "authenticated" && router.isReady;
 
-  const front = useQuery({ ...communityFrontQueryOptions, enabled: isReady });
+  const front = useQuery({
+    ...communityFrontQueryOptions,
+    enabled: router.isReady,
+  });
   const {
     data,
     error,
@@ -106,7 +105,7 @@ export default function Community() {
     fetchNextPage,
   } = useInfiniteQuery({
     ...communityQueryOptions(asked),
-    enabled: isReady && !isFront,
+    enabled: router.isReady && !isFront,
     placeholderData: keepPreviousData,
   });
   // Any tag's name can be typed; the server says when it was one.
@@ -130,10 +129,6 @@ export default function Community() {
         0,
         SUGGESTED_TAGS,
       );
-
-  if (status === "unauthenticated") {
-    return <Unauthorized />;
-  }
 
   const title = (): string => {
     if (search) {

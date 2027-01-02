@@ -3,7 +3,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useSession } from "next-auth/react";
 
 import {
   communityQueryOptions,
@@ -13,7 +12,6 @@ import {
 import { countOf } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
 
-import { Unauthorized } from "../../components";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { FollowButton } from "../../components/Community/FollowButton";
@@ -26,9 +24,8 @@ import styles from "../../styles/Community.module.css";
 /** A cook, and everything they have published, newest first. */
 export default function CookPage() {
   const router = useRouter();
-  const { status } = useSession();
   const id = typeof router.query.id === "string" ? router.query.id : "";
-  const isReady = status === "authenticated" && id !== "";
+  const isReady = id !== "";
   const { data: cook, error: cookError } = useQuery({
     ...cookQueryOptions(id),
     enabled: isReady,
@@ -40,9 +37,6 @@ export default function CookPage() {
     });
   const addShared = useAddShared();
 
-  if (status === "unauthenticated") {
-    return <Unauthorized />;
-  }
   if (!cook && cookError) {
     return cookError instanceof HttpError && cookError.status < 500 ? (
       <ErrorScreen

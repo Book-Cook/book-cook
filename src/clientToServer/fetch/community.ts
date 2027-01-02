@@ -5,10 +5,11 @@ import {
   queryOptions,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 
 import { fetchJson } from "src/utils";
 import { SAVING } from "src/utils/saving";
+import { hasSignedInHint } from "src/utils/signedInHint";
 import { toast } from "src/utils/toast";
 import { removeRecipeText, storeRecipeText } from "./recipeTexts";
 import { deleteRecipe } from "../delete/deleteRecipe";
@@ -320,9 +321,25 @@ export const cookQueryOptions = (id: string) =>
     staleTime: 60 * 1000,
   });
 
+/** Has a visitor sign in first, to come back to `path`; says if it did. */
+const useSignInFirst = () => {
+  const { status } = useSession();
+  return (path: string): boolean => {
+    const isVisitor = status !== "authenticated" && !hasSignedInHint();
+    if (isVisitor) {
+      void signIn("google", { callbackUrl: path });
+    }
+    return isVisitor;
+  };
+};
+
 export const useFollow = () => {
   const queryClient = useQueryClient();
+  const signInFirst = useSignInFirst();
   return async (id: string, isFollowing: boolean): Promise<void> => {
+    if (signInFirst(`/cooks/${id}`)) {
+      return;
+    }
     const show = (is: boolean): void => {
       queryClient.setQueryData(
         cookQueryOptions(id).queryKey,
@@ -415,7 +432,11 @@ export const useAddShared = () => {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const viewer = session?.user?.id;
+  const signInFirst = useSignInFirst();
   return async (id: string): Promise<void> => {
+    if (signInFirst(`/community/${id}`)) {
+      return;
+    }
     const mark = (inLibrary: string | undefined): void =>
       markSaved(queryClient, ({ _id }) => _id === id, inLibrary);
     mark(SAVING);

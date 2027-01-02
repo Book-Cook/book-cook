@@ -101,4 +101,14 @@ describe("AppShell", () => {
       screen.queryByRole("navigation", { name: "Main navigation" }),
     ).not.toBeInTheDocument();
   });
+
+  it("gives visitors Community with a way in, and no app around it", () => {
+    mockSession = { data: null, status: "unauthenticated" };
+    mockPathname = "/community";
+    renderShell();
+
+    expect(screen.getByText("page content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
 });

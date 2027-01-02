@@ -41,9 +41,6 @@ export default async function handler(
     return res.status(405).json({ message: "Method not allowed" });
   }
   const session = await getServerSession(req, res, authOptions);
-  if (!session?.user?.id) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
   const query = querySchema.safeParse(req.query);
   if (!query.success) {
     return res.status(400).json({ message: "Invalid query parameters." });
@@ -51,7 +48,7 @@ export default async function handler(
   try {
     const page = await listCommunity(
       await getDb(),
-      session.user.id,
+      session?.user?.id,
       query.data,
     );
     // A recipe must be gone the moment its cook stops sharing it.

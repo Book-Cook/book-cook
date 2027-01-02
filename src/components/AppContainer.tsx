@@ -27,11 +27,22 @@ const IdleToast = (): React.ReactElement | null => {
 const SessionSync = (): null => {
   const { status } = useSession();
   const queryClient = useQueryClient();
+  const mayHoldPrivate = React.useRef(false);
   React.useEffect(() => {
+    mayHoldPrivate.current ||= hasSignedInHint();
     if (status === "authenticated") {
+      mayHoldPrivate.current = true;
       setSignedInHint();
     } else if (status === "unauthenticated") {
-      queryClient.clear();
+      document.documentElement.setAttribute("data-visitor", "");
+      // What a visitor was shown is anyone's to see, and still on the page.
+      if (mayHoldPrivate.current) {
+        mayHoldPrivate.current = false;
+        queryClient.getMutationCache().clear();
+        queryClient.removeQueries({ type: "inactive" });
+        // Community stays open: it is read again as anyone sees it.
+        void queryClient.resetQueries();
+      }
       void clearSignedInState();
     }
   }, [status, queryClient]);
