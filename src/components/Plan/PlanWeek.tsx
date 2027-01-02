@@ -82,7 +82,7 @@ export const PlanWeek = () => {
           >
             <BasketIcon size={18} />
           </Link>
-          <WeekNav week={week} />
+          <WeekNav week={week} home={thisWeek} />
         </div>
       </header>
 

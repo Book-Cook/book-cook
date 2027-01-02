@@ -320,6 +320,11 @@ describe("scaleLine", () => {
     ["~2.5g instant yeast", 2, "~5g instant yeast"],
     ["about 2 cups stock", 0.5, "about 1 cup stock"],
     ["10g (2 tsp) fine sea salt", 2, "20g (2 tsp) fine sea salt"],
+    [
+      "70% dark chocolate after a 2-day rest",
+      2,
+      "70% dark chocolate after a 2-day rest",
+    ],
   ])("scales %s by %d", (line, factor, scaled) => {
     expect(scaleLine(line, factor)).toBe(scaled);
   });

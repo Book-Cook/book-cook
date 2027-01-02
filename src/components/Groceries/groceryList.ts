@@ -28,13 +28,21 @@ export type GroceryRow = {
   typed: string[];
   /** Goes in the pantry once bought; typed "paper towels" don't. */
   isFood: boolean;
-  /** There is some at home, though maybe not enough. */
-  atHome: boolean;
+  /** What there is at home, though maybe not enough. */
+  atHome?: PantryItem;
 };
 
 export type GrocerySection = { aisle: string; rows: GroceryRow[] };
 
-export const AT_HOME = "Check at home";
+/** Still to buy, already at home, or checked off. */
+export type GroceryPart = "buy" | "home" | "done";
+
+export const partOf = ({ done, atHome }: GroceryRow): GroceryPart => {
+  if (done) {
+    return "done";
+  }
+  return atHome ? "home" : "buy";
+};
 
 /** The order of a walk through the shop. Tap water and ice aren't bought. */
 export const AISLES: Purchase["aisle"][] = [
@@ -50,6 +58,10 @@ export const AISLES: Purchase["aisle"][] = [
   "Other",
 ];
 
+/** "Tare (per bowl, multiply by 2)" lists half of what to buy. */
+const timesIn = (group = ""): number =>
+  Number(/\bmultiply by (\d)\b/i.exec(group)?.[1] ?? 1);
+
 const MAX_READ = 1000;
 const read = new Map<string, Purchase[]>();
 
@@ -57,9 +69,16 @@ const read = new Map<string, Purchase[]>();
 export const recipePurchases = (text: string): Purchase[] => {
   let purchases = read.get(text);
   if (!purchases) {
-    purchases = readRecipeText(text).ingredients.flatMap((ingredient) =>
-      purchasesIn(ingredient.text),
-    );
+    purchases = readRecipeText(text).ingredients.flatMap((ingredient) => {
+      const times = timesIn(ingredient.group);
+      return purchasesIn(ingredient.text).map((purchase) => ({
+        ...purchase,
+        amounts: purchase.amounts.map((amount) => ({
+          ...amount,
+          size: amount.size * times,
+        })),
+      }));
+    });
     if (read.size >= MAX_READ) {
       read.clear();
     }
@@ -82,7 +101,7 @@ const rowOf = (
   key: string,
   needs: Need[],
   ticks: Map<string, number>,
-  pantry: Set<string>,
+  pantry: PantryItem[],
 ): GroceryRow => {
   const left = needs
     .map((need) => ({
@@ -119,11 +138,11 @@ const rowOf = (
       ),
     // What was typed in, or bought for only some of these meals, is wanted
     // whatever is at home.
-    atHome:
-      pantry.has(key) &&
-      !needs.some(
-        ({ entry, food, typed }) => typed || ticks.has(`${entry}/${food}`),
-      ),
+    atHome: needs.some(
+      ({ entry, food, typed }) => typed || ticks.has(`${entry}/${food}`),
+    )
+      ? undefined
+      : pantry.find(({ food }) => food === key),
   };
 };
 
@@ -176,8 +195,7 @@ export const groceryList = (
   const aisleOf = ({ purchase, typed }: Need): Purchase["aisle"] =>
     // Someone who types "ice" does want to buy it.
     purchase.aisle === "Tap" && typed ? "Other" : purchase.aisle;
-  const home = new Set(pantry.map(({ food }) => food));
-  const sections = AISLES.map((aisle) => ({
+  return AISLES.map((aisle) => ({
     aisle,
     rows: [...byFood]
       .map(([key, same]) => ({
@@ -185,26 +203,26 @@ export const groceryList = (
         same: same.filter((need) => aisleOf(need) !== "Tap"),
       }))
       .filter(({ same }) => same.length > 0 && aisleOf(same[0]) === aisle)
-      .map(({ key, same }) => rowOf(key, same, scales, home))
+      .map(({ key, same }) => rowOf(key, same, scales, pantry))
       .sort((a, b) => a.name.localeCompare(b.name)),
-  }));
-  return [
-    ...sections.map(({ aisle, rows }) => ({
-      aisle,
-      rows: rows.filter(({ atHome }) => !atHome),
-    })),
-    {
-      aisle: AT_HOME,
-      rows: sections.flatMap(({ rows }) => rows.filter(({ atHome }) => atHome)),
-    },
-  ].filter(({ rows }) => rows.length > 0);
+  })).filter(({ rows }) => rows.length > 0);
 };
 
-/** Buying puts a food in the pantry; taking that back takes it out again. */
+/**
+ * Buying puts a food in the pantry; taking that back takes it out again.
+ * Unticking what is at home says there is none, unless `before` that it was.
+ */
 export const toggleRow = (
-  { key, name, done, items, isFood }: GroceryRow,
+  { key, name, done, items, isFood, atHome }: GroceryRow,
   pantry: PantryItem[],
+  before?: GroceryRow,
 ): GroceryOp[] => {
+  if (atHome) {
+    return [{ type: "use", foods: [key] }];
+  }
+  if (!done && before?.atHome) {
+    return [{ type: "stock", items: [before.atHome] }];
+  }
   if (!done) {
     return [
       { type: "tick", items },

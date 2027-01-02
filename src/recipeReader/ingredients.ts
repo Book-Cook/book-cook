@@ -61,6 +61,9 @@ const namesOf = (line: string): string[][] => {
   return names.filter((parts) => parts.length > 0);
 };
 
+/** "2g chili powder, or 1g paprika + 1g cumin": the rest is instead of it. */
+const INSTEAD = /\bor\s+[~\d½⅓⅔¼¾⅛]/i;
+
 /** "4kg water + 48g salt" is two ingredients; "1 cup + 2 tbsp flour" is one. */
 export const splitCombined = (line: string): string[] => {
   for (const join of line.matchAll(/\s+(?:\+|plus)\s+/gi)) {
@@ -69,6 +72,7 @@ export const splitCombined = (line: string): string[] => {
     const inBrackets = before.split("(").length > before.split(")").length;
     if (
       !inBrackets &&
+      !INSTEAD.test(before) &&
       readQuantity(before) &&
       readQuantity(after) &&
       namesOf(before).length > 0 &&

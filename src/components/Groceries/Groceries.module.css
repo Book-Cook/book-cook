@@ -96,10 +96,13 @@
   color: var(--ui-TextCaption);
 }
 
+/* Tidying keeps the place by itself, as not every browser does. */
 .sections {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  overflow-anchor: none;
 }
 
 .aisle {
@@ -191,6 +194,86 @@
   text-decoration: line-through;
 }
 
+.tucked {
+  border-top: 1px solid var(--ui-Divider);
+}
+
+.tucked + .tucked {
+  margin-top: calc(-1 * var(--space-5));
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  color: var(--ui-TextLabel);
+  font-size: var(--type-size-sm);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.caret {
+  flex-shrink: 0;
+  transition: transform var(--motion-fast);
+}
+
+.tucked[open] .caret {
+  transform: rotate(90deg);
+}
+
+.tuckedTitle {
+  flex-shrink: 0;
+  font-weight: var(--type-weight-semibold);
+}
+
+.preview {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-TextCaption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tucked[open] .preview {
+  display: none;
+}
+
+.hint {
+  margin: 0 0 var(--space-1);
+  color: var(--ui-TextCaption);
+  font-size: var(--type-size-sm);
+}
+
+/* All of these are ticked, so crossing them out would only blur them. */
+.tucked .row[aria-checked="true"] .name {
+  color: var(--ui-TextSecondary);
+  text-decoration: none;
+}
+
+/* Beside the first heading, where it covers nothing and moves nothing. */
+.tidy {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ui-TextPrimary);
+  font-family: inherit;
+  font-size: var(--type-size-sm);
+  font-weight: var(--type-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .remove {
   display: inline-flex;
   flex-shrink: 0;
@@ -248,6 +331,8 @@
 .row:focus-visible,
 .remove:focus-visible,
 .retry:focus-visible,
+.summary:focus-visible,
+.tidy:focus-visible,
 .link:focus-visible {
   outline: 2px solid var(--focus-Ring);
   outline-offset: 2px;

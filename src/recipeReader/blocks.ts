@@ -39,6 +39,16 @@ const MARKS: [RegExp, isBold: boolean][] = [
   [/(?<![\p{L}\p{N}])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}])/gu, false],
 ];
 
+/** "$\text{N}_2\text{O}$" is N2O, as AI chats write it. */
+const withoutMath = (text: string): string =>
+  text.replace(/\$([^$]*\\[a-z]+[^$]*)\$/gi, (_, math: string) =>
+    math
+      .replace(/\^?\\circ/g, "°")
+      .replace(/\\times/g, "×")
+      .replace(/\\approx/g, "≈")
+      .replace(/\\[a-z]+|[{}_^]/gi, ""),
+  );
+
 /** The words of a line without the marks that style them. */
 const readLine = (markdown: string): Line => {
   const marked = MARKS.reduce(
@@ -49,14 +59,16 @@ const readLine = (markdown: string): Line => {
     ),
   );
   const text = clean(
-    marked
-      .replace(/[\uE000\uE001]/g, "")
-      .replace(/[\uE100-\uE17F]/g, (char) =>
-        String.fromCharCode(char.charCodeAt(0) - ESCAPED),
-      )
-      .replace(/&#(\d{1,6});/g, (_, code: string) =>
-        String.fromCodePoint(Number(code)),
-      ),
+    withoutMath(
+      marked
+        .replace(/[\uE000\uE001]/g, "")
+        .replace(/[\uE100-\uE17F]/g, (char) =>
+          String.fromCharCode(char.charCodeAt(0) - ESCAPED),
+        )
+        .replace(/&#(\d{1,6});/g, (_, code: string) =>
+          String.fromCodePoint(Number(code)),
+        ),
+    ),
   );
   const notBold = clean(marked.replace(/\uE000[^\uE001]*\uE001/g, ""));
   return { text, bold: text !== "" && notBold === "" };

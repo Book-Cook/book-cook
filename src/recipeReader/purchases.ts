@@ -1,6 +1,6 @@
-import { isByProduct, withoutLeftover } from "./byProducts";
+import { isByProduct, isMadeEarlier, withoutLeftover } from "./byProducts";
 import type { Aisle } from "./foodList";
-import { foodNamed, foodsIn } from "./foods";
+import { aisleLike, foodNamed, foodsIn } from "./foods";
 import { formatAmount, PLURALS, readQuantity, splitAmount } from "./quantity";
 import { words } from "./words";
 
@@ -54,7 +54,7 @@ const COUNTED = new Map<string, string>();
 for (const one of (
   "clove can jar stick slice piece sprig stalk bunch handful package packet " +
   "head box bag block bottle carton container tub loaf ball rib ear sheet " +
-  "knob envelope wedge"
+  "knob envelope wedge cartridge"
 ).split(" ")) {
   COUNTED.set(one, one);
   COUNTED.set(PLURALS[one] ?? `${one}s`, one);
@@ -62,6 +62,9 @@ for (const one of (
 COUNTED.set("loaves", "loaf").set("boxes", "box").set("bunches", "bunch");
 COUNTED.set("tin", "can").set("tins", "can");
 COUNTED.set("pkg", "package").set("packs", "package").set("pack", "package");
+
+/** What is in one of these is one thing to buy. */
+const CONTAINERS = new Set("can jar package packet bag box bottle".split(" "));
 
 /** Too little, or too vague, to shop by. */
 const VAGUE = new Set(
@@ -79,7 +82,7 @@ const SIZED = new Set(
 
 /** What each one holds: the brackets of "2 (400g) cans", "1 14-oz can". */
 const HOLDS =
-  /^\s*(?:\([^()]*\)|\d+(?:\.\d+)?[- ]?(?:ounce|oz|gram|g|ml|pound|lb|inch|cm)s?\b\.?)/i;
+  /^\s*(?:\([^()]*\)|\d+(?:\.\d+)?[- ]{0,2}(?:ounce|oz|gram|g|ml|pound|lb|inch|cm)s?\b\.?)/i;
 
 const NEXT_WORD = /^[\s-]*([\p{L}]+)\.?/u;
 
@@ -91,8 +94,8 @@ const readAmount = (
   if (!quantity) {
     return undefined;
   }
-  const value = quantity.max ?? quantity.value;
-  const start =
+  let value = quantity.max ?? quantity.value;
+  let start =
     quantity.end + (HOLDS.exec(text.slice(quantity.end))?.[0].length ?? 0);
   let at = start;
   for (;;) {
@@ -100,6 +103,11 @@ const readAmount = (
     const word = next?.[1].toLowerCase() ?? "";
     at += next?.[0].length ?? 0;
     if (SIZED.has(word)) {
+      continue;
+    }
+    if (word === "dozen") {
+      value *= 12;
+      start = at;
       continue;
     }
     if (word === "fl") {
@@ -135,6 +143,9 @@ const isMeasured = (amount: Amount | undefined): boolean =>
 const TAKEN_FROM =
   /^\W*(?:the )?(?:juice|zest|rind|peel)(?: and (?:juice|zest))? (?:of|from) /i;
 
+/** "2g vanilla seeds (from 1 pod)" says what to buy. */
+const TAKEN_FROM_COUNT = /\bfrom (?:about )?([~≈]?\s*[\d½¼¾⅓⅔⅛][^()]*)\)/i;
+
 const AND_MORE = /^\s*(?:\+|plus|and|&)\s+(?=[\d½¼¾⅓⅔⅛])/i;
 
 const readLine = (line: string): { amounts: Amount[]; rest: string } => {
@@ -149,6 +160,12 @@ const readLine = (line: string): { amounts: Amount[]; rest: string } => {
   const { amount } = first;
   if (!amount) {
     return { amounts: [], rest };
+  }
+  const source =
+    isMeasured(amount) &&
+    readAmount(TAKEN_FROM_COUNT.exec(rest)?.[1] ?? "")?.amount;
+  if (source && !isMeasured(source)) {
+    return { amounts: [source], rest };
   }
   // "1 cup plus 2 tbsp" is one amount.
   const joint = isMeasured(amount) && AND_MORE.exec(rest)?.[0].length;
@@ -180,12 +197,48 @@ const JUICE = new Map([
   ["Oranges", 5],
 ]);
 
-/** "3 tbsp lemon juice" is a lemon to buy. */
-const wholeFruit = (name: string, amount: Amount): Amount => {
+const TBSP_JUICE_G = 15;
+const ZEST_G = 6;
+const GARLIC_CLOVE_G = 5;
+const EGG_G = { "": 50, yolk: 18, white: 30 };
+
+/** Which part of the egg, unless whole ones are in it too. */
+const eggPart = (line: string): keyof typeof EGG_G => {
+  const parts = line.replace(/\([^()]*\)/g, " ").toLowerCase();
+  if (/\beggs?\b(?! (?:yolk|white))/.test(parts)) {
+    return "";
+  }
+  return parts.includes("yolk")
+    ? "yolk"
+    : parts.includes("white")
+      ? "white"
+      : "";
+};
+
+/** As it is sold: "3 tbsp lemon juice" is a lemon and "18g egg yolk" an egg. */
+const asSold = (name: string, amount: Amount, line: string): Amount => {
+  const { kind, size } = amount;
   const juice = JUICE.get(name);
-  return juice && amount.kind === "volume"
-    ? { kind: "", unit: "", size: amount.size / 3 / juice }
-    : amount;
+  if (juice && kind === "volume") {
+    return { kind: "", unit: "", size: size / 3 / juice };
+  }
+  if (juice && kind === "weight" && /\b(?:juice|zest)\b/i.test(line)) {
+    const each = /\bjuice\b/i.test(line) ? juice * TBSP_JUICE_G : ZEST_G;
+    return { kind: "", unit: "", size: size / each };
+  }
+  if (name === "Garlic" && kind === "weight") {
+    return { kind: "clove", unit: "clove", size: size / GARLIC_CLOVE_G };
+  }
+  if (name === "Eggs" && (kind === "weight" || kind === "")) {
+    const part = eggPart(line);
+    return {
+      kind: part,
+      unit: "",
+      size:
+        kind === "weight" ? Math.max(1, Math.round(size / EGG_G[part])) : size,
+    };
+  }
+  return amount;
 };
 
 const capitalised = (text: string): string =>
@@ -223,7 +276,7 @@ const asWritten = (line: string): Purchase => {
   return {
     key: `other:${key || name}`.slice(0, MAX_KEY),
     name,
-    aisle: "Other",
+    aisle: aisleLike(name) ?? "Other",
     amounts,
   };
 };
@@ -233,23 +286,40 @@ const asWritten = (line: string): Purchase => {
  * in their own words, so nothing goes missing from a shopping list.
  */
 export const purchasesIn = (text: string): Purchase[] => {
-  const line = withoutLeftover(text);
+  const remark = /^\s*\(([^()]*)\)\s*$/.exec(text)?.[1];
+  const line = withoutLeftover(remark ?? text);
   // "For the sauce:" is a heading.
   if (/:\W*$/.test(line)) {
     return [];
   }
+  if (isMadeEarlier(line)) {
+    return [{ ...asWritten(line), aisle: "Tap" }];
+  }
   const foods = foodsIn(line);
+  const { amounts } = readLine(line);
   if (foods.length === 0) {
     const made = isByProduct(asWritten(text).name);
-    return [{ ...asWritten(line), ...(made && { aisle: "Tap" }) }];
+    return remark === undefined
+      ? [{ ...asWritten(line), ...(made && { aisle: "Tap" }) }]
+      : [];
   }
-  // "1 tsp salt and pepper" doesn't say how much of each.
-  const amounts = foods.length === 1 ? readLine(line).amounts : [];
+  // "1 can tomatoes and green chilies", but not "1 can each".
+  if (
+    foods.length > 1 &&
+    CONTAINERS.has(amounts[0]?.unit) &&
+    !/\beach\b/i.test(line)
+  ) {
+    return [{ ...asWritten(line), aisle: foods[0].aisle }];
+  }
   return foods.map(({ name, aisle }) => ({
     key: name,
     name,
     aisle,
-    amounts: amounts.map((amount) => wholeFruit(name, amount)),
+    // "1 tsp salt and pepper" doesn't say how much of each.
+    amounts:
+      foods.length === 1
+        ? amounts.map((amount) => asSold(name, amount, line))
+        : [],
   }));
 };
 
@@ -339,6 +409,19 @@ export const totalToBuy = (
         { ...best, size: best.size * factor },
       ]);
     }
+  }
+  // Yolks and whites come out of the same eggs.
+  const separated = ["yolk", "white"].map((kind) => {
+    const size = (byKind.get(kind) ?? []).reduce((sum, a) => sum + a.size, 0);
+    byKind.delete(kind);
+    return size;
+  });
+  const eggs = Math.max(...separated);
+  if (eggs > 0) {
+    byKind.set("", [
+      ...(byKind.get("") ?? []),
+      { kind: "", unit: "", size: eggs },
+    ]);
   }
   return [...byKind.values()]
     .map((same) =>

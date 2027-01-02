@@ -36,7 +36,13 @@ const DESCRIBES = setOf(`
   drizzle splash drop knob glug squeeze
   lbs ear fire serving x miniature pint tube
   king arthur diamond crystal mccormick gourmet morton hellmann knorr quaker
-  ghirardelli simply nature
+  ghirardelli simply nature kerrygold
+  european aged aop dop pdo smooth rendered clarified tart uniform
+  micro planed microplaned proof smoke point temp well year first draw
+  iodized non unflavored unflavoured cap skin
+  quart milliliter millilitre bulb plump tiny imported fruity blanched
+  unblemished flavorful snipped slivered so smaller larger jumbo bottled
+  precooked dozen
 `);
 
 const FRESH = setOf(`
@@ -106,13 +112,10 @@ let index: Index | undefined;
 const getIndex = (): Index => (index ??= buildIndex());
 
 const isAside = (word: string): boolean =>
-  !STATES.has(word) && (DESCRIBES.has(word) || NOT_NAMES.has(word));
+  !STATES.has(word) &&
+  (DESCRIBES.has(word) || NOT_NAMES.has(word) || /^\d+$/.test(word));
 
-/**
- * The food these words name. Every word has to be part of the food or a known
- * way of describing it: "cashew cream" is not cream.
- */
-const match = (found: string[]): Match | undefined => {
+const findFood = (found: string[]): Match | undefined => {
   const { wordings, longest } = getIndex();
   for (let length = Math.min(longest, found.length); length > 0; length--) {
     for (let at = 0; at + length <= found.length; at++) {
@@ -124,6 +127,33 @@ const match = (found: string[]): Match | undefined => {
       if (others.every((word) => isAside(word) || STATES.has(word))) {
         return { entry, states: others.filter((word) => STATES.has(word)) };
       }
+    }
+  }
+  return undefined;
+};
+
+/**
+ * The food these words name. Every word has to be part of the food or a known
+ * way of describing it: "cashew cream" is not cream.
+ */
+const match = (found: string[]): Match | undefined =>
+  findFood(found) ??
+  // "neutral high smoke point oil". Egg free noodles are not egg noodles.
+  findFood(found.filter((word) => word === "free" || !isAside(word)));
+
+/**
+ * The aisle of something not known by name, if it is a kind of something that
+ * is: "scorpion hot sauce" is beside the hot sauce.
+ */
+export const aisleLike = (name: string): Aisle | undefined => {
+  const { wordings, longest } = getIndex();
+  for (const part of plainText(name).split(/ (?:and|or) |[&+/,]/)) {
+    const found = wordsOf(part).slice(-longest);
+    const known = found
+      .map((_, at) => wordings.get(found.slice(at).join(" ")))
+      .find((entry) => entry && entry.counted === undefined && !entry.dried);
+    if (known && known.aisle !== "Tap") {
+      return known.aisle;
     }
   }
   return undefined;
@@ -178,7 +208,9 @@ const withSharedEnding = (
   if (!next || part.some((word) => next.includes(word))) {
     return part;
   }
-  for (let from = 1; from < next.length; from++) {
+  // "grated or crumbled Stilton cheese" isn't just any grated cheese.
+  const most = part.every(isAside) ? 2 : next.length;
+  for (let from = 1; from < Math.min(most, next.length); from++) {
     const joined = [...part, ...next.slice(from)];
     if (match(joined)) {
       return joined;
@@ -232,8 +264,16 @@ const matchPart = (
     : undefined;
 };
 
+/** "2 peppers, diced" aren't the spice. */
+const WHOLE_PEPPERS =
+  /^([^a-z]*[\d½¼¾⅓⅔⅛][^a-z]*(?:(?:small|medium|large) )?)peppers?(?= *(?:[,(]|$))/;
+
+/** "1 pepper, stem and seeds removed". */
+const REMOVED =
+  /(?:\b(?:stem|seed|rib|core|pit|skin|bone|tail|root|end|top|membrane)s?(?: and |, | & )?)+ (?:removed|trimmed|discarded)\b/g;
+
 /** "3 cloves" is still a count: it doesn't say cloves of what. */
-const SIZES = /^(?:small|medium|large|cloves?)$/;
+const SIZES = /^(?:small|medium|large|cloves?|dozen)$/;
 
 /** Skips "1 cup plus 2 tablespoons" as well as "1 cup". */
 const afterAmount = (text: string): string => {
@@ -257,10 +297,17 @@ export const foodNamed = (name: string): Food | undefined =>
 export const foodsIn = (line: string): Food[] => {
   const text = plainText(line)
     .replace(/^\s*optional\b[^:]{0,30}:/, "")
-    .replace(/\bhalf (?:and|&|n) half\b/g, "half-half")
+    .replace(/\bhalf[- ](?:and|&|n)[- ]half\b/g, "half-half")
     .replace(/\b(?:bone|skin|shell|head|tail)s?[- ](?:in|on|off)\b/g, "")
     .replace(/\bin adobo\b/g, "adobo")
-    .replace(/\bnon[- ]fat\b/g, "nonfat");
+    .replace(/\bnon[- ]fat\b/g, "nonfat")
+    .replace(/\bice[- ]cold\b/g, "cold")
+    .replace(
+      /\bfresh or (?:frozen|canned|dried|dry|pickled|bottled)\b/g,
+      "fresh",
+    )
+    .replace(REMOVED, "")
+    .replace(WHOLE_PEPPERS, "$1bell pepper");
   const quantity = readQuantity(text);
   const unit = quantity?.unit;
   const asides = (text.match(/\([^()]*\)/g) ?? []).filter(
@@ -290,7 +337,9 @@ export const foodsIn = (line: string): Food[] => {
   const context = {
     all: wordsOf([rest, ...asides].join(" ")),
     unit,
-    counted: quantity !== null && (!unit || SIZES.test(unit)),
+    counted:
+      quantity !== null &&
+      (!unit || SIZES.test(unit) || wordsOf(unit).some((w) => !isAside(w))),
   };
 
   // "sea salt, black pepper & garlic powder", with no amount, is a list.

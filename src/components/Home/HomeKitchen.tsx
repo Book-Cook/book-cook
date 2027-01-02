@@ -11,11 +11,10 @@ import { dayName } from "./dayName";
 import styles from "./Home.module.css";
 import { useRecipesUsing } from "./useRecipesUsing";
 import { RecipeShelf, ShelfSkeleton } from "../Community/RecipeShelf";
-import { AT_HOME } from "../Groceries/groceryList";
+import { partOf } from "../Groceries/groceryList";
 import { useGroceryList } from "../Groceries/useGroceryList";
 import { useDueSoon } from "../Pantry/useDueSoon";
 import { type PlanDay, titleOf } from "../Plan/planApi";
-import { weekStartOf } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
 
 const SHELF_SIZE = 10;
@@ -41,12 +40,11 @@ const Glance = ({
 export const HomeGlance = ({ plan }: { plan?: PlanDay[] }) => {
   const now = useToday();
   const soon = useDueSoon(true);
-  const { isLoading, sections } = useGroceryList(weekStartOf(now), true);
+  const { isLoading, sections } = useGroceryList(now, true);
   const next = plan?.find(({ date, items }) => date > now && items.length > 0);
   const toBuy = sections
-    .filter(({ aisle }) => aisle !== AT_HOME)
     .flatMap(({ rows }) => rows)
-    .filter(({ done }) => !done).length;
+    .filter((row) => partOf(row) === "buy").length;
   return (
     <>
       <Glance href="/plan" label={next ? dayName(next.date, now) : "Next"}>

@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 
 import { AddItem } from "./AddItem";
 import { FoodTitle } from "./FoodTitle";
 import styles from "./Groceries.module.css";
-import { GroceryRows } from "./GroceryRows";
+import { GroceryParts } from "./GroceryParts";
 import { useGroceryList } from "./useGroceryList";
 import type { PlanRecipeItem } from "../Plan/planApi";
-import { weekStartOf } from "../Plan/planDates";
+import { isIsoDate } from "../Plan/planDates";
 import { useToday } from "../Plan/useToday";
-import { useWeek, WeekNav } from "../Plan/WeekNav";
+import { WeekNav } from "../Plan/WeekNav";
 
 const titlesOf = (items: PlanRecipeItem[]): string =>
   [
@@ -20,12 +21,12 @@ const titlesOf = (items: PlanRecipeItem[]): string =>
     ),
   ].join(", ");
 
-/** What to buy for the week's plan, by aisle. */
+/** What to buy for the next seven days of the plan, by aisle. */
 export const Groceries = () => {
   const signedIn = useSession().status !== "unauthenticated";
-  const thisWeek = weekStartOf(useToday());
-  const asked = useWeek();
-  const week = asked < thisWeek ? thisWeek : asked;
+  const now = useToday();
+  const { week: asked } = useRouter().query;
+  const start = isIsoDate(asked) && asked > now ? asked : now;
   const {
     isLoading,
     sections,
@@ -37,13 +38,13 @@ export const Groceries = () => {
     toggle,
     remove,
     retry,
-  } = useGroceryList(week, signedIn);
+  } = useGroceryList(start, signedIn);
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <FoodTitle page="Groceries" />
-        <WeekNav week={week} futureOnly />
+        <WeekNav week={start} home={now} futureOnly />
       </header>
 
       <AddItem onAdd={add} />
@@ -64,21 +65,20 @@ export const Groceries = () => {
         <p className={styles.note}>No ingredients in {titlesOf(bare)}.</p>
       )}
 
-      <div className={styles.sections} aria-busy={isLoading}>
-        {sections.map(({ aisle, rows }) => (
-          <section key={aisle}>
-            <h2 className={styles.aisle}>{aisle}</h2>
-            <GroceryRows rows={rows} onToggle={toggle} onRemove={remove} />
-          </section>
-        ))}
-      </div>
+      <GroceryParts
+        key={start}
+        isLoading={isLoading}
+        sections={sections}
+        onToggle={toggle}
+        onRemove={remove}
+      />
 
       {isPlanEmpty && (
         <p className={styles.note}>
           <span>
             <Link
               className={styles.link}
-              href={week === thisWeek ? "/plan" : `/plan?week=${week}`}
+              href={start === now ? "/plan" : `/plan?week=${start}`}
             >
               Plan a meal
             </Link>{" "}
