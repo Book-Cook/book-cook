@@ -27,7 +27,7 @@ export const RemoveCookbook = ({
   const { mutate: remove, isPending } = useMutation({
     mutationFn: () => fetchJson(cookUrl(id), { method: "DELETE" }),
     onSuccess: async () => {
-      await router.push("/community");
+      await router.replace("/community");
       void queryClient.invalidateQueries({ queryKey: [COMMUNITY_KEY] });
     },
     onError: () => toast.error("Couldn't remove it. Try again."),

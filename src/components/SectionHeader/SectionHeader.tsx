@@ -20,7 +20,6 @@ export const SectionHeader = ({
     {moreHref && (
       <Link
         href={moreHref}
-        shallow
         className={styles.more}
         aria-label={`${more}: ${name}`}
       >

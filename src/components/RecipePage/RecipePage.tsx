@@ -34,6 +34,7 @@ import {
 } from "../../clientToServer/fetch/recipeTexts";
 import { useHydrated } from "../../hooks/useHydrated";
 import { useIdleImport } from "../../hooks/useIdleImport";
+import { goBack } from "../../utils/appHistory";
 import { HttpError } from "../../utils/fetchJson";
 import { isBlankRecipe } from "../../utils/isBlankRecipe";
 import { publicRecipeUrl } from "../../utils/publicSite";
@@ -211,26 +212,17 @@ function RecipeDocument({
   // the memoised editor from re-rendering.
   const routerRef = useRef(router);
   routerRef.current = router;
-  const pushedCook = useRef(false);
   const cookMarkdown = useMemo(
     () => (cooking ? read().data : ""),
     [cooking, read],
   );
   const startCooking = useCallback(() => {
     preloadCookMode();
-    pushedCook.current = true;
     void routerRef.current.push(`/recipes/${savedId}?cook`, undefined, {
       shallow: true,
     });
   }, [preloadCookMode, savedId]);
-  const stopCooking = () => {
-    if (pushedCook.current) {
-      pushedCook.current = false;
-      router.back();
-    } else {
-      void router.replace(`/recipes/${savedId}`, undefined, { shallow: true });
-    }
-  };
+  const stopCooking = () => goBack(router, `/recipes/${savedId}`);
   const [AddToPlan, preloadAddToPlan] = useIdleImport(loadAddToPlan);
   const [planning, setPlanning] = useState(false);
   const startPlanning = useCallback(() => {
@@ -563,7 +555,7 @@ export const RecipePage = () => {
         message="It may have been deleted, or is no longer shared with you."
         action={{
           label: "Your recipes",
-          onClick: () => void router.push("/recipes"),
+          onClick: () => void router.replace("/recipes"),
         }}
       />
     ) : (

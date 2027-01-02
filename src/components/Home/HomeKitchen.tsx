@@ -31,7 +31,7 @@ const Glance = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <Link href={href} shallow className={styles.fact}>
+  <Link href={href} className={styles.fact}>
     <span className={styles.factLabel}>{label}</span>
     <span className={styles.factValue}>{children}</span>
   </Link>

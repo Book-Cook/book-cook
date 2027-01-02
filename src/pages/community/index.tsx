@@ -5,7 +5,6 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/router";
 
 import {
@@ -20,6 +19,7 @@ import {
 import { collectionTitle } from "src/utils/collections";
 import { isTagName, narrowingTags } from "src/utils/communityTags";
 
+import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { AddCookbook } from "../../components/Community/AddCookbook";
 import {
@@ -194,14 +194,9 @@ export default function Community() {
           </PageTitle>
         ) : (
           <div className={styles.listTitle}>
-            <Link
-              href="/community"
-              shallow
-              className={styles.back}
-              aria-label="Back to Community"
-            >
+            <BackLink fallback="/community" className={styles.back}>
               <CaretLeftIcon size={20} />
-            </Link>
+            </BackLink>
             <PageTitle as="h1" className={styles.title}>
               {title()}
             </PageTitle>
