@@ -42,7 +42,6 @@ export const SaveButton = ({
       <Button
         variant="secondary"
         size="lg"
-        shape="pill"
         className={clsx(styles.button, className)}
         onClick={() => void Router.push(`/recipes/${_id}`)}
       >
@@ -71,7 +70,6 @@ export const SaveButton = ({
     <Button
       variant="primary"
       size="lg"
-      shape="pill"
       className={clsx(styles.button, className)}
       startIcon={<BookmarkSimpleIcon size={18} />}
       onClick={onSave}

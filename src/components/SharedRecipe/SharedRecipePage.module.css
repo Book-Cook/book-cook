@@ -22,60 +22,13 @@
   outline-offset: -4px;
 }
 
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  max-width: 1120px;
-  margin: var(--space-4) auto 0;
-  padding-bottom: var(--space-12);
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-12);
-}
-
-/* Stays beside the text while that is read. */
 .photo {
-  position: sticky;
-  top: calc(60px - var(--page-y-padding, 0px));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 4 / 5;
-  max-height: calc(100dvh - 100px);
+  position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  background: var(--ui-Surface);
 }
 
 .image {
   object-fit: cover;
-}
-
-.emoji {
-  font-size: 128px;
-  line-height: 1;
-}
-
-.about {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding-top: var(--space-2);
-}
-
-.title {
-  margin: 0;
-  color: var(--ui-TextPrimary);
-  font-size: var(--type-size-5xl);
-  font-weight: var(--type-weight-bold);
-  letter-spacing: var(--type-tracking-display);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
 }
 
 /* Its height is kept, so nothing moves as the counts come in. */
@@ -84,7 +37,7 @@
   flex-wrap: wrap;
   gap: 0 6px;
   min-height: 20px;
-  margin: var(--space-3) 0 0;
+  margin: 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-sm);
   line-height: 20px;
@@ -118,7 +71,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 44px;
-  margin-top: var(--space-3);
 }
 
 .cook {
@@ -148,7 +100,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--ui-TextLabel);
   font-size: var(--type-size-sm);
 }
@@ -164,21 +116,10 @@
   }
 }
 
-.actions {
+.sections {
   display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.action.action {
-  height: 48px;
-  font-size: var(--type-size-md);
-}
-
-.text {
-  margin-top: var(--space-6);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--ui-Divider);
+  flex-direction: column;
+  gap: var(--space-12);
 }
 
 .skeleton {
@@ -193,112 +134,27 @@
   background: var(--ui-ControlHover);
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-8);
-}
-
-@media (max-width: 1100px) {
-  .columns {
+@media (max-width: 720px) {
+  .sections {
     gap: var(--space-8);
-  }
-
-  .title {
-    font-size: var(--type-size-4xl);
   }
 }
 
-/* One column, under a photo from edge to edge. */
-@media (max-width: 860px) {
-  .page {
-    gap: var(--space-8);
-    margin-top: 0;
-  }
-
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-
-  .photo {
-    position: relative;
-    top: auto;
-    aspect-ratio: 1;
-    max-height: 60dvh;
-    margin: 0 calc(-1 * var(--page-x-padding));
-    border-radius: 0;
-  }
-
-  .photo:has(.emoji) {
-    aspect-ratio: 5 / 3;
-  }
-
-  .emoji {
-    font-size: 96px;
-  }
-
-  .title {
-    font-size: var(--type-size-3xl);
-  }
-
-  /* Over the photo, as round buttons. */
-  .bar.bar {
-    height: 56px;
-    margin-bottom: -56px;
-    background: none;
-    pointer-events: none;
-  }
-
-  .bar :is(a, button) {
+/* As on the cook's own recipe. */
+@media (max-width: 640px) {
+  .back {
     justify-content: center;
-    min-width: 40px;
-    height: 40px;
-    min-height: 40px;
-    margin: 0;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--ui-Canvas);
-    box-shadow: var(--shadow-md);
+    width: 44px;
+    margin: 0 calc(-1 * var(--space-2));
     color: var(--ui-TextPrimary);
-    pointer-events: auto;
+  }
+
+  .back svg {
+    width: 20px;
+    height: 20px;
   }
 
   .backLabel {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-}
-
-/* Always under the thumb, above the tabs. */
-@media (max-width: 640px) {
-  /* Toasts sit above the bar, not on it. */
-  :root:has(.actions) {
-    --action-bar-height: 72px;
-  }
-
-  .actions {
-    position: fixed;
-    right: 0;
-    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
-    left: 0;
-    z-index: 15;
-    margin: 0;
-    padding: var(--space-3) 16px;
-    border-top: 1px solid var(--ui-Divider);
-    background: var(--ui-PageBackground);
-  }
-
-  .actions .action {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .page {
-    padding-bottom: 92px;
+    display: none;
   }
 }

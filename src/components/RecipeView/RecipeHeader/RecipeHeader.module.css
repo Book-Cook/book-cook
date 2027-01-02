@@ -26,7 +26,6 @@
   line-height: var(--type-leading-tight);
   letter-spacing: var(--type-tracking-display);
   color: var(--ui-TextPrimary);
-  cursor: text;
   overflow-wrap: anywhere;
 }
 

@@ -11,18 +11,18 @@ import { useIdleImport } from "../../../../hooks/useIdleImport";
 const loadPicker = () => import("./TagPicker").then((m) => m.TagPicker);
 
 /** A recipe's tags, each a way to others with it. */
-export const RecipeTags = ({ tags, onTagsChange }: RecipeTagsProps) => {
+export const RecipeTags = ({
+  tags,
+  hrefOf = (tag) => `/recipes?${new URLSearchParams({ tag })}`,
+  onTagsChange,
+}: RecipeTagsProps) => {
   const [Picker, requestPicker] = useIdleImport(loadPicker);
   const [isPicking, setIsPicking] = useState(false);
 
   return (
     <div className={styles.tagList}>
       {tags.map((tag) => (
-        <Link
-          key={tag}
-          href={{ pathname: "/recipes", query: { tag } }}
-          className={styles.tag}
-        >
+        <Link key={tag} href={hrefOf(tag)} className={styles.tag}>
           {collectionTitle(tag)}
         </Link>
       ))}

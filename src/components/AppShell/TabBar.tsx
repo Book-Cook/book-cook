@@ -26,7 +26,7 @@ export const TabBar = ({ markPantry }: { markPantry: boolean }) => {
           aria-current={
             pathname === href ||
             pathname.startsWith(`${href}/`) ||
-            (href === "/community" && pathname.startsWith("/cooks/")) ||
+            (href === "/community" && /^\/(?:cooks|r)\//.test(pathname)) ||
             (href === "/groceries" && pathname === "/pantry")
               ? "page"
               : undefined

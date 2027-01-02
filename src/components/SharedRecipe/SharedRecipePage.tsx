@@ -6,6 +6,7 @@ import {
   StarIcon,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { clsx } from "clsx";
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,7 +23,6 @@ import {
   useAddShared,
 } from "src/clientToServer/fetch/community";
 import type { Credit } from "src/clientToServer/types/recipes.types";
-import { collectionTitle } from "src/utils/collections";
 import { groupOf } from "src/utils/communityTags";
 import { shortCount } from "src/utils/countOf";
 import { HttpError } from "src/utils/fetchJson";
@@ -43,8 +43,12 @@ import { ErrorScreen, LoadingScreen } from "../FallbackScreens";
 import { Score } from "../Rating";
 import bar from "../RecipePage/RecipeTopBar.module.css";
 import { ShareButton } from "../RecipePage/ShareButton";
+import cover from "../RecipeView/RecipeHeader/RecipeCoverUpload/RecipeCoverUpload.module.css";
+import emojiStyles from "../RecipeView/RecipeHeader/RecipeEmoji/RecipeEmoji.module.css";
+import header from "../RecipeView/RecipeHeader/RecipeHeader.module.css";
+import { RecipeTags } from "../RecipeView/RecipeHeader/RecipeTags";
+import layout from "../RecipeView/RecipeView.module.css";
 import { SaveButton } from "../SaveButton";
-import tagStyles from "../TagRow/TagRow.module.css";
 import { MarkdownPreview } from "../TextEditor/MarkdownPreview";
 
 import { useDeferredMenu } from "../../hooks/useDeferredMenu";
@@ -116,18 +120,17 @@ const Actions = ({
 }) => {
   const save = useAddShared();
   return (
-    <div className={styles.actions}>
+    <div className={header.actions}>
       <SaveButton
         recipe={recipe}
-        className={styles.action}
+        className={header.action}
         onSave={() => void save(recipe._id)}
       />
       {canReview && (
         <Button
           variant="secondary"
           size="lg"
-          shape="pill"
-          className={styles.action}
+          className={header.action}
           startIcon={<StarIcon size={18} />}
           onClick={showReviews}
         >
@@ -276,6 +279,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
       );
     }
     const { cook, creatorName, imageURL } = recipe;
+    const photo = imageURL !== brokenImage && imageURL;
     // Built for anyone: it can't say yet whether this is the viewer's own.
     const isUnknown = isSignedIn && !isPlaceholderData && dataUpdatedAt === 0;
     const canReview = !recipe.isOwn && !recipe.isUnlisted && !isUnknown;
@@ -289,7 +293,7 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
       </>
     );
     return (
-      <article className={styles.page}>
+      <article className={layout.container}>
         <Head>
           <title>{`${recipeTitle(recipe.title)} · Book Cook`}</title>
           <link
@@ -298,84 +302,82 @@ export const SharedRecipePage = ({ shared }: { shared?: SharedRecipe }) => {
             href={publicRecipeUrl(id, recipe.title)}
           />
         </Head>
-        <div className={styles.columns}>
-          <div className={styles.photo}>
-            {imageURL && imageURL !== brokenImage ? (
-              <Image
-                src={imageURL}
-                alt={recipe.title}
-                fill
-                priority
-                sizes="(max-width: 860px) 100vw, 520px"
-                className={styles.image}
-                {...photoSource(imageURL)}
-                referrerPolicy="no-referrer"
-                onError={() => setBrokenImage(imageURL)}
-              />
-            ) : (
-              <span className={styles.emoji} aria-hidden="true">
+        <header className={header.header}>
+          {photo && (
+            <div className={clsx(cover.root, cover.hasCover)}>
+              <div className={clsx(cover.cover, styles.photo)}>
+                <Image
+                  src={photo}
+                  alt={recipe.title}
+                  fill
+                  priority
+                  sizes="(max-width: 720px) 100vw, 704px"
+                  className={styles.image}
+                  {...photoSource(photo)}
+                  referrerPolicy="no-referrer"
+                  onError={() => setBrokenImage(photo)}
+                />
+              </div>
+            </div>
+          )}
+          <div className={header.main}>
+            {!photo && (
+              <span className={emojiStyles.emoji} aria-hidden="true">
                 {recipe.emoji || "🍲"}
               </span>
             )}
-          </div>
-          <div className={styles.about}>
-            <h1 className={styles.title}>{recipe.title}</h1>
-            <Facts recipe={recipe} isLoading={isPlaceholderData} />
-            {creatorName && (
-              <div className={styles.creator}>
-                {cook ? (
-                  <Link href={`/cooks/${cook.id}`} className={styles.cook}>
-                    {byline}
-                  </Link>
-                ) : (
-                  <span className={styles.cook}>{byline}</span>
-                )}
-                {cook && canFollow && (
-                  <FollowButton
-                    isQuiet
-                    cook={cook.id}
-                    isFollowing={recipe.isFollowing}
-                  />
-                )}
-              </div>
-            )}
-            {recipe.isFork && (
-              <Credits recipe={recipe} isLoading={isPlaceholderData} />
-            )}
-            <Actions recipe={recipe} canReview={canReview} />
-            <div className={styles.text}>
-              {isPlaceholderData ? (
-                <TextSkeleton />
-              ) : (
-                <MarkdownPreview text={recipe.data} />
+            <h1 className={header.title}>{recipe.title}</h1>
+            <div className={header.properties}>
+              <Facts recipe={recipe} isLoading={isPlaceholderData} />
+              {recipe.tags.length > 0 && (
+                <RecipeTags
+                  tags={recipe.tags}
+                  hrefOf={(tag) => communityUrl({ tags: [tag] })}
+                />
               )}
+              {creatorName && (
+                <div className={styles.creator}>
+                  {cook ? (
+                    <Link href={`/cooks/${cook.id}`} className={styles.cook}>
+                      {byline}
+                    </Link>
+                  ) : (
+                    <span className={styles.cook}>{byline}</span>
+                  )}
+                  {cook && canFollow && (
+                    <FollowButton
+                      isQuiet
+                      cook={cook.id}
+                      isFollowing={recipe.isFollowing}
+                    />
+                  )}
+                </div>
+              )}
+              {recipe.isFork && (
+                <Credits recipe={recipe} isLoading={isPlaceholderData} />
+              )}
+              <Actions recipe={recipe} canReview={canReview} />
             </div>
-            {recipe.tags.length > 0 && (
-              <div className={styles.tags}>
-                {recipe.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={communityUrl({ tags: [tag] })}
-                    className={tagStyles.tag}
-                  >
-                    {collectionTitle(tag)}
-                  </Link>
-                ))}
-              </div>
-            )}
           </div>
+        </header>
+        <div className={clsx(layout.content, styles.sections)}>
+          {isPlaceholderData ? (
+            <TextSkeleton />
+          ) : (
+            <MarkdownPreview text={recipe.data} />
+          )}
+          {!isPlaceholderData && !recipe.isUnlisted && !isUnknown && (
+            <Reviews key={id} recipe={recipe} />
+          )}
+          {likeness && <MoreLikeThis id={id} tag={likeness} />}
         </div>
-        {!isPlaceholderData && !recipe.isUnlisted && !isUnknown && (
-          <Reviews key={id} recipe={recipe} />
-        )}
-        {likeness && <MoreLikeThis id={id} tag={likeness} />}
       </article>
     );
   };
 
   return (
     <div data-immersive>
-      <div className={`${bar.bar} ${styles.bar}`}>
+      <div className={bar.bar}>
         <BackLink fallback="/community" className={styles.back}>
           <CaretLeftIcon size={16} />
           <span className={styles.backLabel}>Back</span>
