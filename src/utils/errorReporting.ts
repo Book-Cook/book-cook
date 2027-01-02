@@ -1,4 +1,4 @@
-import { whenIdle } from "../hooks/useIdleImport";
+import { whenLoaded } from "./whenLoaded";
 
 /** Enough to see what went wrong first; one fault can repeat endlessly. */
 const MAX_WAITING = 10;
@@ -47,10 +47,5 @@ export const startErrorReporting = (): void => {
   }
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
-  const start = () => whenIdle(() => void load());
-  if (document.readyState === "complete") {
-    start();
-  } else {
-    window.addEventListener("load", start, { once: true });
-  }
+  whenLoaded(() => void load());
 };

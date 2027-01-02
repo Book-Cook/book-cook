@@ -14,6 +14,14 @@ const COOKBOOK = "cookbook:";
 export const isCookbook = (email: string | undefined): boolean =>
   email?.startsWith(COOKBOOK) ?? false;
 
+export const cookbookIds = async (db: Db): Promise<string[]> => {
+  const cookbooks = await db
+    .collection("users")
+    .find({ email: new RegExp(`^${COOKBOOK}`) }, { projection: { _id: 1 } })
+    .toArray();
+  return cookbooks.map(({ _id }) => _id.toString());
+};
+
 /**
  * Publishes recipes under a cookbook's name, making the cookbook if it is new.
  * One it already has, by title, is brought up to date. Returns its id.
