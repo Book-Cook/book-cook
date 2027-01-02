@@ -64,8 +64,17 @@ it("leaves the link alone when it isn't a whole photo or storage is down", async
   expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
   expect(mockFetch).not.toHaveBeenCalled();
   serve(await jpeg());
-  mockFetch.mockResolvedValue(new Response(null, { status: 503 }));
+  // The first size to fail is enough to give up, but the other is still sent.
+  const bothSent = new Promise<void>((resolve) => {
+    mockFetch.mockImplementation(() => {
+      if (mockFetch.mock.calls.length === 2) {
+        resolve();
+      }
+      return Promise.resolve(new Response(null, { status: 503 }));
+    });
+  });
   expect(await rehostImage("https://cdn.x.com/p", context)).toBeUndefined();
+  await bothSent;
 });
 
 it("stores nothing more for someone over the daily limit", async () => {
